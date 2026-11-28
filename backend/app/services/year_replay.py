@@ -14,7 +14,6 @@ TOP_LIMIT = 5
 # A year's replay unlocks at midnight on 1 January of the next year, German time
 # (always CET = UTC+1 on 1 January, no daylight saving).
 REVEAL_TZ = timezone(timedelta(hours=1))
-FRIEND_TITLE_LIMIT = 3
 # Same rules as the frontend's isMatchableExternalId and season id handling.
 MATCHABLE_ID = re.compile(r"^(igdb|tmdb|openlibrary)_")
 SEASON_ID = re.compile(r"^(tmdb_tv_\d+)_s\d+$")
@@ -213,7 +212,7 @@ def shared_with_friends(
     friend_entries: dict[str, list[models.MediaEntry]],
     year: int,
 ) -> list[schemas.ReplayFriend]:
-    """Friends who logged the same titles in the year, most shared first.
+    """Every friend who logged the same titles in the year, most shared first, with all shared titles.
 
     Only IGDB/TMDB/Open Library ids match (manual ids are free text), and every season of
     a show counts as the same title.
@@ -236,11 +235,11 @@ def shared_with_friends(
                 schemas.ReplayFriend(
                     username=username,
                     shared_count=len(shared),
-                    titles=[entry for entry, _ in shared[:FRIEND_TITLE_LIMIT]],
+                    titles=[entry for entry, _ in shared],
                 )
             )
     friends.sort(key=lambda friend: (-friend.shared_count, friend.username.lower()))
-    return friends[:TOP_LIMIT]
+    return friends
 
 
 def build_replay(

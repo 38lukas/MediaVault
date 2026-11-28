@@ -193,7 +193,7 @@ class ReplayFriend(BaseModel):
 
     username: str
     shared_count: int
-    titles: list[MediaEntryResponse]  # The user's own entries, most logged first.
+    titles: list[MediaEntryResponse]  # All shared titles (the user's own entries), most logged first.
 
 
 class YearReplayResponse(BaseModel):

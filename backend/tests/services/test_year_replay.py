@@ -191,6 +191,9 @@ def test_shared_with_friends_matches_titles_active_in_the_year():
     shared = shared_with_friends(mine, friends, 2025)
     assert [(f.username, f.shared_count) for f in shared] == [("bob", 2), ("anna", 1)]
     assert [e.title for e in shared[0].titles] == ["Elden", "Hades"]
+    many = [entry(i, title=f"T{i}", external_id=f"igdb_{i}", played_dates=[date(2025, 1, 1)]) for i in range(20, 27)]
+    assert shared_with_friends(many, {"bob": many}, 2025)[0].shared_count == 7
+    assert len(shared_with_friends(many, {"bob": many}, 2025)[0].titles) == 7
     assert build_replay(mine, 2025, TODAY).friends == []
 
 

@@ -11,8 +11,7 @@ import { ReplayYearSelect } from '@/components/replay/ReplayYearSelect';
 import { ArrowBackIcon, ChevronLeftIcon, ChevronRightIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useGetYearReplayQuery } from '@/redux/api';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
+import { useAppSelector } from '@/redux/hooks';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { parseReplayYear } from '@/utils/replay';
 
@@ -53,7 +52,6 @@ const arrowSx = {
 export function YearReplay() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const dispatch = useAppDispatch();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const year = parseReplayYear(searchParams.get('year'));
@@ -70,11 +68,10 @@ export function YearReplay() {
       replay
         ? // Own replay says "Your"; friend view shows the friend's name.
           buildReplaySlides(replay, viewingAs ?? '', {
-            onOpen: (item) => dispatch(openEditMediaModal(item)),
             onRestart: () => setPosition({ year, index: 0, direction: -1 }),
           })
         : [],
-    [replay, viewingAs, dispatch, year],
+    [replay, viewingAs, year],
   );
   const current = Math.min(index, Math.max(slides.length - 1, 0));
   const slide = slides[current];

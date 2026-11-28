@@ -1,14 +1,14 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Box, Button, Typography } from '@mui/material';
+import { Box, Button, Chip, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
 import { ReplayShareButton } from '@/components/replay/ReplayShareCard';
 import { ReplayIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { mediaDisplayTitle, type MediaItem, type TypeFilter } from '@/types/media';
-import type { FinishedCounts, ReplayCountGroup, YearReplay } from '@/types/profile';
+import type { FinishedCounts, ReplayCountGroup, ReplayFriend, YearReplay } from '@/types/profile';
 import { percentChange } from '@/utils/replay';
 
 const FALLBACK_POSTER = 'https://via.placeholder.com/300x450?text=No+Cover';
@@ -31,6 +31,25 @@ const TYPE_ROWS: {
   { key: 'series', label: 'Series', verb: 'watched', icon: 'Series' },
   { key: 'anime', label: 'Anime', verb: 'watched', icon: 'Anime' },
   { key: 'book', label: 'Books', verb: 'read', icon: 'Book' },
+];
+
+// Display order: this year from softer facts (taste, habits) to the hard totals,
+// then the comparison with the previous year, then the wrap-up.
+const SLIDE_ORDER = [
+  'intro',
+  'genres',
+  'creators',
+  'eras',
+  'friends',
+  'rhythm',
+  'months',
+  'most-logged',
+  'ratings',
+  'types',
+  'time',
+  'totals',
+  'compare',
+  'outro',
 ];
 
 export interface ReplaySlide {
@@ -247,66 +266,223 @@ function GroupColumns({ groups }: { groups: ReplayCountGroup[] }) {
   );
 }
 
-// Row of posters; each opens the entry in the media modal.
-function PosterRow({
-  items,
-  onOpen,
+// One card per media type: icon, big number, label.
+function TypeCards({
+  rows,
 }: {
-  items: { entry: MediaItem; caption: ReactNode }[];
-  onOpen: (item: MediaItem) => void;
+  rows: { key: string; icon: TypeFilter; value: number; label: string; highlight: boolean }[];
 }) {
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.5, md: 2.5 } }}>
-      {items.map(({ entry, caption }, index) => {
-        const title = mediaDisplayTitle(entry);
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
+      {rows.map(({ key, icon, value, label, highlight }) => {
+        const Icon = TYPE_FILTER_ICONS[icon];
         return (
           <Box
-            key={entry.id}
-            component="button"
-            type="button"
-            onClick={() => onOpen(entry)}
-            aria-label={`Open ${title}`}
+            key={key}
             sx={{
-              width: { xs: 110, md: index === 0 ? 160 : 136 },
-              p: 0,
-              border: 'none',
-              background: 'none',
-              color: 'inherit',
-              font: 'inherit',
-              cursor: 'pointer',
+              width: 150,
+              px: 2,
+              py: 2.25,
+              borderRadius: 2,
               textAlign: 'center',
-              transition: 'transform 0.2s ease',
-              '&:hover': { transform: 'translateY(-4px)' },
+              border: `1px solid ${highlight ? palette.primary : palette.borderSubtle}`,
+              backgroundColor: 'rgba(0,0,0,0.25)',
             }}
           >
-            <Box
-              sx={{
-                aspectRatio: '2 / 3',
-                borderRadius: 1.5,
-                overflow: 'hidden',
-                border: `1px solid ${index === 0 ? palette.primary : palette.border}`,
-                boxShadow: '0 8px 18px rgba(0,0,0,0.35)',
-                backgroundColor: palette.paper,
-              }}
-            >
-              <Box
-                component="img"
-                src={entry.poster_path || FALLBACK_POSTER}
-                alt={title}
-                draggable={false}
-                sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-              />
-            </Box>
-            <Typography variant="body2" noWrap sx={{ mt: 1, fontWeight: 600 }}>
-              {title}
+            <Icon sx={{ color: palette.primary, fontSize: 30, mb: 0.5 }} />
+            <Typography sx={{ fontWeight: 800, fontSize: '2rem', lineHeight: 1.1 }}>{value}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              {label}
             </Typography>
-            <Box sx={{ display: 'flex', justifyContent: 'center', color: 'text.secondary', fontSize: '0.8rem' }}>
-              {caption}
-            </Box>
           </Box>
         );
       })}
     </Box>
+  );
+}
+
+// Horizontal strip that scrolls with the mouse (click and drag) or the themed scrollbar;
+// touch devices keep their native swipe.
+function DragScroll({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; left: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [scrollable, setScrollable] = useState(false);
+
+  // Only show the grab cursor when there is something to scroll.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setScrollable(el.scrollWidth > el.clientWidth + 1);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [children]);
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el || !scrollable || event.pointerType !== 'mouse' || event.button !== 0) return;
+    drag.current = { x: event.clientX, left: el.scrollLeft };
+    el.setPointerCapture(event.pointerId);
+    setDragging(true);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!drag.current || !ref.current) return;
+    ref.current.scrollLeft = drag.current.left - (event.clientX - drag.current.x);
+  };
+  const endDrag = () => {
+    drag.current = null;
+    setDragging(false);
+  };
+
+  const thumb = `color-mix(in srgb, ${palette.primary} 55%, transparent)`;
+  return (
+    <Box
+      ref={ref}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      sx={{
+        width: '100%',
+        display: 'flex',
+        justifyContent: 'safe center',
+        gap: { xs: 1.5, md: 2.5 },
+        overflowX: 'auto',
+        pt: 1,
+        pb: 2,
+        cursor: scrollable ? (dragging ? 'grabbing' : 'grab') : 'default',
+        userSelect: 'none',
+        '& > *': { flexShrink: 0 },
+        // Slim rounded scrollbar in the accent color (WebKit/Blink).
+        '&::-webkit-scrollbar': { height: 6 },
+        '&::-webkit-scrollbar-track': { backgroundColor: palette.borderSubtle, borderRadius: 3, mx: '10%' },
+        '&::-webkit-scrollbar-thumb': { backgroundColor: thumb, borderRadius: 3 },
+        '&::-webkit-scrollbar-thumb:hover': { backgroundColor: palette.primary },
+        // Firefox has no scrollbar pseudo-elements.
+        '@supports not selector(::-webkit-scrollbar)': {
+          scrollbarWidth: 'thin',
+          scrollbarColor: `${thumb} ${palette.borderSubtle}`,
+        },
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+// Row of posters; display only, they cannot be clicked. With scroll the row is a
+// drag-to-scroll strip.
+function PosterRow({
+  items,
+  scroll = false,
+}: {
+  items: { entry: MediaItem; caption: ReactNode }[];
+  scroll?: boolean;
+}) {
+  const posters = items.map(({ entry, caption }, index) => {
+    const title = mediaDisplayTitle(entry);
+    return (
+      <Box
+        key={entry.id}
+        sx={{
+          width: { xs: 110, md: index === 0 && !scroll ? 160 : 136 },
+          textAlign: 'center',
+          // Hover lift as a visual touch only; the cards are not clickable.
+          transition: 'transform 0.2s ease',
+          '&:hover': { transform: 'translateY(-4px)' },
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        }}
+      >
+        <Box
+          sx={{
+            aspectRatio: '2 / 3',
+            borderRadius: 1.5,
+            overflow: 'hidden',
+            border: `1px solid ${index === 0 ? palette.primary : palette.border}`,
+            boxShadow: '0 8px 18px rgba(0,0,0,0.35)',
+            backgroundColor: palette.paper,
+          }}
+        >
+          <Box
+            component="img"
+            src={entry.poster_path || FALLBACK_POSTER}
+            alt={title}
+            draggable={false}
+            sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        </Box>
+        <Typography variant="body2" noWrap sx={{ mt: 1, fontWeight: 600 }}>
+          {title}
+        </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'center', color: 'text.secondary', fontSize: '0.8rem' }}>
+          {caption}
+        </Box>
+      </Box>
+    );
+  });
+
+  if (scroll) return <DragScroll>{posters}</DragScroll>;
+  return (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.5, md: 2.5 } }}>
+      {posters}
+    </Box>
+  );
+}
+
+// Friends who logged the same titles: one chip per friend, all shared titles in a scroll strip.
+function FriendsSlide({ friends }: { friends: ReplayFriend[] }) {
+  const [selected, setSelected] = useState(friends[0].username);
+  const friend = friends.find((item) => item.username === selected) ?? friends[0];
+  const lead = friend.titles[0];
+  return (
+    <>
+      <SlideHeading
+        eyebrow="In good company"
+        title={
+          <>
+            You and <Highlight>{friend.username}</Highlight> both {verbFor(lead)}{' '}
+            <Highlight>{mediaDisplayTitle(lead)}</Highlight>
+          </>
+        }
+        subtitle={
+          friend.shared_count > 1
+            ? `${plural(friend.shared_count, 'title')} you both logged this year.`
+            : 'The one title you both logged this year.'
+        }
+      />
+      {friends.length > 1 && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1, mb: 3 }}>
+          {friends.map((item) => {
+            const active = item.username === friend.username;
+            return (
+              <Chip
+                key={item.username}
+                label={`${item.username} · ${item.shared_count}`}
+                onClick={() => setSelected(item.username)}
+                aria-pressed={active}
+                variant={active ? 'filled' : 'outlined'}
+                sx={{
+                  fontWeight: 600,
+                  ...(active && {
+                    backgroundColor: palette.primary,
+                    color: palette.primaryContrast,
+                    '&:hover': { backgroundColor: palette.primary },
+                  }),
+                }}
+              />
+            );
+          })}
+        </Box>
+      )}
+      {/* Keyed by friend so switching friends starts the strip at the beginning. */}
+      <PosterRow
+        key={friend.username}
+        scroll
+        items={friend.titles.map((entry) => ({ entry, caption: entry.media_type }))}
+      />
+    </>
   );
 }
 
@@ -316,7 +492,7 @@ function PosterRow({
 export function buildReplaySlides(
   replay: YearReplay,
   name: string,
-  actions: { onOpen: (item: MediaItem) => void; onRestart: () => void },
+  actions: { onRestart: () => void },
 ): ReplaySlide[] {
   const { year } = replay;
   const slides: ReplaySlide[] = [];
@@ -350,13 +526,17 @@ export function buildReplaySlides(
               <Highlight>{year}</Highlight>
             </>
           }
-          subtitle="A look back at everything you played, watched and read."
+          subtitle={
+            replay.first_log
+              ? `A look back at everything you played, watched and read. It all started on ${formatDay(replay.first_log.date)}.`
+              : 'A look back at everything you played, watched and read.'
+          }
         />
-        <StatRow>
-          <BigStat value={replay.active_total} label="titles logged" />
-          <BigStat value={replay.finished.total} label="finished" />
-          <BigStat value={replay.logged_days} label="active days" />
-        </StatRow>
+        {replay.first_log && (
+          <PosterRow
+            items={[{ entry: replay.first_log.entry, caption: 'Your first log of the year' }]}
+          />
+        )}
       </>
     ),
   });
@@ -431,9 +611,7 @@ export function buildReplaySlides(
     });
   }
 
-  const typeRows = TYPE_ROWS.filter(
-    ({ key }) => replay.active_by_type[key] > 0 || replay.finished[key] > 0,
-  );
+  const typeRows = TYPE_ROWS.filter(({ key }) => replay.active_by_type[key] > 0);
   const topType = [...typeRows].sort(
     (a, b) => replay.active_by_type[b.key] - replay.active_by_type[a.key],
   )[0];
@@ -451,42 +629,67 @@ export function buildReplaySlides(
           }
           subtitle={`${plural(replay.active_by_type[topType.key], 'title')} ${topType.verb}, ${plural(replay.started_count, 'title')} started this year.`}
         />
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
-          {typeRows.map(({ key, label, icon }) => {
-            const Icon = TYPE_FILTER_ICONS[icon];
-            return (
-              <Box
-                key={key}
-                sx={{
-                  width: 150,
-                  px: 2,
-                  py: 2.25,
-                  borderRadius: 2,
-                  textAlign: 'center',
-                  border: `1px solid ${key === topType.key ? palette.primary : palette.borderSubtle}`,
-                  backgroundColor: 'rgba(0,0,0,0.25)',
-                }}
-              >
-                <Icon sx={{ color: palette.primary, fontSize: 30, mb: 0.5 }} />
-                <Typography sx={{ fontWeight: 800, fontSize: '2rem', lineHeight: 1.1 }}>
-                  {replay.finished[key]}
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {label} finished
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {replay.active_by_type[key]} logged
-                </Typography>
-              </Box>
-            );
-          })}
-        </Box>
+        <TypeCards
+          rows={typeRows.map(({ key, label, icon }) => ({
+            key,
+            icon,
+            value: replay.active_by_type[key],
+            label: `${label} logged`,
+            highlight: key === topType.key,
+          }))}
+        />
+      </>
+    ),
+  });
+
+  // The big reveal: the year's totals, finishes per type.
+  const finishedRows = TYPE_ROWS.filter(({ key }) => replay.finished[key] > 0);
+  slides.push({
+    id: 'totals',
+    label: 'The final count',
+    content: (
+      <>
+        <SlideHeading
+          eyebrow="The final count"
+          title={
+            replay.finished.total > 0 ? (
+              <>
+                <Highlight>{replay.finished.total.toLocaleString()}</Highlight>{' '}
+                {replay.finished.total === 1 ? 'title' : 'titles'} finished
+              </>
+            ) : (
+              <>
+                <Highlight>{replay.active_total.toLocaleString()}</Highlight> titles on the go
+              </>
+            )
+          }
+          subtitle={`${plural(replay.active_total, 'title')} logged on ${plural(replay.logged_days, 'active day')}, ${plural(replay.total_logs, 'log')} in total.`}
+        />
+        <StatRow>
+          <BigStat value={replay.active_total} label="titles logged" />
+          <BigStat value={replay.finished.total} label="finished" />
+          <BigStat value={replay.logged_days} label="active days" />
+        </StatRow>
+        {finishedRows.length > 0 && (
+          <Box sx={{ mt: 4 }}>
+            <TypeCards
+              rows={finishedRows.map(({ key, label, icon }) => ({
+                key,
+                icon,
+                value: replay.finished[key],
+                label: `${label} finished`,
+                highlight: false,
+              }))}
+            />
+          </Box>
+        )}
       </>
     ),
   });
 
   if (replay.busiest_month != null) {
     const busiest = replay.months[replay.busiest_month - 1];
+    const quietest = replay.months.reduce((low, month) => (month.logs < low.logs ? month : low));
     slides.push({
       id: 'months',
       label: 'Months',
@@ -509,8 +712,8 @@ export function buildReplaySlides(
             }))}
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3, width: '100%' }}>
-            <FactCard caption="Finished per month (avg.)">
-              {replay.average_finished_per_month.toFixed(1)}
+            <FactCard caption="Quietest month">
+              {MONTH_NAMES[quietest.month - 1]} · {plural(quietest.logs, 'log')}
             </FactCard>
             <FactCard caption="Titles active per month (avg.)">
               {replay.average_active_per_month.toFixed(1)}
@@ -648,7 +851,6 @@ export function buildReplaySlides(
             {!allNew && (
               <PosterRow
                 items={[{ entry: eras.oldest.entry, caption: String(eras.oldest.release_year) }]}
-                onOpen={actions.onOpen}
               />
             )}
             {eras.decades.length > 1 && <RankList group={{ label: 'By decade', items: eras.decades }} />}
@@ -705,7 +907,6 @@ export function buildReplaySlides(
               entry,
               caption: <StarRating value={entry.rating} readOnly size="small" />,
             }))}
-            onOpen={actions.onOpen}
           />
         </>
       ),
@@ -731,7 +932,6 @@ export function buildReplaySlides(
           />
           <PosterRow
             items={replay.most_logged.map(({ entry, days }) => ({ entry, caption: plural(days, 'day') }))}
-            onOpen={actions.onOpen}
           />
         </>
       ),
@@ -739,45 +939,10 @@ export function buildReplaySlides(
   }
 
   if (replay.friends.length > 0) {
-    const [lead, ...others] = replay.friends;
-    const leadTitle = lead.titles[0];
     slides.push({
       id: 'friends',
       label: 'Friends',
-      content: (
-        <>
-          <SlideHeading
-            eyebrow="In good company"
-            title={
-              <>
-                You and <Highlight>{lead.username}</Highlight> both {verbFor(leadTitle)}{' '}
-                <Highlight>{mediaDisplayTitle(leadTitle)}</Highlight>
-              </>
-            }
-            subtitle={
-              lead.shared_count > 1
-                ? `Plus ${plural(lead.shared_count - 1, 'other title')} you both logged this year.`
-                : undefined
-            }
-          />
-          <PosterRow
-            items={lead.titles.map((entry) => ({ entry, caption: `with ${lead.username}` }))}
-            onOpen={actions.onOpen}
-          />
-          {others.length > 0 && (
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 4, width: '100%' }}>
-              {others.map((friend) => (
-                <FactCard
-                  key={friend.username}
-                  caption={`${friend.username} · ${plural(friend.shared_count, 'shared title')}`}
-                >
-                  {friend.titles.map(mediaDisplayTitle).join(', ')}
-                </FactCard>
-              ))}
-            </Box>
-          )}
-        </>
-      ),
+      content: <FriendsSlide friends={replay.friends} />,
     });
   }
 
@@ -796,11 +961,6 @@ export function buildReplaySlides(
           subtitle={`${plural(replay.active_total, 'title')}, ${plural(replay.logged_days, 'active day')} and ${replay.finished.total} finished.`}
         />
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, width: '100%', mb: 4 }}>
-          {replay.first_log && (
-            <FactCard caption={`First log · ${formatDay(replay.first_log.date)}`}>
-              {mediaDisplayTitle(replay.first_log.entry)}
-            </FactCard>
-          )}
           {replay.last_log && (
             <FactCard caption={`Latest log · ${formatDay(replay.last_log.date)}`}>
               {mediaDisplayTitle(replay.last_log.entry)}
@@ -820,5 +980,5 @@ export function buildReplaySlides(
     ),
   });
 
-  return slides;
+  return slides.sort((a, b) => SLIDE_ORDER.indexOf(a.id) - SLIDE_ORDER.indexOf(b.id));
 }
