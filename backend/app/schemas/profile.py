@@ -1,5 +1,6 @@
 """Pydantic request/response schemas for profile stats."""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -105,3 +106,88 @@ class ProfileStatsResponse(BaseModel):
     favorites: list[FavoriteGroup]
     # Profile elements this user hid; whoever opens the profile (a friend too) sees it as configured.
     hidden_sections: list[str] = []
+
+
+class ReplayCount(BaseModel):
+    """A name (genre, studio, platform, ...) and how many titles it appears on."""
+
+    name: str
+    count: int
+
+
+class ReplayCountGroup(BaseModel):
+    """A labelled top list, e.g. the top game genres."""
+
+    label: str
+    items: list[ReplayCount]
+
+
+class ReplayMonth(BaseModel):
+    """Activity in one month: logs (entry-days), distinct entries and finishes."""
+
+    month: int = Field(ge=1, le=12)
+    logs: int
+    entries: int
+    finished: int
+
+
+class ReplayBusiestDay(BaseModel):
+    """The day with the most entries logged, with up to five of their titles."""
+
+    date: date
+    logs: int
+    titles: list[str]
+
+
+class ReplayStreak(BaseModel):
+    """Longest run of consecutive days with something logged."""
+
+    days: int
+    start: date
+    end: date
+
+
+class ReplayHighlight(BaseModel):
+    """An entry and the number of days it was logged in the year."""
+
+    entry: MediaEntryResponse
+    days: int
+
+
+class ReplayMoment(BaseModel):
+    """An entry and the day it was logged (first or last log of the year)."""
+
+    entry: MediaEntryResponse
+    date: date
+
+
+class YearReplayResponse(BaseModel):
+    """Yearly replay of one user's activity, for the slideshow page."""
+
+    year: int
+    available_years: list[int]  # Years with activity plus the current year, newest first.
+    active_total: int
+    active_by_type: FinishedCounts  # Entries with any activity in the year, per type.
+    finished: FinishedCounts
+    started_count: int
+    logged_days: int
+    total_logs: int
+    months: list[ReplayMonth]
+    busiest_month: int | None
+    months_elapsed: int
+    average_finished_per_month: float
+    average_active_per_month: float
+    weekdays: list[int]  # Logs per weekday, Monday first.
+    busiest_day: ReplayBusiestDay | None
+    longest_streak: ReplayStreak | None
+    genres: list[ReplayCountGroup]
+    creators: list[ReplayCountGroup]
+    average_rating: float | None  # 1-10 scale, entries finished in the year.
+    rated_count: int
+    top_rated: list[MediaEntryResponse]
+    most_logged: list[ReplayHighlight]
+    first_log: ReplayMoment | None
+    last_log: ReplayMoment | None
+    rewatch_days: int
+    playtime_minutes: int  # Stored playtime of games/DLC active in the year.
+    movie_minutes: int

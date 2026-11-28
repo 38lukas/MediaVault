@@ -44,7 +44,11 @@ export {
   useDeleteMediaEntryMutation,
 } from './entriesEndpoints';
 
-export { useGetProfileStatsQuery, useUpdateFavoriteSlotMutation } from './profileEndpoints';
+export {
+  useGetProfileStatsQuery,
+  useGetYearReplayQuery,
+  useUpdateFavoriteSlotMutation,
+} from './profileEndpoints';
 
 export {
   useGetFriendsQuery,

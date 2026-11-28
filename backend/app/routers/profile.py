@@ -3,7 +3,7 @@
 from collections import Counter
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app import models, schemas
-from app.services import profile_stats
+from app.services import profile_stats, year_replay
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -23,6 +23,27 @@ def get_profile_stats(
 ):
     """Aggregate finished counts, rating histogram, and recently active entries."""
     return build_profile_stats(db, username)
+
+
+@router.get("/replay", response_model=schemas.YearReplayResponse)
+def get_year_replay(
+    year: int | None = Query(default=None, ge=1900, le=2100),
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Yearly replay of the user's activity; defaults to the current year."""
+    return build_year_replay(db, username, year)
+
+
+def build_year_replay(db: Session, username: str, year: int | None) -> schemas.YearReplayResponse:
+    """Year replay for one user (the logged-in user, or a friend in friend view)."""
+    entries = (
+        db.query(models.MediaEntry)
+        .filter(models.MediaEntry.username == username)
+        .all()
+    )
+    today = datetime.now(timezone.utc).date()
+    return year_replay.build_replay(entries, year or today.year, today)
 
 
 def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsResponse:

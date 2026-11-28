@@ -1,0 +1,265 @@
+"""Pure helpers for the yearly replay: activity days, monthly/weekday counts, streaks, top lists."""
+
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
+
+from app import models, schemas
+from app.enums import MediaType
+from app.services.profile_stats import FINISHED_STATUSES, finished_counts
+
+GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
+SCREEN_TYPES = {MediaType.MOVIE.value, MediaType.SERIES.value, MediaType.ANIME.value}
+TOP_LIMIT = 5
+
+
+def to_day(value: datetime) -> date:
+    """Calendar day of a stored datetime. Dates are stored as UTC midnight."""
+    if value.tzinfo is None:
+        return value.date()
+    return value.astimezone(timezone.utc).date()
+
+
+def activity_days(entry: models.MediaEntry, year: int) -> set[date]:
+    """Journal days plus start and finish day of an entry that fall in the year."""
+    days = set(entry.played_dates or [])
+    days.update(to_day(dt) for dt in (entry.started_at, entry.finished_at) if dt is not None)
+    return {day for day in days if day.year == year}
+
+
+def display_title(entry: models.MediaEntry) -> str:
+    """Title with the season name (Show: Season), like the frontend's mediaDisplayTitle."""
+    season = None if entry.hide_season_name else entry.season_name
+    if not season:
+        return entry.title
+    return f"{entry.title}: {season}" if entry.title.strip() else season
+
+
+def activity_years(entries: list[models.MediaEntry]) -> set[int]:
+    """Every year in which at least one entry has a journal, start or finish day."""
+    years: set[int] = set()
+    for entry in entries:
+        years.update(day.year for day in entry.played_dates or [])
+        years.update(to_day(dt).year for dt in (entry.started_at, entry.finished_at) if dt is not None)
+    return years
+
+
+def finish_day(entry: models.MediaEntry, year: int) -> date | None:
+    """Finish day of a finished entry, if it falls in the year."""
+    if entry.status not in FINISHED_STATUSES or entry.finished_at is None:
+        return None
+    day = to_day(entry.finished_at)
+    return day if day.year == year else None
+
+
+def months_elapsed(year: int, today: date) -> int:
+    """Months of the year that have started by today: 12 for past years, 0 for future ones."""
+    if year < today.year:
+        return 12
+    if year > today.year:
+        return 0
+    return today.month
+
+
+def longest_streak(days: set[date]) -> schemas.ReplayStreak | None:
+    """Longest run of consecutive days. Ties go to the earliest run."""
+    best: schemas.ReplayStreak | None = None
+    for day in sorted(days):
+        if day - timedelta(days=1) in days:
+            continue  # not the start of a run
+        end = day
+        while end + timedelta(days=1) in days:
+            end += timedelta(days=1)
+        length = (end - day).days + 1
+        if best is None or length > best.days:
+            best = schemas.ReplayStreak(days=length, start=day, end=end)
+    return best
+
+
+def top_counts(values: list[str], limit: int = TOP_LIMIT) -> list[schemas.ReplayCount]:
+    """Most common non-empty values, most frequent first, ties alphabetical."""
+    counts = Counter(value.strip() for value in values if value and value.strip())
+    ranked = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0].lower()))
+    return [schemas.ReplayCount(name=name, count=count) for name, count in ranked[:limit]]
+
+
+def _group(label: str, values: list[str]) -> schemas.ReplayCountGroup | None:
+    items = top_counts(values)
+    return schemas.ReplayCountGroup(label=label, items=items) if items else None
+
+
+def genre_groups(entries: list[models.MediaEntry]) -> list[schemas.ReplayCountGroup]:
+    """Top genres for games, screen media and books. Each title counts once per genre."""
+    groups = [
+        _group("Games", [g for e in entries if e.media_type in GAME_TYPES for g in e.genres or []]),
+        _group(
+            "Movies & TV",
+            [g for e in entries if e.media_type in SCREEN_TYPES for g in e.genres or []],
+        ),
+        _group(
+            "Books",
+            [g for e in entries if e.media_type == MediaType.BOOK.value for g in e.genres or []],
+        ),
+    ]
+    return [group for group in groups if group is not None]
+
+
+def creator_groups(entries: list[models.MediaEntry]) -> list[schemas.ReplayCountGroup]:
+    """Top studios, directors, creators and authors, plus the platforms played on."""
+    groups = [
+        _group("Studios", [d for e in entries if e.media_type in GAME_TYPES for d in e.developers or []]),
+        _group(
+            "Directors",
+            [d for e in entries if e.media_type == MediaType.MOVIE.value for d in e.directors or []],
+        ),
+        _group(
+            "Creators",
+            [c for e in entries if e.media_type in SCREEN_TYPES for c in e.creators or []],
+        ),
+        _group("Authors", [a for e in entries if e.media_type == MediaType.BOOK.value for a in e.authors or []]),
+        _group("Platforms", [e.platform_played_on for e in entries if e.media_type in GAME_TYPES]),
+    ]
+    return [group for group in groups if group is not None]
+
+
+def movie_watches(entry: models.MediaEntry, year: int) -> int:
+    """How often a movie was watched in the year: journal days, or 1 for a finish without any."""
+    journal = sum(1 for day in entry.played_dates or [] if day.year == year)
+    if journal:
+        return journal
+    return 1 if finish_day(entry, year) is not None else 0
+
+
+def build_replay(
+    entries: list[models.MediaEntry],
+    year: int,
+    today: date,
+) -> schemas.YearReplayResponse:
+    """Everything the replay slides show for one user's year."""
+    days_by_entry = [(entry, activity_days(entry, year)) for entry in entries]
+    active = [(entry, days) for entry, days in days_by_entry if days]
+    active_entries = [entry for entry, _ in active]
+
+    # One "log" = one entry active on one day.
+    logs_by_day: Counter[date] = Counter()
+    titles_by_day: dict[date, list[str]] = {}
+    for entry, days in active:
+        for day in days:
+            logs_by_day[day] += 1
+            titles_by_day.setdefault(day, []).append(display_title(entry))
+
+    finished = finished_counts(entries, year=year)
+    finished_by_month = Counter(
+        day.month for entry in entries if (day := finish_day(entry, year)) is not None
+    )
+    logs_by_month: Counter[int] = Counter()
+    entries_by_month: dict[int, set[int]] = {}
+    for entry, days in active:
+        for day in days:
+            logs_by_month[day.month] += 1
+            entries_by_month.setdefault(day.month, set()).add(entry.id)
+    months = [
+        schemas.ReplayMonth(
+            month=month,
+            logs=logs_by_month.get(month, 0),
+            entries=len(entries_by_month.get(month, set())),
+            finished=finished_by_month.get(month, 0),
+        )
+        for month in range(1, 13)
+    ]
+    busiest_month = max(months, key=lambda m: (m.logs, -m.month)) if logs_by_day else None
+
+    weekdays = [0] * 7
+    for day, count in logs_by_day.items():
+        weekdays[day.weekday()] += count
+
+    busiest_day = None
+    if logs_by_day:
+        day, count = max(logs_by_day.items(), key=lambda pair: (pair[1], -pair[0].toordinal()))
+        busiest_day = schemas.ReplayBusiestDay(
+            date=day, logs=count, titles=sorted(titles_by_day[day], key=str.lower)[:TOP_LIMIT]
+        )
+
+    elapsed = months_elapsed(year, today)
+    active_by_type = Counter(entry.media_type for entry in active_entries)
+
+    rated = [
+        entry
+        for entry in entries
+        if finish_day(entry, year) is not None and entry.rating
+    ]
+    rated.sort(key=lambda e: (-e.rating, -to_day(e.finished_at).toordinal(), e.title.lower()))
+    average_rating = (
+        round(sum(entry.rating for entry in rated) / len(rated), 2) if rated else None
+    )
+
+    most_logged = sorted(active, key=lambda pair: (-len(pair[1]), pair[0].title.lower()))
+    first_log = min(active, key=lambda pair: (min(pair[1]), pair[0].id), default=None)
+    last_log = max(active, key=lambda pair: (max(pair[1]), pair[0].id), default=None)
+
+    rewatch_days = sum(
+        1 for entry in entries for day in entry.rewatch_dates or [] if day.year == year
+    )
+    # Playtime is a lifetime total, so it only counts in the year the game was finished.
+    playtime = sum(
+        entry.playtime or 0
+        for entry in entries
+        if entry.media_type in GAME_TYPES and finish_day(entry, year) is not None
+    )
+    movie_minutes = sum(
+        (entry.runtime or 0) * movie_watches(entry, year)
+        for entry in active_entries
+        if entry.media_type == MediaType.MOVIE.value
+    )
+
+    years = activity_years(entries) | {today.year, year}
+
+    return schemas.YearReplayResponse(
+        year=year,
+        available_years=sorted(years, reverse=True),
+        active_total=len(active_entries),
+        active_by_type=schemas.FinishedCounts(
+            total=len(active_entries),
+            game=active_by_type.get(MediaType.GAME.value, 0),
+            dlc=active_by_type.get(MediaType.DLC.value, 0),
+            movie=active_by_type.get(MediaType.MOVIE.value, 0),
+            series=active_by_type.get(MediaType.SERIES.value, 0),
+            anime=active_by_type.get(MediaType.ANIME.value, 0),
+            book=active_by_type.get(MediaType.BOOK.value, 0),
+        ),
+        finished=finished,
+        started_count=sum(
+            1
+            for entry in entries
+            if entry.started_at is not None and to_day(entry.started_at).year == year
+        ),
+        logged_days=len(logs_by_day),
+        total_logs=sum(logs_by_day.values()),
+        months=months,
+        busiest_month=busiest_month.month if busiest_month else None,
+        months_elapsed=elapsed,
+        average_finished_per_month=round(finished.total / elapsed, 2) if elapsed else 0,
+        average_active_per_month=(
+            round(sum(m.entries for m in months[:elapsed]) / elapsed, 2) if elapsed else 0
+        ),
+        weekdays=weekdays,
+        busiest_day=busiest_day,
+        longest_streak=longest_streak(set(logs_by_day)),
+        genres=genre_groups(active_entries),
+        creators=creator_groups(active_entries),
+        average_rating=average_rating,
+        rated_count=len(rated),
+        top_rated=rated[:TOP_LIMIT],
+        most_logged=[
+            schemas.ReplayHighlight(entry=entry, days=len(days))
+            for entry, days in most_logged[:TOP_LIMIT]
+        ],
+        first_log=(
+            schemas.ReplayMoment(entry=first_log[0], date=min(first_log[1])) if first_log else None
+        ),
+        last_log=(
+            schemas.ReplayMoment(entry=last_log[0], date=max(last_log[1])) if last_log else None
+        ),
+        rewatch_days=rewatch_days,
+        playtime_minutes=playtime,
+        movie_minutes=movie_minutes,
+    )

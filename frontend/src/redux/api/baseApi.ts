@@ -31,6 +31,7 @@ const FRIEND_VIEW_PATHS: Record<string, string> = {
   '/entries': 'entries',
   '/lists': 'lists',
   '/profile/stats': 'profile/stats',
+  '/profile/replay': 'profile/replay',
 };
 
 // 401 here means a wrong password, not an expired session.
@@ -99,6 +100,6 @@ const baseQueryWithViewGuard: BaseQueryFn<
 export const mediaApi = createApi({
   reducerPath: 'mediaApi',
   baseQuery: baseQueryWithViewGuard,
-  tagTypes: ['MediaEntries', 'MediaLists', 'UserSettings', 'ProfileStats', 'Friends'],
+  tagTypes: ['MediaEntries', 'MediaLists', 'UserSettings', 'ProfileStats', 'YearReplay', 'Friends'],
   endpoints: () => ({}),
 });

@@ -1,4 +1,4 @@
-import type { FavoriteCategory, FavoriteGroup, ProfileStats } from '@/types/profile';
+import type { FavoriteCategory, FavoriteGroup, ProfileStats, YearReplay } from '@/types/profile';
 import { mediaApi } from './baseApi';
 
 export interface FavoriteSlotUpdate {
@@ -18,6 +18,11 @@ export const profileEndpoints = mediaApi.injectEndpoints({
       query: () => '/profile/stats',
       providesTags: ['ProfileStats'],
     }),
+    // Own tag, so favorite edits don't refetch it; entry changes invalidate it.
+    getYearReplay: builder.query<YearReplay, number>({
+      query: (year) => ({ url: '/profile/replay', params: { year } }),
+      providesTags: ['YearReplay'],
+    }),
     updateFavoriteSlot: builder.mutation<FavoriteGroup[], FavoriteSlotUpdate>({
       query: ({ slot, ...body }) => ({
         url: `/profile/favorites/${slot}`,
@@ -29,4 +34,5 @@ export const profileEndpoints = mediaApi.injectEndpoints({
   }),
 });
 
-export const { useGetProfileStatsQuery, useUpdateFavoriteSlotMutation } = profileEndpoints;
+export const { useGetProfileStatsQuery, useGetYearReplayQuery, useUpdateFavoriteSlotMutation } =
+  profileEndpoints;

@@ -65,6 +65,55 @@ export const PROFILE_SECTIONS = [
   { id: 'finished_year', label: 'Finished this year' },
   { id: 'favorites', label: 'Favorite media' },
   { id: 'recent_activity', label: 'Recent activity' },
+  { id: 'replay', label: 'Year in review' },
 ] as const;
 
 export type ProfileSectionId = (typeof PROFILE_SECTIONS)[number]['id'];
+
+// Yearly replay (GET /profile/replay?year=), mirrors backend YearReplayResponse.
+export interface ReplayCount {
+  name: string;
+  count: number;
+}
+
+export interface ReplayCountGroup {
+  label: string;
+  items: ReplayCount[];
+}
+
+export interface ReplayMonth {
+  month: number; // 1-12
+  logs: number; // Entry-days logged in the month.
+  entries: number;
+  finished: number;
+}
+
+export interface YearReplay {
+  year: number;
+  available_years: number[]; // Newest first.
+  active_total: number;
+  active_by_type: FinishedCounts;
+  finished: FinishedCounts;
+  started_count: number;
+  logged_days: number;
+  total_logs: number;
+  months: ReplayMonth[];
+  busiest_month: number | null;
+  months_elapsed: number;
+  average_finished_per_month: number;
+  average_active_per_month: number;
+  weekdays: number[]; // Monday first.
+  busiest_day: { date: string; logs: number; titles: string[] } | null;
+  longest_streak: { days: number; start: string; end: string } | null;
+  genres: ReplayCountGroup[];
+  creators: ReplayCountGroup[];
+  average_rating: number | null; // 1-10 scale.
+  rated_count: number;
+  top_rated: MediaItem[];
+  most_logged: { entry: MediaItem; days: number }[];
+  first_log: { entry: MediaItem; date: string } | null;
+  last_log: { entry: MediaItem; date: string } | null;
+  rewatch_days: number;
+  playtime_minutes: number;
+  movie_minutes: number;
+}

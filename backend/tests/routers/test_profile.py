@@ -106,3 +106,25 @@ def test_integrity_error_becomes_conflict(client, db):
     response = client.put("/api/profile/favorites/0", json=PICK, headers=ALICE)
     assert response.status_code == 409
     assert db.rollbacks == 1
+
+
+# --- /profile/replay ---------------------------------------------------------------
+
+
+def test_replay_uses_own_entries_and_year(client, db):
+    add_user(db, "alice")
+    add_user(db, "bob")
+    add_entry(db, "alice", status="Finished", finished_at=datetime(2024, 3, 1, tzinfo=timezone.utc))
+    add_entry(db, "bob", status="Finished", finished_at=datetime(2024, 3, 2, tzinfo=timezone.utc))
+    body = client.get("/api/profile/replay?year=2024", headers=ALICE).json()
+    assert body["year"] == 2024
+    assert body["finished"]["total"] == 1
+    assert body["busiest_month"] == 3
+    assert body["available_years"][-1] == 2024
+
+
+def test_replay_defaults_to_this_year_and_validates(client, db):
+    add_user(db, "alice")
+    assert client.get("/api/profile/replay", headers=ALICE).json()["year"] == THIS_YEAR
+    assert client.get("/api/profile/replay?year=99", headers=ALICE).status_code == 422
+    assert client.get("/api/profile/replay").status_code == 401

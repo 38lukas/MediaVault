@@ -4,14 +4,14 @@ Only GET routes live here: viewing a friend can never change their data. Access 
 the friend to be in the logged-in user's friends list.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app import models, schemas
 from app.routers.lists import load_lists
-from app.routers.profile import build_profile_stats
+from app.routers.profile import build_profile_stats, build_year_replay
 
 router = APIRouter(prefix="/friends/{friend_username}", tags=["friend view"])
 
@@ -75,3 +75,19 @@ def get_friend_profile_stats(
 ):
     """Return the friend's profile stats, respecting the sections they chose to hide."""
     return build_profile_stats(db, friend)
+
+
+@router.get("/profile/replay", response_model=schemas.YearReplayResponse)
+def get_friend_year_replay(
+    year: int | None = Query(default=None, ge=1900, le=2100),
+    friend: str = Depends(get_viewable_friend),
+    db: Session = Depends(get_db),
+):
+    """Return the friend's year replay, unless they hid it on their profile."""
+    user = db.query(models.User).filter(models.User.username == friend).first()
+    if user is not None and "replay" in (user.profile_hidden_sections or []):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This user hid their year replay",
+        )
+    return build_year_replay(db, friend, year)
