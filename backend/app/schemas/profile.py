@@ -165,7 +165,7 @@ class YearReplayResponse(BaseModel):
     """Yearly replay of one user's activity, for the slideshow page."""
 
     year: int
-    available_years: list[int]  # Years with activity plus the current year, newest first.
+    available_years: list[int]  # Finished years with activity, plus last year; newest first.
     active_total: int
     active_by_type: FinishedCounts  # Entries with any activity in the year, per type.
     finished: FinishedCounts

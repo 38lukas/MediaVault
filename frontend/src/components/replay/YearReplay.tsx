@@ -14,6 +14,7 @@ import { useGetYearReplayQuery } from '@/redux/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { parseReplayYear } from '@/utils/replay';
 
 const slideInFromRight = keyframes`
   from { opacity: 0; transform: translateX(32px); }
@@ -23,12 +24,6 @@ const slideInFromLeft = keyframes`
   from { opacity: 0; transform: translateX(-32px); }
   to { opacity: 1; transform: none; }
 `;
-
-// Year from ?year=, or the current year when it is missing or not a sensible year.
-function parseYear(value: string | null): number {
-  const year = Number(value);
-  return Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : new Date().getFullYear();
-}
 
 // True when a key press belongs to a form field or open menu, so arrows must not change slides.
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -61,7 +56,7 @@ export function YearReplay() {
   const dispatch = useAppDispatch();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
-  const year = parseYear(searchParams.get('year'));
+  const year = parseReplayYear(searchParams.get('year'));
   const { data, isFetching, isError, error } = useGetYearReplayQuery(year, { skip: !username });
   const replay = data?.year === year ? data : undefined;
 

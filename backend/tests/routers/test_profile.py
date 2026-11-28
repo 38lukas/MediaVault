@@ -3,6 +3,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy.exc import IntegrityError
 
 from app import models
+from app.services.year_replay import reveal_today
 from tests.fakes import add_entry, add_user, headers
 
 ALICE = headers("alice")
@@ -123,8 +124,13 @@ def test_replay_uses_own_entries_and_year(client, db):
     assert body["available_years"][-1] == 2024
 
 
-def test_replay_defaults_to_this_year_and_validates(client, db):
+def test_replay_defaults_to_last_year_and_locks_the_running_year(client, db):
     add_user(db, "alice")
-    assert client.get("/api/profile/replay", headers=ALICE).json()["year"] == THIS_YEAR
+    running = reveal_today().year
+    assert client.get("/api/profile/replay", headers=ALICE).json()["year"] == running - 1
+    response = client.get(f"/api/profile/replay?year={running}", headers=ALICE)
+    assert response.status_code == 403
+    assert response.json()["detail"] == f"The {running} replay unlocks on 1 January {running + 1}"
+    assert client.get(f"/api/profile/replay?year={running + 1}", headers=ALICE).status_code == 403
     assert client.get("/api/profile/replay?year=99", headers=ALICE).status_code == 422
     assert client.get("/api/profile/replay").status_code == 401

@@ -90,7 +90,7 @@ export interface ReplayMonth {
 
 export interface YearReplay {
   year: number;
-  available_years: number[]; // Newest first.
+  available_years: number[]; // Finished years only (the running year is locked), newest first.
   active_total: number;
   active_by_type: FinishedCounts;
   finished: FinishedCounts;

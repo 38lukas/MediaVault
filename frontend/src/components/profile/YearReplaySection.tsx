@@ -8,6 +8,7 @@ import { PlayCircleOutlineOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useGetYearReplayQuery } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { latestReplayYear, runningYear } from '@/utils/replay';
 
 // Small number + label pill on the replay teaser card.
 function TeaserStat({ value, label }: { value: number; label: string }) {
@@ -36,7 +37,7 @@ function TeaserStat({ value, label }: { value: number; label: string }) {
 
 // Profile section below recent activity: pick a year and open its replay slideshow.
 export function YearReplaySection() {
-  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [year, setYear] = useState(latestReplayYear);
   const { data, isFetching, isError, error } = useGetYearReplayQuery(year);
   const replay = data?.year === year ? data : undefined;
 
@@ -96,6 +97,9 @@ export function YearReplaySection() {
                 isFetching && <CircularProgress size={22} />
               )}
             </Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+              The {runningYear()} replay unlocks on 1 January {runningYear() + 1}.
+            </Typography>
           </Box>
           <Button
             component={Link}

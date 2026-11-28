@@ -3,11 +3,14 @@ from datetime import date, datetime, timezone
 from app import models
 from app.services.year_replay import (
     activity_days,
+    available_years,
     build_replay,
     display_title,
+    is_revealed,
     longest_streak,
     months_elapsed,
     movie_watches,
+    reveal_today,
     top_counts,
 )
 
@@ -93,7 +96,7 @@ def test_build_replay_aggregates_the_year():
     assert replay.first_log.entry.title == "Elden" and replay.last_log.entry.title == "Dune"
     assert replay.playtime_minutes == 600
     assert replay.movie_minutes == 96
-    assert replay.available_years == [2025, 2024]
+    assert replay.available_years == [2024]  # 2025 is still running on TODAY
 
 
 def test_build_replay_for_an_empty_year():
@@ -102,7 +105,7 @@ def test_build_replay_for_an_empty_year():
     assert replay.busiest_month is None and replay.busiest_day is None and replay.longest_streak is None
     assert replay.average_rating is None
     assert replay.months_elapsed == 12
-    assert replay.available_years == [2025, 2024, 2023]
+    assert replay.available_years == [2024]
 
 
 def test_display_title_adds_season_unless_hidden():
@@ -118,3 +121,17 @@ def test_playtime_only_counts_in_the_finish_year():
     finished = entry(3, playtime=120, status="Finished", finished_at=utc(2025, 4, 1))
     replay = build_replay([still_playing, finished_last_year, finished], 2025, TODAY)
     assert replay.playtime_minutes == 120
+
+
+def test_year_is_revealed_on_1_january_german_time():
+    assert not is_revealed(2026, date(2026, 12, 31))
+    assert is_revealed(2026, date(2027, 1, 1))
+    # 23:30 UTC on New Year's Eve is already 00:30 on 1 January in Germany.
+    assert reveal_today(datetime(2026, 12, 31, 23, 30, tzinfo=timezone.utc)) == date(2027, 1, 1)
+    assert reveal_today(datetime(2026, 12, 31, 22, 30, tzinfo=timezone.utc)) == date(2026, 12, 31)
+
+
+def test_available_years_skip_the_running_year_but_always_offer_last_year():
+    entries = [entry(played_dates=[date(2022, 5, 1), date(2025, 1, 1)])]
+    assert available_years(entries, TODAY) == [2024, 2022]
+    assert available_years([], TODAY) == [2024]

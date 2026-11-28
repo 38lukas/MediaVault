@@ -31,19 +31,28 @@ def get_year_replay(
     db: Session = Depends(get_db),
     username: str = Depends(get_current_username),
 ):
-    """Yearly replay of the user's activity; defaults to the current year."""
+    """Yearly replay of the user's activity; defaults to last year."""
     return build_year_replay(db, username, year)
 
 
 def build_year_replay(db: Session, username: str, year: int | None) -> schemas.YearReplayResponse:
-    """Year replay for one user (the logged-in user, or a friend in friend view)."""
+    """Year replay for one user (the logged-in user, or a friend in friend view).
+
+    A year stays locked (403) until 1 January of the following year.
+    """
+    today = year_replay.reveal_today()
+    year = year or today.year - 1
+    if not year_replay.is_revealed(year, today):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"The {year} replay unlocks on 1 January {year + 1}",
+        )
     entries = (
         db.query(models.MediaEntry)
         .filter(models.MediaEntry.username == username)
         .all()
     )
-    today = datetime.now(timezone.utc).date()
-    return year_replay.build_replay(entries, year or today.year, today)
+    return year_replay.build_replay(entries, year, today)
 
 
 def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsResponse:

@@ -10,6 +10,25 @@ from app.services.profile_stats import FINISHED_STATUSES, finished_counts
 GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
 SCREEN_TYPES = {MediaType.MOVIE.value, MediaType.SERIES.value, MediaType.ANIME.value}
 TOP_LIMIT = 5
+# A year's replay unlocks at midnight on 1 January of the next year, German time
+# (always CET = UTC+1 on 1 January, no daylight saving).
+REVEAL_TZ = timezone(timedelta(hours=1))
+
+
+def reveal_today(now: datetime | None = None) -> date:
+    """Today's date in the reveal time zone."""
+    return (now or datetime.now(timezone.utc)).astimezone(REVEAL_TZ).date()
+
+
+def is_revealed(year: int, today: date) -> bool:
+    """A year's replay is shown only once that year is over."""
+    return year < today.year
+
+
+def available_years(entries: list[models.MediaEntry], today: date) -> list[int]:
+    """Finished years with activity, plus last year so there is always one, newest first."""
+    years = {year for year in activity_years(entries) if is_revealed(year, today)}
+    return sorted(years | {today.year - 1}, reverse=True)
 
 
 def to_day(value: datetime) -> date:
@@ -211,11 +230,9 @@ def build_replay(
         if entry.media_type == MediaType.MOVIE.value
     )
 
-    years = activity_years(entries) | {today.year, year}
-
     return schemas.YearReplayResponse(
         year=year,
-        available_years=sorted(years, reverse=True),
+        available_years=available_years(entries, today),
         active_total=len(active_entries),
         active_by_type=schemas.FinishedCounts(
             total=len(active_entries),
