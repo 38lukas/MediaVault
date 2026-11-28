@@ -161,6 +161,41 @@ class ReplayMoment(BaseModel):
     date: date
 
 
+class ReplayComparison(BaseModel):
+    """Headline numbers of the previous year, to compare against."""
+
+    year: int
+    active_total: int
+    finished_total: int
+    logged_days: int
+    total_logs: int
+
+
+class ReplayOldest(BaseModel):
+    """The entry with the earliest release year logged in the year."""
+
+    entry: MediaEntryResponse
+    release_year: int
+
+
+class ReplayEras(BaseModel):
+    """Release years of the titles logged in the year."""
+
+    dated_count: int  # Logged titles with a known release year.
+    new_count: int  # Of those, released in the replay year (or later).
+    average_year: int
+    oldest: ReplayOldest
+    decades: list[ReplayCount]  # "1990s" etc., most titles first.
+
+
+class ReplayFriend(BaseModel):
+    """A friend who logged some of the same titles in the year."""
+
+    username: str
+    shared_count: int
+    titles: list[MediaEntryResponse]  # The user's own entries, most logged first.
+
+
 class YearReplayResponse(BaseModel):
     """Yearly replay of one user's activity, for the slideshow page."""
 
@@ -191,3 +226,6 @@ class YearReplayResponse(BaseModel):
     rewatch_days: int
     playtime_minutes: int  # Stored playtime of games/DLC active in the year.
     movie_minutes: int
+    previous_year: ReplayComparison | None = None  # Only when the previous year had activity.
+    eras: ReplayEras | None = None
+    friends: list[ReplayFriend] = []  # Own replay only; empty in friend view.

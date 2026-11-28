@@ -116,4 +116,29 @@ export interface YearReplay {
   rewatch_days: number;
   playtime_minutes: number;
   movie_minutes: number;
+  previous_year: ReplayComparison | null; // Only when the previous year had activity.
+  eras: ReplayEras | null;
+  friends: ReplayFriend[]; // Own replay only; empty in friend view.
+}
+
+export interface ReplayComparison {
+  year: number;
+  active_total: number;
+  finished_total: number;
+  logged_days: number;
+  total_logs: number;
+}
+
+export interface ReplayEras {
+  dated_count: number; // Logged titles with a known release year.
+  new_count: number; // Released in the replay year (or later).
+  average_year: number;
+  oldest: { entry: MediaItem; release_year: number };
+  decades: ReplayCount[]; // "1990s" etc., most titles first.
+}
+
+export interface ReplayFriend {
+  username: string;
+  shared_count: number;
+  titles: MediaItem[]; // The user's own entries, most logged first.
 }

@@ -32,13 +32,20 @@ def get_year_replay(
     username: str = Depends(get_current_username),
 ):
     """Yearly replay of the user's activity; defaults to last year."""
-    return build_year_replay(db, username, year)
+    return build_year_replay(db, username, year, include_friends=True)
 
 
-def build_year_replay(db: Session, username: str, year: int | None) -> schemas.YearReplayResponse:
+def build_year_replay(
+    db: Session,
+    username: str,
+    year: int | None,
+    include_friends: bool = False,
+) -> schemas.YearReplayResponse:
     """Year replay for one user (the logged-in user, or a friend in friend view).
 
-    A year stays locked (403) until 1 January of the following year.
+    A year stays locked (403) until 1 January of the following year. include_friends adds
+    the friends slide data; only the owner's own replay sets it, so friend view never shows
+    a third person's activity.
     """
     today = year_replay.reveal_today()
     year = year or today.year - 1
@@ -52,7 +59,31 @@ def build_year_replay(db: Session, username: str, year: int | None) -> schemas.Y
         .filter(models.MediaEntry.username == username)
         .all()
     )
-    return year_replay.build_replay(entries, year, today)
+    friend_entries = _replay_friend_entries(db, username) if include_friends else None
+    return year_replay.build_replay(entries, year, today, friend_entries)
+
+
+def _replay_friend_entries(db: Session, username: str) -> dict[str, list[models.MediaEntry]]:
+    """Entries of the friends the user added, skipping friends who hid their year replay."""
+    names = [
+        friendship.friend_username
+        for friendship in db.query(models.Friendship)
+        .filter(models.Friendship.owner_username == username)
+        .all()
+    ]
+    if not names:
+        return {}
+    visible = [
+        user.username
+        for user in db.query(models.User).filter(models.User.username.in_(names)).all()
+        if "replay" not in (user.profile_hidden_sections or [])
+    ]
+    if not visible:
+        return {}
+    grouped: dict[str, list[models.MediaEntry]] = {name: [] for name in visible}
+    for entry in db.query(models.MediaEntry).filter(models.MediaEntry.username.in_(visible)).all():
+        grouped[entry.username].append(entry)
+    return grouped
 
 
 def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsResponse:

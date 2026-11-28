@@ -37,6 +37,7 @@ export { default as ChevronRightIcon } from '@mui/icons-material/ChevronRight';
 export { default as CloseIcon } from '@mui/icons-material/Close';
 export { default as DateRangeOutlinedIcon } from '@mui/icons-material/DateRangeOutlined';
 export { default as DeleteOutlinedIcon } from '@mui/icons-material/DeleteOutlined';
+export { default as DownloadIcon } from '@mui/icons-material/Download';
 export { default as DragIndicatorIcon } from '@mui/icons-material/DragIndicator';
 export { default as EditOutlinedIcon } from '@mui/icons-material/EditOutlined';
 export { default as ExpandMoreIcon } from '@mui/icons-material/ExpandMore';

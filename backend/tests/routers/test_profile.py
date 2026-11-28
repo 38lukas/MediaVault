@@ -134,3 +134,16 @@ def test_replay_defaults_to_last_year_and_locks_the_running_year(client, db):
     assert client.get(f"/api/profile/replay?year={running + 1}", headers=ALICE).status_code == 403
     assert client.get("/api/profile/replay?year=99", headers=ALICE).status_code == 422
     assert client.get("/api/profile/replay").status_code == 401
+
+
+def test_replay_friends_only_include_added_friends_who_show_their_replay(client, db):
+    add_user(db, "alice")
+    add_user(db, "bob")
+    add_user(db, "carol", profile_hidden_sections=["replay"])
+    add_user(db, "dave")  # not added by alice
+    for name in ("bob", "carol"):
+        db.add(models.Friendship(owner_username="alice", friend_username=name))
+    for name in ("alice", "bob", "carol", "dave"):
+        add_entry(db, name, played_dates=[date(2024, 4, 1)])
+    body = client.get("/api/profile/replay?year=2024", headers=ALICE).json()
+    assert [(f["username"], f["shared_count"]) for f in body["friends"]] == [("bob", 1)]

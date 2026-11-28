@@ -1,5 +1,6 @@
 """Pure helpers for the yearly replay: activity days, monthly/weekday counts, streaks, top lists."""
 
+import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
@@ -13,6 +14,11 @@ TOP_LIMIT = 5
 # A year's replay unlocks at midnight on 1 January of the next year, German time
 # (always CET = UTC+1 on 1 January, no daylight saving).
 REVEAL_TZ = timezone(timedelta(hours=1))
+FRIEND_TITLE_LIMIT = 3
+# Same rules as the frontend's isMatchableExternalId and season id handling.
+MATCHABLE_ID = re.compile(r"^(igdb|tmdb|openlibrary)_")
+SEASON_ID = re.compile(r"^(tmdb_tv_\d+)_s\d+$")
+YEAR_PATTERN = re.compile(r"\b(\d{4})\b")
 
 
 def reveal_today(now: datetime | None = None) -> date:
@@ -148,12 +154,105 @@ def movie_watches(entry: models.MediaEntry, year: int) -> int:
     return 1 if finish_day(entry, year) is not None else 0
 
 
+def release_year(entry: models.MediaEntry) -> int | None:
+    """Release year from release_date, else the first plausible year in Open Library's free text."""
+    if entry.release_date is not None:
+        return to_day(entry.release_date).year
+    for match in YEAR_PATTERN.finditer(entry.first_publish_date or ""):
+        value = int(match.group(1))
+        if 1000 <= value <= 2100:
+            return value
+    return None
+
+
+def release_eras(entries: list[models.MediaEntry], year: int) -> schemas.ReplayEras | None:
+    """Release-year facts for the entries logged in the year; None if none has a known year."""
+    dated = [(entry, value) for entry in entries if (value := release_year(entry)) is not None]
+    if not dated:
+        return None
+    oldest, oldest_year = min(dated, key=lambda pair: (pair[1], pair[0].title.lower()))
+    return schemas.ReplayEras(
+        dated_count=len(dated),
+        new_count=sum(1 for _, value in dated if value >= year),
+        average_year=round(sum(value for _, value in dated) / len(dated)),
+        oldest=schemas.ReplayOldest(entry=oldest, release_year=oldest_year),
+        decades=top_counts([f"{value // 10 * 10}s" for _, value in dated]),
+    )
+
+
+def year_summary(entries: list[models.MediaEntry], year: int) -> schemas.ReplayComparison | None:
+    """Headline numbers of a year, for the comparison slide; None without any activity."""
+    logs_by_day: Counter[date] = Counter()
+    active = 0
+    for entry in entries:
+        days = activity_days(entry, year)
+        if days:
+            active += 1
+            logs_by_day.update(days)
+    if not active:
+        return None
+    return schemas.ReplayComparison(
+        year=year,
+        active_total=active,
+        finished_total=finished_counts(entries, year=year).total,
+        logged_days=len(logs_by_day),
+        total_logs=sum(logs_by_day.values()),
+    )
+
+
+def title_key(external_id: str | None) -> str | None:
+    """Id that matches the same title across users: None for manual ids, seasons fold into the show."""
+    value = (external_id or "").strip()
+    if not MATCHABLE_ID.match(value):
+        return None
+    return SEASON_ID.sub(r"\1", value)
+
+
+def shared_with_friends(
+    entries: list[models.MediaEntry],
+    friend_entries: dict[str, list[models.MediaEntry]],
+    year: int,
+) -> list[schemas.ReplayFriend]:
+    """Friends who logged the same titles in the year, most shared first.
+
+    Only IGDB/TMDB/Open Library ids match (manual ids are free text), and every season of
+    a show counts as the same title.
+    """
+    # Per title, the user's entry with the most days.
+    own: dict[str, tuple[models.MediaEntry, int]] = {}
+    for entry in entries:
+        key = title_key(entry.external_id)
+        days = len(activity_days(entry, year))
+        if key and days and days > own.get(key, (None, 0))[1]:
+            own[key] = (entry, days)
+
+    friends = []
+    for username, items in friend_entries.items():
+        keys = {title_key(item.external_id) for item in items if activity_days(item, year)}
+        ids = keys & own.keys()
+        shared = sorted((own[i] for i in ids), key=lambda pair: (-pair[1], pair[0].title.lower()))
+        if shared:
+            friends.append(
+                schemas.ReplayFriend(
+                    username=username,
+                    shared_count=len(shared),
+                    titles=[entry for entry, _ in shared[:FRIEND_TITLE_LIMIT]],
+                )
+            )
+    friends.sort(key=lambda friend: (-friend.shared_count, friend.username.lower()))
+    return friends[:TOP_LIMIT]
+
+
 def build_replay(
     entries: list[models.MediaEntry],
     year: int,
     today: date,
+    friend_entries: dict[str, list[models.MediaEntry]] | None = None,
 ) -> schemas.YearReplayResponse:
-    """Everything the replay slides show for one user's year."""
+    """Everything the replay slides show for one user's year.
+
+    friend_entries (username -> entries) feeds the friends slide; leave it out in friend view.
+    """
     days_by_entry = [(entry, activity_days(entry, year)) for entry in entries]
     active = [(entry, days) for entry, days in days_by_entry if days]
     active_entries = [entry for entry, _ in active]
@@ -279,4 +378,7 @@ def build_replay(
         rewatch_days=rewatch_days,
         playtime_minutes=playtime,
         movie_minutes=movie_minutes,
+        previous_year=year_summary(entries, year - 1),
+        eras=release_eras(active_entries, year),
+        friends=shared_with_friends(entries, friend_entries or {}, year),
     )

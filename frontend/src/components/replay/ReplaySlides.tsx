@@ -4,10 +4,12 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Box, Button, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
+import { ReplayShareButton } from '@/components/replay/ReplayShareCard';
 import { ReplayIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { mediaDisplayTitle, type MediaItem, type TypeFilter } from '@/types/media';
 import type { FinishedCounts, ReplayCountGroup, YearReplay } from '@/types/profile';
+import { percentChange } from '@/utils/replay';
 
 const FALLBACK_POSTER = 'https://via.placeholder.com/300x450?text=No+Cover';
 const MONTH_NAMES = [
@@ -53,6 +55,11 @@ function formatHours(minutes: number): string {
 
 function plural(count: number, word: string, many = `${word}s`): string {
   return `${count.toLocaleString()} ${count === 1 ? word : many}`;
+}
+
+// "played" / "watched" / "read" for an entry's media type.
+function verbFor(entry: MediaItem): string {
+  return TYPE_ROWS.find(({ key }) => key === entry.media_type.toLowerCase())?.verb ?? 'logged';
 }
 
 // ---------------------------------------------------------------- Building blocks
@@ -354,6 +361,76 @@ export function buildReplaySlides(
     ),
   });
 
+  if (replay.previous_year) {
+    const previous = replay.previous_year;
+    const finishedChange = percentChange(replay.finished.total, previous.finished_total);
+    const dayDiff = replay.logged_days - previous.logged_days;
+    const rows = [
+      { label: 'Titles logged', now: replay.active_total, before: previous.active_total },
+      { label: 'Finished', now: replay.finished.total, before: previous.finished_total },
+      { label: 'Active days', now: replay.logged_days, before: previous.logged_days },
+      { label: 'Logs', now: replay.total_logs, before: previous.total_logs },
+    ];
+    slides.push({
+      id: 'compare',
+      label: 'Year over year',
+      content: (
+        <>
+          <SlideHeading
+            eyebrow={`${year} vs ${previous.year}`}
+            title={
+              finishedChange && finishedChange !== '±0%' ? (
+                <>
+                  <Highlight>{finishedChange}</Highlight> finished compared with {previous.year}
+                </>
+              ) : (
+                <>
+                  How <Highlight>{year}</Highlight> stacks up
+                </>
+              )
+            }
+            subtitle={
+              dayDiff === 0
+                ? `Exactly as many active days as in ${previous.year}.`
+                : `${plural(Math.abs(dayDiff), dayDiff > 0 ? 'more active day' : 'fewer active day')} than in ${previous.year}.`
+            }
+          />
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: '100%' }}>
+            {rows.map(({ label, now, before }) => {
+              const change = percentChange(now, before);
+              return (
+                <Box
+                  key={label}
+                  sx={{
+                    flex: '1 1 10rem',
+                    maxWidth: 220,
+                    px: 2,
+                    py: 2.25,
+                    borderRadius: 2,
+                    textAlign: 'center',
+                    border: `1px solid ${now > before ? palette.primary : palette.borderSubtle}`,
+                    backgroundColor: 'rgba(0,0,0,0.25)',
+                  }}
+                >
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {label}
+                  </Typography>
+                  <Typography sx={{ fontWeight: 800, fontSize: '2.2rem', lineHeight: 1.15, color: palette.primary }}>
+                    {now.toLocaleString()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {before.toLocaleString()} in {previous.year}
+                    {change && ` · ${change}`}
+                  </Typography>
+                </Box>
+              );
+            })}
+          </Box>
+        </>
+      ),
+    });
+  }
+
   const typeRows = TYPE_ROWS.filter(
     ({ key }) => replay.active_by_type[key] > 0 || replay.finished[key] > 0,
   );
@@ -524,6 +601,63 @@ export function buildReplaySlides(
     });
   }
 
+  // Needs at least two dated titles to say anything about old vs new.
+  if (replay.eras && replay.eras.dated_count >= 2) {
+    const eras = replay.eras;
+    const allNew = eras.new_count === eras.dated_count;
+    slides.push({
+      id: 'eras',
+      label: 'Old vs new',
+      content: (
+        <>
+          <SlideHeading
+            eyebrow="Old vs new"
+            title={
+              allNew ? (
+                <>
+                  Only the <Highlight>newest</Highlight> for you
+                </>
+              ) : (
+                <>
+                  You went back to <Highlight>{eras.oldest.release_year}</Highlight>
+                </>
+              )
+            }
+            subtitle={
+              allNew
+                ? `Every dated title you logged came out in ${year} or later.`
+                : `${mediaDisplayTitle(eras.oldest.entry)} was the oldest title you ${verbFor(eras.oldest.entry)} this year.`
+            }
+          />
+          <StatRow>
+            <BigStat value={eras.new_count} label={`released in ${year} or later`} />
+            <BigStat value={eras.dated_count - eras.new_count} label="older titles" />
+            <BigStat value={eras.average_year} label="average release year" />
+          </StatRow>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              alignItems: 'flex-start',
+              gap: { xs: 3, md: 6 },
+              mt: 4,
+              width: '100%',
+            }}
+          >
+            {!allNew && (
+              <PosterRow
+                items={[{ entry: eras.oldest.entry, caption: String(eras.oldest.release_year) }]}
+                onOpen={actions.onOpen}
+              />
+            )}
+            {eras.decades.length > 1 && <RankList group={{ label: 'By decade', items: eras.decades }} />}
+          </Box>
+        </>
+      ),
+    });
+  }
+
   if (replay.playtime_minutes > 0 || replay.movie_minutes > 0 || replay.rewatch_days > 0) {
     slides.push({
       id: 'time',
@@ -604,6 +738,49 @@ export function buildReplaySlides(
     });
   }
 
+  if (replay.friends.length > 0) {
+    const [lead, ...others] = replay.friends;
+    const leadTitle = lead.titles[0];
+    slides.push({
+      id: 'friends',
+      label: 'Friends',
+      content: (
+        <>
+          <SlideHeading
+            eyebrow="In good company"
+            title={
+              <>
+                You and <Highlight>{lead.username}</Highlight> both {verbFor(leadTitle)}{' '}
+                <Highlight>{mediaDisplayTitle(leadTitle)}</Highlight>
+              </>
+            }
+            subtitle={
+              lead.shared_count > 1
+                ? `Plus ${plural(lead.shared_count - 1, 'other title')} you both logged this year.`
+                : undefined
+            }
+          />
+          <PosterRow
+            items={lead.titles.map((entry) => ({ entry, caption: `with ${lead.username}` }))}
+            onOpen={actions.onOpen}
+          />
+          {others.length > 0 && (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 4, width: '100%' }}>
+              {others.map((friend) => (
+                <FactCard
+                  key={friend.username}
+                  caption={`${friend.username} · ${plural(friend.shared_count, 'shared title')}`}
+                >
+                  {friend.titles.map(mediaDisplayTitle).join(', ')}
+                </FactCard>
+              ))}
+            </Box>
+          )}
+        </>
+      ),
+    });
+  }
+
   slides.push({
     id: 'outro',
     label: 'Wrap-up',
@@ -634,6 +811,7 @@ export function buildReplaySlides(
           <Button variant="outlined" startIcon={<ReplayIcon />} onClick={actions.onRestart}>
             Watch again
           </Button>
+          <ReplayShareButton replay={replay} />
           <Button variant="contained" component={Link} href="/">
             Back to profile
           </Button>

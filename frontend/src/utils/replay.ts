@@ -15,3 +15,11 @@ export function parseReplayYear(value: string | null): number {
   const year = Number(value);
   return Number.isInteger(year) && year >= 1900 && year < runningYear() ? year : latestReplayYear();
 }
+
+// "+40%" / "−12%" change from the previous value; null when there is nothing to compare with.
+export function percentChange(current: number, previous: number): string | null {
+  if (previous <= 0) return null;
+  const change = Math.round(((current - previous) / previous) * 100);
+  if (change === 0) return '±0%';
+  return change > 0 ? `+${change}%` : `−${Math.abs(change)}%`;
+}

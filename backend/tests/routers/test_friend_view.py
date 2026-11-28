@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app import models
@@ -58,6 +60,12 @@ def test_hidden_sections_are_reported_to_friends(client, db):
 def test_friend_replay_respects_hidden_section(client, db):
     setup(db)
     assert client.get("/api/friends/bob/profile/replay", headers=ALICE).status_code == 200
+    # bob's own friends never show up in his replay for someone else.
+    db.add(models.Friendship(owner_username="bob", friend_username="alice"))
+    for row in db.rows(models.MediaEntry):
+        row.played_dates = [date(2024, 5, 1)]
+    body = client.get("/api/friends/bob/profile/replay?year=2024", headers=ALICE).json()
+    assert body["active_total"] == 1 and body["friends"] == []
     assert client.get("/api/friends/carol/profile/replay", headers=ALICE).status_code == 404
     db.rows(models.User)[1].profile_hidden_sections = ["replay"]
     response = client.get("/api/friends/bob/profile/replay", headers=ALICE)

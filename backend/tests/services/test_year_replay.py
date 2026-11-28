@@ -10,8 +10,13 @@ from app.services.year_replay import (
     longest_streak,
     months_elapsed,
     movie_watches,
+    release_eras,
+    release_year,
     reveal_today,
+    shared_with_friends,
+    title_key,
     top_counts,
+    year_summary,
 )
 
 TODAY = date(2025, 6, 15)
@@ -135,3 +140,68 @@ def test_available_years_skip_the_running_year_but_always_offer_last_year():
     entries = [entry(played_dates=[date(2022, 5, 1), date(2025, 1, 1)])]
     assert available_years(entries, TODAY) == [2024, 2022]
     assert available_years([], TODAY) == [2024]
+
+
+def test_release_year_from_date_or_free_text():
+    assert release_year(entry(release_date=utc(1998, 11, 19))) == 1998
+    assert release_year(entry(first_publish_date="September 21, 1937")) == 1937
+    assert release_year(entry(first_publish_date="ca. 0999 or 1605")) == 1605
+    assert release_year(entry(first_publish_date="unknown")) is None
+    assert release_year(entry()) is None
+
+
+def test_release_eras_counts_new_titles_and_finds_the_oldest():
+    entries = [
+        entry(1, title="New", release_date=utc(2025, 3, 1)),
+        entry(2, title="Classic", release_date=utc(1994, 5, 1)),
+        entry(3, title="Book", media_type="Book", first_publish_date="1997"),
+        entry(4, title="Undated"),
+    ]
+    eras = release_eras(entries, 2025)
+    assert (eras.dated_count, eras.new_count, eras.average_year) == (3, 1, round((2025 + 1994 + 1997) / 3))
+    assert (eras.oldest.entry.title, eras.oldest.release_year) == ("Classic", 1994)
+    assert [(d.name, d.count) for d in eras.decades] == [("1990s", 2), ("2020s", 1)]
+    assert release_eras([entry(4)], 2025) is None
+
+
+def test_year_summary_and_previous_year_in_replay():
+    entries = [
+        entry(1, status="Finished", finished_at=utc(2024, 2, 1), played_dates=[date(2024, 1, 31)]),
+        entry(2, played_dates=[date(2025, 1, 1)]),
+    ]
+    summary = year_summary(entries, 2024)
+    assert (summary.active_total, summary.finished_total, summary.logged_days, summary.total_logs) == (1, 1, 2, 2)
+    assert year_summary(entries, 2023) is None
+    assert build_replay(entries, 2025, TODAY).previous_year.year == 2024
+
+
+def test_shared_with_friends_matches_titles_active_in_the_year():
+    mine = [
+        entry(1, title="Elden", external_id="igdb_1", played_dates=[date(2025, 1, 1), date(2025, 1, 2)]),
+        entry(2, title="Hades", external_id="igdb_2", played_dates=[date(2025, 3, 1)]),
+        entry(3, title="Old", external_id="igdb_3", played_dates=[date(2024, 3, 1)]),
+    ]
+    friends = {
+        "bob": [entry(10, external_id="igdb_2", played_dates=[date(2025, 6, 1)]),
+                entry(11, external_id="igdb_1", finished_at=utc(2025, 2, 1), status="Finished")],
+        "anna": [entry(12, external_id="igdb_1", played_dates=[date(2025, 9, 9)]),
+                 entry(13, external_id="igdb_3", played_dates=[date(2025, 1, 1)])],  # not mine in 2025
+        "carl": [entry(14, external_id="igdb_2", played_dates=[date(2024, 1, 1)])],  # not in 2025
+    }
+    shared = shared_with_friends(mine, friends, 2025)
+    assert [(f.username, f.shared_count) for f in shared] == [("bob", 2), ("anna", 1)]
+    assert [e.title for e in shared[0].titles] == ["Elden", "Hades"]
+    assert build_replay(mine, 2025, TODAY).friends == []
+
+
+def test_title_key_skips_manual_ids_and_folds_seasons():
+    assert title_key("tmdb_tv_42_s2") == "tmdb_tv_42"
+    assert title_key("tmdb_tv_42") == "tmdb_tv_42"
+    assert title_key("igdb_7") == "igdb_7"
+    assert title_key("123") is None and title_key("") is None
+    mine = [entry(1, title="Show", external_id="tmdb_tv_42_s2", played_dates=[date(2025, 1, 1)]),
+            entry(2, title="Custom", external_id="123", played_dates=[date(2025, 1, 1)])]
+    bob = [entry(3, external_id="tmdb_tv_42", played_dates=[date(2025, 2, 1)]),
+           entry(4, external_id="123", played_dates=[date(2025, 2, 1)])]
+    shared = shared_with_friends(mine, {"bob": bob}, 2025)
+    assert [e.title for e in shared[0].titles] == ["Show"]
