@@ -1,9 +1,9 @@
 """Pydantic request/response schemas for auth and user settings."""
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal, Optional, get_args
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Must match the frontend SortField / CardSize / TypeFilter unions.
 SortField = Literal[
@@ -16,8 +16,15 @@ ProfileSection = Literal[
     "avatar", "rating", "achievements", "finished_all_time", "finished_year", "favorites", "recent_activity",
     "replay", "statuses",
 ]
-# Animated profile header backgrounds (must match frontend PROFILE_BACKGROUNDS); 'none' = plain.
-ProfileBackground = Literal["none", "forest", "aurora", "synthwave", "city", "ocean"]
+# Animated profile header backgrounds and avatar frames (must match frontend PROFILE_BACKGROUNDS /
+# AVATAR_FRAMES); 'none' = plain.
+ProfileBackground = Literal["none", "forest", "aurora", "city", "ocean"]
+AvatarFrame = Literal["none", "forest", "aurora", "city", "ocean"]
+
+
+def known_or_none(value: object, allowed: type) -> object:
+    """Stored ids that were retired (e.g. 'synthwave') read back as None instead of failing."""
+    return value if value in get_args(allowed) else None
 # Unified status labels the library groups by (must match frontend UNIFIED_STATUS_FILTERS).
 UnifiedStatus = Literal["Active", "Finished", "Played", "Shelved", "Dropped", "Queue", "Wishlist"]
 
@@ -61,8 +68,19 @@ class UserSettingsResponse(BaseModel):
     library_loaded_statuses: Optional[list[UnifiedStatus]] = None  # None = all expanded.
     profile_hidden_sections: Optional[list[ProfileSection]] = None  # None = nothing hidden.
     profile_background: Optional[ProfileBackground] = None  # None = no background.
+    profile_avatar_frame: Optional[AvatarFrame] = None  # None = no frame.
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("profile_background", mode="before")
+    @classmethod
+    def _known_background(cls, value: object) -> object:
+        return known_or_none(value, ProfileBackground)
+
+    @field_validator("profile_avatar_frame", mode="before")
+    @classmethod
+    def _known_frame(cls, value: object) -> object:
+        return known_or_none(value, AvatarFrame)
 
 
 class AccountUpdateResponse(UserSettingsResponse):
@@ -82,6 +100,7 @@ class UserSettingsUpdate(BaseModel):
     library_loaded_statuses: Optional[list[UnifiedStatus]] = None  # [] = all collapsed.
     profile_hidden_sections: Optional[list[ProfileSection]] = None  # [] = nothing hidden.
     profile_background: Optional[ProfileBackground] = None  # 'none' clears it.
+    profile_avatar_frame: Optional[AvatarFrame] = None  # 'none' clears it.
 
 
 class UserAccountUpdate(BaseModel):

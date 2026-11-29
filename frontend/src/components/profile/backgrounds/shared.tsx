@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Box, type SxProps, type Theme } from '@mui/material';
 
 // Scene coordinates shared by every background; SVG layers use this viewBox.
@@ -78,4 +78,26 @@ export function starPath(random: () => number, count: number, maxY: number, maxS
     path += `M${x.toFixed(1)},${y.toFixed(1)}h${size.toFixed(1)}v${size.toFixed(1)}h${(-size).toFixed(1)}Z`;
   }
   return path;
+}
+
+// Tracks whether an element is on screen, so its animations can pause while scrolled away.
+export function useOnScreen<T extends Element>(enabled = true) {
+  const ref = useRef<T>(null);
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || !enabled) return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [enabled]);
+  return { ref, onScreen };
+}
+
+// Pauses all descendant animations off screen and drops them for users who prefer reduced motion.
+export function motionGuardSx(onScreen: boolean) {
+  return {
+    ...(!onScreen && { '& *': { animationPlayState: 'paused !important' } }),
+    '@media (prefers-reduced-motion: reduce)': { '& *': { animation: 'none !important' } },
+  } as const;
 }

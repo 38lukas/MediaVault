@@ -7,6 +7,7 @@ import { FavoriteMedia } from '@/components/profile/FavoriteMedia';
 import { FinishedStats } from '@/components/profile/FinishedStats';
 import { Avatar } from '@/components/profile/Avatar';
 import { ProfileBackground } from '@/components/profile/backgrounds/ProfileBackground';
+import { AvatarFrame } from '@/components/profile/frames/AvatarFrame';
 import { ProfileHighlights } from '@/components/profile/ProfileHighlights';
 import { RatingDistributionChart } from '@/components/profile/RatingDistributionChart';
 import { RecentActivity } from '@/components/profile/RecentActivity';
@@ -88,7 +89,9 @@ export default function ProfilePage() {
               <ProfileBackground id={data.profile_background} />
               {show('avatar') && (
                 <Box sx={{ gridArea: 'profile', display: 'flex', alignItems: 'flex-start', gap: 3, minWidth: 0 }}>
-                  <Avatar username={displayName} readOnly={Boolean(viewingAs)} />
+                  <AvatarFrame id={data.profile_avatar_frame}>
+                    <Avatar username={displayName} readOnly={Boolean(viewingAs)} />
+                  </AvatarFrame>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
                     {displayName && (
                       <Typography

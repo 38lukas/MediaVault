@@ -128,3 +128,13 @@ def test_profile_background_is_saved_validated_and_shown_on_profile(client, db):
     ] == "forest"
     assert client.get("/api/profile/stats", headers=ALICE).json()["profile_background"] == "forest"
     assert client.patch("/api/users/me/settings", json={"profile_background": "lava"}, headers=ALICE).status_code == 422
+
+
+def test_avatar_frame_is_saved_and_retired_ids_read_back_as_none(client, db):
+    add_user(db, "alice", profile_background="synthwave")  # retired id still stored in the row
+    body = client.patch("/api/users/me/settings", json={"profile_avatar_frame": "city"}, headers=ALICE).json()
+    assert body["profile_avatar_frame"] == "city"
+    assert body["profile_background"] is None
+    stats = client.get("/api/profile/stats", headers=ALICE).json()
+    assert (stats["profile_avatar_frame"], stats["profile_background"]) == ("city", None)
+    assert client.patch("/api/users/me/settings", json={"profile_background": "synthwave"}, headers=ALICE).status_code == 422

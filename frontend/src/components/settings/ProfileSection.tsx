@@ -3,12 +3,19 @@
 import { useState } from 'react';
 import { Box, Button, ButtonBase, Checkbox, CircularProgress, Stack, Typography } from '@mui/material';
 import { ProfileBackground } from '@/components/profile/backgrounds/ProfileBackground';
+import { AvatarFrame } from '@/components/profile/frames/AvatarFrame';
 import { VisibilityIcon, VisibilityOffIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery, useUpdateUserSettingsMutation } from '@/redux/api';
 import { useT } from '@/i18n';
-import { PROFILE_BACKGROUNDS, PROFILE_SECTIONS, type ProfileBackgroundId } from '@/types/profile';
+import {
+  AVATAR_FRAMES,
+  PROFILE_BACKGROUNDS,
+  PROFILE_SECTIONS,
+  type AvatarFrameId,
+  type ProfileBackgroundId,
+} from '@/types/profile';
 
 // One profile element as a card: title on the left, an eye checkbox on the right (open eye = shown).
 // Cards are separate so more per-element options can be added to each later.
@@ -57,19 +64,20 @@ function ProfileElementCard({
   );
 }
 
-// Background choice: a live mini preview with its name; the selected one gets a primary border.
-function BackgroundOption({
-  id,
+// Picker tile: a live mini preview with its name; the selected one gets a primary border.
+function PreviewOption({
+  label,
+  preview,
   selected,
   disabled,
   onSelect,
 }: {
-  id: ProfileBackgroundId;
+  label: string;
+  preview: React.ReactNode;
   selected: boolean;
   disabled: boolean;
   onSelect: () => void;
 }) {
-  const t = useT();
   return (
     <ButtonBase
       onClick={onSelect}
@@ -88,20 +96,18 @@ function BackgroundOption({
         '&:hover': { borderColor: selected ? palette.primary : palette.borderStrong },
       }}
     >
-      <Box sx={{ position: 'relative', height: 84, backgroundColor: palette.surface }}>
-        <ProfileBackground id={id} dimmed={false} />
-      </Box>
+      <Box sx={{ position: 'relative', height: 96, backgroundColor: palette.surface }}>{preview}</Box>
       <Typography
         variant="body2"
         sx={{ py: 0.75, fontWeight: 600, color: selected ? palette.primary : 'text.primary' }}
       >
-        {t(`profileBackground.${id}`)}
+        {label}
       </Typography>
     </ButtonBase>
   );
 }
 
-// Profile settings: header background and visible elements. All changes are a draft until Apply.
+// Profile settings: header background, avatar frame and visible elements. All changes are a draft until Apply.
 export function ProfileSection() {
   const t = useT();
   const username = useAppSelector((state) => state.auth.username);
@@ -119,7 +125,13 @@ export function ProfileSection() {
   const savedBackground = (settings?.profile_background ?? 'none') as ProfileBackgroundId;
   const background = backgroundDraft ?? savedBackground;
   const backgroundDirty = backgroundDraft != null && backgroundDraft !== savedBackground;
-  const dirty = hiddenDirty || backgroundDirty;
+
+  const [frameDraft, setFrameDraft] = useState<AvatarFrameId | null>(null);
+  const savedFrame = (settings?.profile_avatar_frame ?? 'none') as AvatarFrameId;
+  const frame = frameDraft ?? savedFrame;
+  const frameDirty = frameDraft != null && frameDraft !== savedFrame;
+
+  const dirty = hiddenDirty || backgroundDirty || frameDirty;
 
   const handleToggle = (id: string, visible: boolean) => {
     const without = hidden.filter((hiddenId) => hiddenId !== id);
@@ -129,6 +141,7 @@ export function ProfileSection() {
   const handleDiscard = () => {
     setDraft(null);
     setBackgroundDraft(null);
+    setFrameDraft(null);
   };
 
   const handleApply = async () => {
@@ -137,6 +150,7 @@ export function ProfileSection() {
       await updateUserSettings({
         ...(hiddenDirty && draft ? { profile_hidden_sections: draft } : {}),
         ...(backgroundDirty && backgroundDraft ? { profile_background: backgroundDraft } : {}),
+        ...(frameDirty && frameDraft ? { profile_avatar_frame: frameDraft } : {}),
       }).unwrap();
       handleDiscard();
     } catch {
@@ -160,12 +174,48 @@ export function ProfileSection() {
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, pb: 2 }}>
         {PROFILE_BACKGROUNDS.map((id) => (
-          <BackgroundOption
+          <PreviewOption
             key={id}
-            id={id}
+            label={t(`profileBackground.${id}`)}
+            preview={<ProfileBackground id={id} dimmed={false} />}
             selected={id === background}
             disabled={updateState.isLoading}
             onSelect={() => setBackgroundDraft(id)}
+          />
+        ))}
+      </Box>
+
+      <Typography sx={{ fontWeight: 700 }}>{t('settings.profile.frameTitle')}</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {t('settings.profile.frameHint')}
+      </Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, pb: 2 }}>
+        {AVATAR_FRAMES.map((id) => (
+          <PreviewOption
+            key={id}
+            label={t(`avatarFrame.${id}`)}
+            preview={
+              <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <AvatarFrame id={id}>
+                  <Box
+                    component={settings?.avatar_path ? 'img' : 'div'}
+                    src={settings?.avatar_path ?? undefined}
+                    alt=""
+                    sx={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: 1.5,
+                      objectFit: 'cover',
+                      display: 'block',
+                      backgroundColor: palette.surfaceElevated,
+                    }}
+                  />
+                </AvatarFrame>
+              </Box>
+            }
+            selected={id === frame}
+            disabled={updateState.isLoading}
+            onSelect={() => setFrameDraft(id)}
           />
         ))}
       </Box>

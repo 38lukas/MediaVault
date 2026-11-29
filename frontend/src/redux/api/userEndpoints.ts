@@ -12,9 +12,9 @@ export const userEndpoints = mediaApi.injectEndpoints({
 
     updateUserSettings: builder.mutation<UserSettings, UserSettingsUpdate>({
       query: (body) => ({ url: '/users/me/settings', method: 'PATCH', body }),
-      // Hidden elements and the background travel with the profile stats, so those must refresh too.
+      // Hidden elements, background and avatar frame travel with the profile stats, so those must refresh too.
       invalidatesTags: (_result, _error, body) =>
-        body.profile_hidden_sections || body.profile_background
+        body.profile_hidden_sections || body.profile_background || body.profile_avatar_frame
           ? ['UserSettings', 'ProfileStats']
           : ['UserSettings'],
     }),

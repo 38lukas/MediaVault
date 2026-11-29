@@ -7,6 +7,7 @@ export interface UserSettingsUpdate {
   library_loaded_statuses?: string[];
   profile_hidden_sections?: string[];
   profile_background?: string;
+  profile_avatar_frame?: string;
 }
 
 export interface AccountUpdate {

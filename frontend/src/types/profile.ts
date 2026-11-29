@@ -68,6 +68,8 @@ export interface ProfileStats {
   hidden_sections: string[];
   // Owner's animated header background id (PROFILE_BACKGROUNDS), or null for none.
   profile_background: string | null;
+  // Owner's animated avatar frame id (AVATAR_FRAMES), or null for none.
+  profile_avatar_frame: string | null;
 }
 
 // Profile page elements the user can hide in the settings (ids must match the backend ProfileSection).
@@ -87,9 +89,15 @@ export const PROFILE_SECTIONS = [
 export type ProfileSectionId = (typeof PROFILE_SECTIONS)[number];
 
 // Animated profile header backgrounds (ids must match the backend ProfileBackground). Labels: "profileBackground.<id>".
-export const PROFILE_BACKGROUNDS = ['none', 'forest', 'aurora', 'synthwave', 'city', 'ocean'] as const;
+export const PROFILE_BACKGROUNDS = ['none', 'forest', 'aurora', 'city', 'ocean'] as const;
 
 export type ProfileBackgroundId = (typeof PROFILE_BACKGROUNDS)[number];
+
+// Animated avatar frames, themed like the backgrounds (ids must match the backend AvatarFrame).
+// Labels: "avatarFrame.<id>".
+export const AVATAR_FRAMES = ['none', 'forest', 'aurora', 'city', 'ocean'] as const;
+
+export type AvatarFrameId = (typeof AVATAR_FRAMES)[number];
 
 // Yearly replay (GET /profile/replay?year=), mirrors backend YearReplayResponse.
 export interface ReplayCount {

@@ -1,18 +1,17 @@
 'use client';
 
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import { Box } from '@mui/material';
 import type { ProfileBackgroundId } from '@/types/profile';
 import { AuroraBackground } from './AuroraBackground';
 import { CityRainBackground } from './CityRainBackground';
 import { ForestBackground } from './ForestBackground';
+import { motionGuardSx, useOnScreen } from './shared';
 import { OceanSunsetBackground } from './OceanSunsetBackground';
-import { SynthwaveBackground } from './SynthwaveBackground';
 
 const SCENES: Record<Exclude<ProfileBackgroundId, 'none'>, ComponentType> = {
   forest: ForestBackground,
   aurora: AuroraBackground,
-  synthwave: SynthwaveBackground,
   city: CityRainBackground,
   ocean: OceanSunsetBackground,
 };
@@ -25,17 +24,8 @@ interface ProfileBackgroundProps {
 
 // Animated scene filling its positioned parent. Pauses while off screen; still for reduced motion.
 export function ProfileBackground({ id, dimmed = true }: ProfileBackgroundProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [onScreen, setOnScreen] = useState(true);
   const Scene = id && id in SCENES ? SCENES[id as keyof typeof SCENES] : null;
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || !Scene) return;
-    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [Scene]);
+  const { ref, onScreen } = useOnScreen<HTMLDivElement>(Scene != null);
 
   if (!Scene) return null;
 
@@ -50,8 +40,7 @@ export function ProfileBackground({ id, dimmed = true }: ProfileBackgroundProps)
         overflow: 'hidden',
         borderRadius: 'inherit',
         pointerEvents: 'none',
-        ...(!onScreen && { '& *': { animationPlayState: 'paused !important' } }),
-        '@media (prefers-reduced-motion: reduce)': { '& *': { animation: 'none !important' } },
+        ...motionGuardSx(onScreen),
       }}
     >
       <Scene />

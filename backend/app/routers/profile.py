@@ -11,6 +11,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app import models, schemas
+from app.schemas.user import AvatarFrame, ProfileBackground, known_or_none
 from app.services import profile_stats, year_replay
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -138,7 +139,8 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
         ),
         status_counts=dict(Counter(entry.status for entry in entries)),
         hidden_sections=hidden_sections,
-        profile_background=owner.profile_background if owner else None,
+        profile_background=known_or_none(owner.profile_background, ProfileBackground) if owner else None,
+        profile_avatar_frame=known_or_none(owner.profile_avatar_frame, AvatarFrame) if owner else None,
     )
 
 

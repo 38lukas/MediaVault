@@ -143,6 +143,8 @@ export interface UserSettings {
   profile_hidden_sections: string[] | null;
   // Animated profile header background id; null = none.
   profile_background: string | null;
+  // Animated avatar frame id; null = none.
+  profile_avatar_frame: string | null;
 }
 
 // Library type filter options

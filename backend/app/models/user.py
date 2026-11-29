@@ -30,3 +30,5 @@ class User(Base):
     profile_hidden_sections = Column(ARRAY(String), nullable=True)
     # Animated profile header background id (see schemas.user.ProfileBackground); NULL = none.
     profile_background = Column(String, nullable=True)
+    # Animated avatar frame id (see schemas.user.AvatarFrame); NULL = none.
+    profile_avatar_frame = Column(String, nullable=True)

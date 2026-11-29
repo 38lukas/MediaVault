@@ -121,6 +121,8 @@ class ProfileStatsResponse(BaseModel):
     hidden_sections: list[str] = []
     # Owner's animated header background id, or None for none.
     profile_background: str | None = None
+    # Owner's animated avatar frame id, or None for none.
+    profile_avatar_frame: str | None = None
 
 
 class ReplayCount(BaseModel):
