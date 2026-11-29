@@ -96,3 +96,17 @@ def test_missing_credentials(monkeypatch):
     monkeypatch.delenv("TWITCH_CLIENT_SECRET")
     with pytest.raises(ValueError, match="TWITCH"):
         igdb._require_credentials()
+
+
+def test_steam_app_ids_map_to_igdb_games(monkeypatch):
+    sent = []
+
+    def fake_endpoint(url, query):
+        sent.append((url, query))
+        return [{"game": 10, "uid": "620"}, {"game": 11, "uid": "620"}, {"game": 12, "uid": "999"}]
+
+    monkeypatch.setattr(igdb, "_query_endpoint", fake_endpoint)
+    assert igdb.game_ids_for_steam_apps(["620", "400", "abc", "620"]) == {"620": 10}
+    ((url, query),) = sent
+    assert url == igdb.IGDB_EXTERNAL_GAMES_URL
+    assert 'external_game_source = 1 & uid = ("400","620")' in query

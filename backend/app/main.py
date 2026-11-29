@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.core.database import get_db
 from app import models  # noqa: F401
 from app.core.migrations import run_migrations
-from app.routers import auth, entries, friend_view, friends, igdb, library, lists, openlibrary, profile, tmdb, users
+from app.routers import auth, entries, friend_view, friends, igdb, integrations, library, lists, openlibrary, profile, tmdb, users
 
 # Schema migrations no longer run on every startup (that slowed down cold starts).
 # Run them with `python -m app.core.migrations`, or set RUN_MIGRATIONS=1 to run them on boot.
@@ -34,6 +34,7 @@ app.include_router(library.router, prefix="/api")
 app.include_router(lists.router, prefix="/api")
 app.include_router(profile.router, prefix="/api")
 app.include_router(igdb.router, prefix="/api")
+app.include_router(integrations.router, prefix="/api")
 app.include_router(openlibrary.router, prefix="/api")
 app.include_router(tmdb.router, prefix="/api")
 

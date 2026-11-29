@@ -4,6 +4,7 @@ import authReducer from './slices/authSlice';
 import libraryUiReducer from './slices/libraryUiSlice';
 import mediaModalReducer from './slices/mediaModalSlice';
 import settingsReducer from './slices/settingsSlice';
+import steamSyncReducer from './slices/steamSyncSlice';
 
 // Creates the Redux store for a Next.js client tree.
 export const makeStore = () =>
@@ -14,6 +15,7 @@ export const makeStore = () =>
       libraryUi: libraryUiReducer,
       mediaModal: mediaModalReducer,
       settings: settingsReducer,
+      steamSync: steamSyncReducer,
     },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().concat(mediaApi.middleware),

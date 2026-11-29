@@ -13,6 +13,8 @@ from app.models.media import UNIQUE_ENTRY_INDEX
 
 router = APIRouter(prefix="/entries", tags=["entries"])
 
+ENTRY_CHANGED_DETAIL = "This entry was changed in the meantime"
+
 
 def _commit_entry(db: Session) -> None:
     """Commit, turning a duplicate title (same user, title id and season) into a 409."""
@@ -108,7 +110,7 @@ def create_entry(
 @router.put("/{entry_id}", response_model=schemas.MediaEntryResponse)
 def update_entry(
     entry_id: int,
-    entry_in: schemas.MediaEntryCreate,
+    entry_in: schemas.MediaEntryUpdate,
     db: Session = Depends(get_db),
     username: str = Depends(get_current_username),
 ):
@@ -123,6 +125,12 @@ def update_entry(
     )
     if entry is None:
         raise HTTPException(status_code=404, detail="Entry not found")
+    if (
+        entry_in.expected_updated_at is not None
+        and entry.updated_at is not None
+        and entry.updated_at != entry_in.expected_updated_at
+    ):
+        raise HTTPException(status_code=status.HTTP_412_PRECONDITION_FAILED, detail=ENTRY_CHANGED_DETAIL)
 
     entry.title = entry_in.title
     entry.media_type = entry_in.media_type
@@ -183,6 +191,12 @@ def delete_entry(
     if entry is None:
         raise HTTPException(status_code=404, detail="Entry not found")
 
+    # A deleted synced game stays out of the library: its sync link becomes ignored
+    # (undo in Settings, Steam Sync) instead of the next sync adding it again.
+    db.query(models.PlaytimeSource).filter(
+        models.PlaytimeSource.username == username,
+        models.PlaytimeSource.entry_id == entry.id,
+    ).update({"entry_id": None, "ignored": True}, synchronize_session=False)
     db.delete(entry)
     db.commit()
     return None

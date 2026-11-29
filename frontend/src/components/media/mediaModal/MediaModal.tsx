@@ -26,7 +26,13 @@ import { useT } from '@/i18n';
 import { toIsoDateOrNull } from '@/utils/date';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { closeMediaModal, patchForm, type MediaModalTab } from '@/redux/slices/mediaModalSlice';
+import {
+  closeMediaModal,
+  openEditMediaModal,
+  patchForm,
+  type MediaModalTab,
+} from '@/redux/slices/mediaModalSlice';
+import { entriesEndpoints } from '@/redux/api/entriesEndpoints';
 import {
   useCreateMediaEntryMutation,
   useDeleteMediaEntryMutation,
@@ -69,8 +75,11 @@ export function MediaModal() {
 
   const isBusy =
     createState.isLoading || updateState.isLoading || deleteState.isLoading || lookupLoading;
+  // 412: the entry was saved elsewhere (e.g. a Steam sync) after this form was opened.
+  const isConflict =
+    isEdit && updateState.isError && (updateState.error as { status?: unknown } | undefined)?.status === 412;
   const isError =
-    (isEdit ? updateState.isError : createState.isError) || deleteState.isError;
+    ((isEdit ? updateState.isError : createState.isError) || deleteState.isError) && !isConflict;
   const error = deleteState.isError
     ? deleteState.error
     : isEdit
@@ -99,8 +108,8 @@ export function MediaModal() {
     dispatch(closeMediaModal());
   };
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  // overwrite: save even if the entry changed since the form was opened.
+  const save = async (overwrite: boolean) => {
     if (readOnly) return;
     const payload = {
       title: form.title.trim(),
@@ -145,12 +154,35 @@ export function MediaModal() {
 
     try {
       if (isEdit && item) {
-        await updateMediaEntry({ id: item.id, body: payload }).unwrap();
+        await updateMediaEntry({
+          id: item.id,
+          body: payload,
+          expectedUpdatedAt: overwrite ? null : (item.updated_at ?? null),
+        }).unwrap();
       } else {
         await createMediaEntry(payload).unwrap();
       }
       dispatch(closeMediaModal());
     } catch {
+    }
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void save(false);
+  };
+
+  // Reopen the form with the entry as it is saved now; edits made here are dropped.
+  const handleLoadLatest = async () => {
+    if (!item) return;
+    const request = dispatch(entriesEndpoints.endpoints.getMediaEntries.initiate(undefined, { forceRefetch: true }));
+    try {
+      const latest = (await request.unwrap()).find((entry) => entry.id === item.id);
+      dispatch(latest ? openEditMediaModal(latest) : closeMediaModal());
+    } catch {
+      // Keep the form; the conflict message stays visible.
+    } finally {
+      request.unsubscribe();
     }
   };
 
@@ -225,6 +257,23 @@ export function MediaModal() {
         >
           <Stack spacing={2.5}>
             {isError && <Alert severity="error">{errorMessage}</Alert>}
+            {isConflict && (
+              <Alert
+                severity="warning"
+                action={
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                    <Button color="inherit" size="small" onClick={() => void handleLoadLatest()} disabled={isBusy}>
+                      {t('modal.loadLatest')}
+                    </Button>
+                    <Button color="inherit" size="small" onClick={() => void save(true)} disabled={isBusy}>
+                      {t('modal.overwrite')}
+                    </Button>
+                  </Stack>
+                }
+              >
+                {t('modal.changedMeanwhile')}
+              </Alert>
+            )}
             {fetchError && <Alert severity="error">{fetchError}</Alert>}
 
             <Stack

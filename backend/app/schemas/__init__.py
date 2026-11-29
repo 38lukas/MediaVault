@@ -1,4 +1,15 @@
 from app.schemas.friends import FriendAddRequest, FriendEntryResponse, FriendResponse
+from app.schemas.integrations import (
+    IgnoredGameResponse,
+    LinkedAccountResponse,
+    PlaytimeSyncResponse,
+    SteamLinkRequest,
+    SteamSyncSettingsUpdate,
+    SyncApplyItem,
+    SyncApplyRequest,
+    SyncChangeResponse,
+    SyncCounts,
+)
 from app.schemas.library import (
     LibraryScanItem,
     RepairApplyItem,
@@ -17,7 +28,7 @@ from app.schemas.lists import (
     MediaListResponse,
     MediaListWrite,
 )
-from app.schemas.media import MediaEntryBase, MediaEntryCreate, MediaEntryResponse
+from app.schemas.media import MediaEntryBase, MediaEntryCreate, MediaEntryResponse, MediaEntryUpdate
 from app.schemas.profile import (
     Achievement,
     ConsumedMinutes,
@@ -65,16 +76,20 @@ __all__ = [
     "FriendAddRequest",
     "FriendEntryResponse",
     "FriendResponse",
+    "IgnoredGameResponse",
     "LibraryScanItem",
+    "LinkedAccountResponse",
     "LoginRequest",
     "MediaEntryBase",
     "MediaEntryCreate",
     "MediaEntryResponse",
+    "MediaEntryUpdate",
     "MediaListItemCreate",
     "MediaListItemResponse",
     "MediaListReorder",
     "MediaListResponse",
     "MediaListWrite",
+    "PlaytimeSyncResponse",
     "ProfileStatsResponse",
     "RatingBucket",
     "RegisterRequest",
@@ -98,6 +113,12 @@ __all__ = [
     "RecapOldest",
     "RecapStreak",
     "SortField",
+    "SteamLinkRequest",
+    "SteamSyncSettingsUpdate",
+    "SyncApplyItem",
+    "SyncApplyRequest",
+    "SyncChangeResponse",
+    "SyncCounts",
     "TokenResponse",
     "UserAccountUpdate",
     "UserResponse",

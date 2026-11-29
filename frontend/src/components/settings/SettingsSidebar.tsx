@@ -3,18 +3,19 @@
 import type { ElementType } from 'react';
 import { useT, type TranslationKey } from '@/i18n';
 import { List, ListItemButton, ListItemIcon, ListItemText, Paper } from '@mui/material';
-import { BookshelfIcon, PaletteIcon, PersonIcon, PersonOutlinedIcon } from '@/lib/icons';
+import { BookshelfIcon, PaletteIcon, SyncIcon, PersonIcon, PersonOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setActiveSection } from '@/redux/slices/settingsSlice';
 import type { SettingsSection } from '@/types/media';
 
-// Settings sidebar section list (account, appearance, profile, library). The library section's id stays 'general'.
+// Settings sidebar section list (account, appearance, profile, library, Steam sync). The library section's id stays 'general'.
 const SECTIONS: { id: SettingsSection; label: TranslationKey; icon: ElementType }[] = [
   { id: 'account', label: 'settings.section.account', icon: PersonIcon },
   { id: 'appearance', label: 'settings.section.appearance', icon: PaletteIcon },
   { id: 'profile', label: 'settings.section.profile', icon: PersonOutlinedIcon },
   { id: 'general', label: 'settings.section.library', icon: BookshelfIcon },
+  { id: 'steam', label: 'settings.section.steam', icon: SyncIcon },
 ];
 
 // Settings sidebar navigation bound to the active section.

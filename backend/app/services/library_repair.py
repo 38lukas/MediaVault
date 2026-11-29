@@ -157,7 +157,8 @@ def _igdb_year(match: dict[str, Any]) -> int | None:
     return date.year if date else None
 
 
-def _game_fields(game: dict[str, Any]) -> dict[str, Any]:
+def game_fields(game: dict[str, Any]) -> dict[str, Any]:
+    """Entry fields from an igdb.fetch_game_by_id result."""
     return {
         "poster_path": game.get("poster_path"),
         "release_date": _unix_date(game.get("first_release_date")),
@@ -242,7 +243,7 @@ def _fetch_details(entry: Any, media_type: MediaType) -> tuple[str, dict[str, An
         game = igdb.fetch_game_by_id(game_id)
         date = _unix_date(game.get("first_release_date"))
         summary = {"name": game["name"], "year": date.year if date else None}
-        return matched_by, summary, _game_fields(game), game["external_id"]
+        return matched_by, summary, game_fields(game), game["external_id"]
 
     if media_type == MediaType.BOOK:
         work_id = parsed[0] if parsed else None

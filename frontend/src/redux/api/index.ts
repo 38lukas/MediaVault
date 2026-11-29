@@ -6,6 +6,7 @@ import './friendsEndpoints';
 import './listsEndpoints';
 import './coversEndpoints';
 import './libraryEndpoints';
+import './integrationsEndpoints';
 
 export { mediaApi, resolveApiBaseUrl } from './baseApi';
 export type { MediaEntryPayload } from '@/types/media';
@@ -14,16 +15,26 @@ export type {
   AuthUser,
   Friend,
   FriendEntry,
+  IgnoredGame,
   IgdbGameLookup,
   IgdbGameSearchResult,
   LibraryScanItem,
+  LinkedAccount,
   OpenLibraryBookLookup,
   OpenLibraryBookSearchResult,
+  PlaytimeProvider,
+  PlaytimeSyncResponse,
   RepairApplyItem,
   RepairApplyResponse,
   RepairFields,
   RepairPreviewItem,
   RepairSeverity,
+  SteamSyncSettings,
+  SyncApplyItem,
+  SyncChange,
+  SyncChangeKind,
+  SyncCounts,
+  SyncDecision,
   TmdbLookup,
   TmdbMediaType,
   TmdbSearchResult,
@@ -93,3 +104,14 @@ export {
   usePreviewLibraryRepairMutation,
   useApplyLibraryRepairMutation,
 } from './libraryEndpoints';
+
+export {
+  useGetLinkedAccountsQuery,
+  useLinkSteamMutation,
+  useUnlinkSteamMutation,
+  useUpdateSteamSettingsMutation,
+  useSyncSteamMutation,
+  useApplySteamReviewMutation,
+  useGetSteamIgnoredQuery,
+  useUnignoreSteamGameMutation,
+} from './integrationsEndpoints';

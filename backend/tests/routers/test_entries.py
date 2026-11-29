@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pytest
 from sqlalchemy.exc import IntegrityError
 
@@ -74,8 +76,8 @@ def test_cannot_delete_someone_elses_entry(client, db):
     entry = add_entry(db, "bob")
     assert client.delete(f"/api/entries/{entry.id}", headers=headers("alice")).status_code == 404
     assert db.rows(models.MediaEntry) == [entry]
-
-
+
+
 def test_stored_zero_rating_is_returned_as_unrated(client, db):
     setup_users(db)
     add_entry(db, "alice", rating=0)
@@ -126,3 +128,26 @@ def test_notes_are_saved_and_cleared(client, db):
     entry = db.rows(models.MediaEntry)[0]
     client.put(f"/api/entries/{entry.id}", json={**NEW_ENTRY, "notes": "   "}, headers=headers("alice"))
     assert entry.notes is None
+
+
+def test_update_refuses_stale_edits(client, db):
+    setup_users(db)
+    saved_at = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+    entry = add_entry(db, "alice", updated_at=saved_at)
+    stale = {**NEW_ENTRY, "expected_updated_at": "2026-11-29T11:00:00Z"}
+    response = client.put(f"/api/entries/{entry.id}", json=stale, headers=headers("alice"))
+    assert response.status_code == 412 and entry.title == "Some Game"
+    fresh = {**NEW_ENTRY, "expected_updated_at": "2026-11-29T13:00:00+01:00"}  # Same moment, other zone.
+    assert client.put(f"/api/entries/{entry.id}", json=fresh, headers=headers("alice")).status_code == 200
+    assert client.put(f"/api/entries/{entry.id}", json=NEW_ENTRY, headers=headers("alice")).status_code == 200
+
+
+def test_deleting_a_synced_game_ignores_it(client, db):
+    setup_users(db)
+    entry = add_entry(db, "alice")
+    row = models.PlaytimeSource(
+        username="alice", entry_id=entry.id, source="steam", source_game_id="620", minutes=90, ignored=False
+    )
+    db.add(row)
+    assert client.delete(f"/api/entries/{entry.id}", headers=headers("alice")).status_code == 204
+    assert (row.entry_id, row.ignored) == (None, True)

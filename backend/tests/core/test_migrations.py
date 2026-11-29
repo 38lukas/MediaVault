@@ -168,3 +168,24 @@ def test_notes_column_is_nullable_without_backfill(monkeypatch):
     assert not any(s.startswith("UPDATE") for s in sql)
     (check,) = [s for s in sql if "ADD CONSTRAINT" in s]
     assert check.startswith("DO $$") and "IF NOT EXISTS (SELECT 1 FROM PG_CONSTRAINT" in check
+
+
+def test_playtime_providers_match_enum(monkeypatch):
+    from app.enums import PlaytimeProvider
+
+    assert set(latest("PROVIDERS")) == {p.value for p in PlaytimeProvider}
+    revision = next(r for r in revisions() if r.revision == "0008_playtime_sync")
+    sql = run_upgrade(revision, monkeypatch)
+    tables = [s for s in sql if s.startswith("CREATE TABLE")]
+    assert len(tables) == 2
+    assert all(s.startswith("CREATE TABLE IF NOT EXISTS") and "ON DELETE CASCADE" in s for s in tables)
+
+
+def test_steam_settings_only_add_columns_with_defaults(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0009_steam_sync_settings")
+    sql = run_upgrade(revision, monkeypatch)
+    adds = [s for s in sql if "ADD COLUMN" in s]
+    assert len(adds) == 9
+    assert all("NOT NULL" not in s or "DEFAULT" in s for s in adds)
+    assert not any(s.startswith(("UPDATE", "DELETE")) for s in sql)
+    assert "ALTER TABLE PLAYTIME_SOURCES ALTER COLUMN ENTRY_ID DROP NOT NULL" in sql

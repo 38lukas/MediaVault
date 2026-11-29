@@ -75,6 +75,10 @@ export { default as ScheduleOutlinedIcon } from '@mui/icons-material/ScheduleOut
 export { default as SearchIcon } from '@mui/icons-material/Search';
 export { default as SettingsIcon } from '@mui/icons-material/Settings';
 export { default as SortByAlphaIcon } from '@mui/icons-material/SortByAlpha';
+export { default as SyncIcon } from '@mui/icons-material/Sync';
+export { default as BlockIcon } from '@mui/icons-material/Block';
+export { default as TuneIcon } from '@mui/icons-material/Tune';
+export { default as LinkOffIcon } from '@mui/icons-material/LinkOff';
 export { default as EventAvailableOutlinedIcon } from '@mui/icons-material/EventAvailableOutlined';
 export { default as LocalFireDepartmentOutlinedIcon } from '@mui/icons-material/LocalFireDepartmentOutlined';
 export { default as WhatshotOutlinedIcon } from '@mui/icons-material/WhatshotOutlined';

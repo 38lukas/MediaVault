@@ -7,13 +7,14 @@ import { SectionDivider } from '@/components/common/SectionDivider';
 import { AccountSection } from '@/components/settings/AccountSection';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { GeneralSection } from '@/components/settings/GeneralSection';
+import { SteamSyncSection } from '@/components/settings/SteamSyncSection';
 import { ProfileSection } from '@/components/settings/ProfileSection';
 import { SettingsSidebar } from '@/components/settings/SettingsSidebar';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 
-// Settings page with account, profile, appearance and library sections
+// Settings page with account, profile, appearance, library and Steam sync sections
 export default function SettingsPage() {
   const router = useRouter();
   const t = useT();
@@ -57,6 +58,8 @@ export default function SettingsPage() {
             <ProfileSection />
           ) : activeSection === 'general' ? (
             <GeneralSection />
+          ) : activeSection === 'steam' ? (
+            <SteamSyncSection />
           ) : (
             <AppearanceSection />
           )}

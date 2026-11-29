@@ -7,6 +7,7 @@ export const settingsMessages = {
   'settings.section.appearance': { en: 'Appearance', de: 'Darstellung' },
   'settings.section.profile': { en: 'Profile', de: 'Profil' },
   'settings.section.library': { en: 'Library', de: 'Bibliothek' },
+  'settings.section.steam': { en: 'Steam Sync', de: 'Steam-Sync' },
 
   'settings.account.username': { en: 'Username', de: 'Benutzername' },
   'settings.account.currentPassword': { en: 'Current password', de: 'Aktuelles Passwort' },

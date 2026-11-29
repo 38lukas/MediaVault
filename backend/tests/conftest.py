@@ -17,6 +17,7 @@ _DUMMY_ENV = {
     "TWITCH_CLIENT_ID": "test-client-id",
     "TWITCH_CLIENT_SECRET": "test-client-secret",
     "TMDB_ACCESS_TOKEN": "test-tmdb-token",
+    "STEAM_API_KEY": "test-steam-key",
     "S3_BUCKET": "",
     "S3_ACCESS_KEY_ID": "",
     "S3_SECRET_ACCESS_KEY": "",

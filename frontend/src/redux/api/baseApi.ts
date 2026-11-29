@@ -100,6 +100,16 @@ const baseQueryWithViewGuard: BaseQueryFn<
 export const mediaApi = createApi({
   reducerPath: 'mediaApi',
   baseQuery: baseQueryWithViewGuard,
-  tagTypes: ['MediaEntries', 'MediaLists', 'UserSettings', 'ProfileStats', 'YearRecap', 'Friends', 'LibraryScan'],
+  tagTypes: [
+    'MediaEntries',
+    'MediaLists',
+    'UserSettings',
+    'ProfileStats',
+    'YearRecap',
+    'Friends',
+    'LibraryScan',
+    'LinkedAccounts',
+    'SteamIgnored',
+  ],
   endpoints: () => ({}),
 });

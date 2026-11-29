@@ -13,6 +13,7 @@ import { modalMessages } from './messages/modal';
 import { profileMessages } from './messages/profile';
 import { recapMessages } from './messages/recap';
 import { settingsMessages } from './messages/settings';
+import { steamMessages } from './messages/steam';
 
 export * from './language';
 
@@ -28,6 +29,7 @@ const messages = {
   ...profileMessages,
   ...recapMessages,
   ...settingsMessages,
+  ...steamMessages,
 };
 
 export type TranslationKey = keyof typeof messages;

@@ -10,6 +10,9 @@ import httpx
 
 TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 IGDB_GAMES_URL = "https://api.igdb.com/v4/games"
+IGDB_EXTERNAL_GAMES_URL = "https://api.igdb.com/v4/external_games"
+STEAM_SOURCE_ID = 1  # external_game_sources id of Steam.
+EXTERNAL_LOOKUP_CHUNK = 200
 COVER_URL_TEMPLATE = "https://images.igdb.com/igdb/image/upload/t_cover_big/{image_id}.jpg"
 SEARCH_RESULT_LIMIT = 100
 
@@ -55,10 +58,15 @@ def get_access_token() -> str:
 
 def _query_igdb(query: str) -> list[dict[str, Any]]:
     """Run an Apicalypse query against the IGDB games endpoint."""
+    return _query_endpoint(IGDB_GAMES_URL, query)
+
+
+def _query_endpoint(url: str, query: str) -> list[dict[str, Any]]:
+    """Run an Apicalypse query against an IGDB endpoint."""
     client_id, _ = _require_credentials()
     token = get_access_token()
     response = httpx.post(
-        IGDB_GAMES_URL,
+        url,
         headers={
             "Client-ID": client_id,
             "Authorization": f"Bearer {token}",
@@ -143,6 +151,25 @@ def fetch_game_by_id(game_id: int) -> dict[str, Any]:
         "developers": developers,
         "publishers": publishers
     }
+
+
+def game_ids_for_steam_apps(app_ids: list[str]) -> dict[str, int]:
+    """Map Steam app ids to IGDB game ids; apps IGDB doesn't know are left out."""
+    wanted = sorted({str(app_id) for app_id in app_ids if str(app_id).isdigit()})
+    found: dict[str, int] = {}
+    for start in range(0, len(wanted), EXTERNAL_LOOKUP_CHUNK):
+        chunk = wanted[start:start + EXTERNAL_LOOKUP_CHUNK]
+        uids = ",".join(f'"{uid}"' for uid in chunk)
+        rows = _query_endpoint(
+            IGDB_EXTERNAL_GAMES_URL,
+            f"fields game,uid; where external_game_source = {STEAM_SOURCE_ID} & uid = ({uids}); "
+            f"limit {EXTERNAL_LOOKUP_CHUNK * 2};",
+        )
+        for row in rows:
+            uid, game = row.get("uid"), row.get("game")
+            if isinstance(game, int) and uid in chunk:
+                found.setdefault(uid, game)
+    return found
 
 
 def fetch_cover_by_name(name: str) -> dict[str, Any]:

@@ -69,3 +69,9 @@ ALLOWED_STATUSES = {
         MediaStatus.BACKLOG,
     }
 }
+
+
+class PlaytimeProvider(str, Enum):
+    """Where synced playtime comes from; stored in linked_accounts.provider and
+    playtime_sources.source. A future desktop tracker gets its own value here."""
+    STEAM = "steam"

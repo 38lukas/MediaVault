@@ -1,0 +1,74 @@
+"""External playtime: linked accounts (Steam, ...) and per-game playtime per source."""
+
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+
+from app.core.database import Base
+from app.enums import PlaytimeProvider
+
+# Same rules as migrations/versions/0008_playtime_sync.py and 0009_steam_sync_settings.py.
+_SOURCES = ", ".join(f"'{source.value}'" for source in PlaytimeProvider)
+MIN_MINUTES_MAX = 600
+
+
+class LinkedAccount(Base):
+    """A user's account at an outside playtime provider (one per provider) and its sync settings."""
+
+    __tablename__ = "linked_accounts"
+    __table_args__ = (
+        UniqueConstraint("username", "provider", name="uq_linked_accounts_user_provider"),
+        CheckConstraint(f"provider IN ({_SOURCES})", name="ck_linked_accounts_provider"),
+        CheckConstraint(f"min_minutes BETWEEN 0 AND {MIN_MINUTES_MAX}", name="ck_linked_accounts_min_minutes"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    username = Column(
+        String,
+        ForeignKey("user.username", onupdate="CASCADE", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    provider = Column(String, nullable=False)
+    account_id = Column(String, nullable=False)  # Steam: SteamID64.
+    display_name = Column(String, nullable=True)
+    # Games first played after this moment may be added to the library automatically.
+    linked_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    last_synced_at = Column(DateTime(timezone=True), nullable=True)
+    last_sync_error = Column(String, nullable=True)
+
+    # Sync settings (Settings → Steam Sync).
+    require_review = Column(Boolean, nullable=False, default=True, server_default="true")  # Confirm changes first.
+    auto_sync = Column(Boolean, nullable=False, default=True, server_default="true")  # Sync when the app opens.
+    auto_add_games = Column(Boolean, nullable=False, default=True, server_default="true")
+    update_status = Column(Boolean, nullable=False, default=True, server_default="true")  # Backlog → Playing.
+    add_journal_days = Column(Boolean, nullable=False, default=True, server_default="true")
+    adopt_steam_total = Column(Boolean, nullable=False, default=True, server_default="true")  # On first match.
+    min_minutes = Column(Integer, nullable=False, default=15, server_default="15")  # New play needed to add / move.
+
+
+class PlaytimeSource(Base):
+    """Last total playtime a source reported for one game; the next sync adds only the difference.
+    entry_id is NULL for games that were declined, not found on IGDB or whose entry was deleted."""
+
+    __tablename__ = "playtime_sources"
+    __table_args__ = (
+        UniqueConstraint("username", "source", "source_game_id", name="uq_playtime_sources_user_source_game"),
+        UniqueConstraint("entry_id", "source", name="uq_playtime_sources_entry_source"),
+        CheckConstraint(f"source IN ({_SOURCES})", name="ck_playtime_sources_source"),
+        CheckConstraint("minutes >= 0", name="ck_playtime_sources_minutes"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    username = Column(
+        String,
+        ForeignKey("user.username", onupdate="CASCADE", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    entry_id = Column(Integer, ForeignKey("media_entries.id", ondelete="CASCADE"), nullable=True)
+    source = Column(String, nullable=False)
+    source_game_id = Column(String, nullable=False)  # Steam: app id.
+    title = Column(String, nullable=True)  # Name at the source, for the ignore list.
+    minutes = Column(Integer, nullable=False)
+    last_played_at = Column(DateTime(timezone=True), nullable=True)
+    ignored = Column(Boolean, nullable=False, default=False, server_default="false")  # Never sync this game.
+    updated_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now(), onupdate=func.now())

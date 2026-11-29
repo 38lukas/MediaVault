@@ -11,6 +11,12 @@ export const modalMessages = {
   'modal.removing': { en: 'Removing…', de: 'Wird entfernt…' },
   'modal.deleteFailed': { en: 'Failed to delete media entry', de: 'Eintrag konnte nicht gelöscht werden' },
   'modal.updateFailed': { en: 'Failed to update media entry', de: 'Eintrag konnte nicht aktualisiert werden' },
+  'modal.changedMeanwhile': {
+    en: 'This entry was changed in the meantime, for example by a Steam sync. Load the latest version (your edits here are discarded) or save yours over it.',
+    de: 'Dieser Eintrag wurde zwischenzeitlich geändert, zum Beispiel durch einen Steam-Sync. Lade die aktuelle Version (deine Änderungen hier gehen verloren) oder speichere deine darüber.',
+  },
+  'modal.loadLatest': { en: 'Load latest', de: 'Aktuelle laden' },
+  'modal.overwrite': { en: 'Save mine anyway', de: 'Meine trotzdem speichern' },
   'modal.createFailed': { en: 'Failed to create media entry', de: 'Eintrag konnte nicht erstellt werden' },
 
   'modal.tab.overview': { en: 'Overview', de: 'Übersicht' },

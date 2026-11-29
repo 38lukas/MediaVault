@@ -1,0 +1,111 @@
+"""Steam Web API: resolve a profile and read its owned games with playtime."""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+import httpx
+
+API_BASE = "https://api.steampowered.com"
+_STEAM_ID = re.compile(r"^7656119\d{10}$")
+_PROFILE_URL = re.compile(r"steamcommunity\.com/profiles/(\d{17})", re.IGNORECASE)
+_VANITY_URL = re.compile(r"steamcommunity\.com/id/([A-Za-z0-9_-]{2,32})", re.IGNORECASE)
+_VANITY = re.compile(r"^[A-Za-z0-9_-]{2,32}$")
+
+
+class SteamNotConfigured(RuntimeError):
+    """STEAM_API_KEY is missing on the server."""
+
+
+class SteamProfileError(ValueError):
+    """The profile can't be found or its game details are private; message is user-facing."""
+
+
+@dataclass(frozen=True)
+class OwnedGame:
+    app_id: str
+    name: str
+    minutes: int  # Lifetime playtime on all devices.
+    last_played_at: Optional[datetime]
+
+
+def _api_key() -> str:
+    key = os.getenv("STEAM_API_KEY", "").strip()
+    if not key:
+        raise SteamNotConfigured("Steam sync is not configured on the server")
+    return key
+
+
+def _get(path: str, **params: Any) -> dict[str, Any]:
+    response = httpx.get(f"{API_BASE}{path}", params={"key": _api_key(), **params}, timeout=20.0)
+    response.raise_for_status()
+    return response.json().get("response") or {}
+
+
+def parse_profile_input(value: str) -> tuple[str, str]:
+    """('id', steamid64) or ('vanity', name) from an id, a profile URL or a custom URL name."""
+    text = value.strip().rstrip("/")
+    if _STEAM_ID.match(text):
+        return "id", text
+    if match := _PROFILE_URL.search(text):
+        return "id", match.group(1)
+    if match := _VANITY_URL.search(text):
+        return "vanity", match.group(1)
+    if _VANITY.match(text):
+        return "vanity", text
+    raise SteamProfileError("Enter a Steam profile URL, a SteamID64 or your custom URL name")
+
+
+def resolve_steam_id(value: str) -> str:
+    """SteamID64 for whatever the user typed."""
+    kind, text = parse_profile_input(value)
+    if kind == "id":
+        return text
+    data = _get("/ISteamUser/ResolveVanityURL/v1/", vanityurl=text)
+    if data.get("success") != 1 or not data.get("steamid"):
+        raise SteamProfileError("No Steam profile found with that name")
+    return str(data["steamid"])
+
+
+def fetch_display_name(steam_id: str) -> Optional[str]:
+    """Steam persona name, or None if the profile doesn't exist."""
+    players = _get("/ISteamUser/GetPlayerSummaries/v2/", steamids=steam_id).get("players") or []
+    return players[0].get("personaname") if players else None
+
+
+def parse_owned_games(data: dict[str, Any]) -> list[OwnedGame]:
+    """Owned games from a GetOwnedGames response; an empty response means the details are private."""
+    if "games" not in data:
+        raise SteamProfileError(
+            'Steam returned no games. Set "Game details" to Public in your Steam privacy settings.'
+        )
+    games = []
+    for game in data["games"]:
+        app_id = game.get("appid")
+        if app_id is None:
+            continue
+        last = game.get("rtime_last_played") or 0
+        games.append(
+            OwnedGame(
+                app_id=str(app_id),
+                name=game.get("name") or f"Steam app {app_id}",
+                minutes=max(0, int(game.get("playtime_forever") or 0)),
+                last_played_at=datetime.fromtimestamp(last, tz=timezone.utc) if last > 0 else None,
+            )
+        )
+    return games
+
+
+def fetch_owned_games(steam_id: str) -> list[OwnedGame]:
+    """All games on the account, including played free-to-play titles."""
+    data = _get(
+        "/IPlayerService/GetOwnedGames/v1/",
+        steamid=steam_id,
+        include_appinfo=1,
+        include_played_free_games=1,
+    )
+    return parse_owned_games(data)

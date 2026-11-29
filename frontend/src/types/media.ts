@@ -132,7 +132,7 @@ export const SORT_FIELDS: SortField[] = [
   'year',
 ];
 
-export type SettingsSection = 'account' | 'profile' | 'general' | 'appearance';
+export type SettingsSection = 'account' | 'profile' | 'general' | 'appearance' | 'steam';
 
 export interface UserSettings {
   username: string;

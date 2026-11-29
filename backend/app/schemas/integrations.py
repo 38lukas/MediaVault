@@ -1,0 +1,101 @@
+"""Schemas for linked playtime accounts (Steam), their sync settings and playtime sync."""
+
+from datetime import date, datetime
+from typing import Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.playtime import MIN_MINUTES_MAX
+
+MAX_APPLY_ITEMS = 500
+
+
+class SteamSyncSettings(BaseModel):
+    require_review: bool = True
+    auto_sync: bool = True
+    auto_add_games: bool = True
+    update_status: bool = True
+    add_journal_days: bool = True
+    adopt_steam_total: bool = True
+    min_minutes: int = Field(default=15, ge=0, le=MIN_MINUTES_MAX)
+
+
+class SteamSyncSettingsUpdate(BaseModel):
+    """Only the settings that changed."""
+
+    require_review: Optional[bool] = None
+    auto_sync: Optional[bool] = None
+    auto_add_games: Optional[bool] = None
+    update_status: Optional[bool] = None
+    add_journal_days: Optional[bool] = None
+    adopt_steam_total: Optional[bool] = None
+    min_minutes: Optional[int] = Field(default=None, ge=0, le=MIN_MINUTES_MAX)
+
+
+class LinkedAccountResponse(SteamSyncSettings):
+    provider: str
+    account_id: str
+    display_name: Optional[str] = None
+    linked_at: datetime
+    last_synced_at: Optional[datetime] = None
+    last_sync_error: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SteamLinkRequest(BaseModel):
+    profile: str = Field(min_length=1, max_length=200)  # Profile URL, SteamID64 or custom URL name.
+
+
+class SyncGameSnapshot(BaseModel):
+    """A game as Steam reported it during the sync; sent back unchanged to apply a review."""
+
+    source_game_id: str = Field(min_length=1, max_length=32)
+    title: str = Field(max_length=300)
+    minutes: int = Field(ge=0)
+    last_played_at: Optional[datetime] = None
+    igdb_id: Optional[int] = Field(default=None, ge=1)
+
+
+class SyncChangeResponse(SyncGameSnapshot):
+    kind: Literal["new_game", "playtime", "unmatched"]
+    entry_id: Optional[int] = None
+    entry_title: Optional[str] = None
+    poster_path: Optional[str] = None
+    playtime_before: int
+    playtime_after: int
+    status_before: Optional[str] = None
+    status_after: Optional[str] = None
+    journal_day: Optional[date] = None
+    first_match: bool
+
+
+class SyncCounts(BaseModel):
+    updated: int
+    created: int
+    linked: int
+    skipped: int
+    ignored: int
+    unmatched: list[str]
+
+
+class PlaytimeSyncResponse(BaseModel):
+    applied: bool  # False: review is on and `changes` wait for a decision.
+    changes: list[SyncChangeResponse]
+    result: SyncCounts
+    synced_at: datetime
+
+
+class SyncApplyItem(SyncGameSnapshot):
+    decision: Literal["apply", "skip", "ignore"]
+
+
+class SyncApplyRequest(BaseModel):
+    items: list[SyncApplyItem] = Field(max_length=MAX_APPLY_ITEMS)
+
+
+class IgnoredGameResponse(BaseModel):
+    source_game_id: str
+    title: Optional[str] = None
+    entry_id: Optional[int] = None
+    minutes: int

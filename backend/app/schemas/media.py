@@ -107,6 +107,13 @@ class MediaEntryCreate(MediaEntryBase):
     pass
 
 
+class MediaEntryUpdate(MediaEntryBase):
+    """Schema for PUT: the entry's updated_at as the client loaded it. When set and the entry
+    changed since (e.g. by a Steam sync), the update is refused instead of overwriting it."""
+
+    expected_updated_at: Optional[datetime] = None
+
+
 class MediaEntryResponse(MediaEntryBase):
     """Schema for the response of the API (used in GET requests)."""
 

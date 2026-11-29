@@ -16,8 +16,17 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
       invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
     }),
 
-    updateMediaEntry: builder.mutation<MediaItem, { id: number; body: MediaEntryPayload }>({
-      query: ({ id, body }) => ({ url: `/entries/${id}`, method: 'PUT', body }),
+    // expectedUpdatedAt: the entry's updated_at when the form was opened; a newer save (e.g. a Steam
+    // sync) makes the server answer 412 instead of overwriting it. Omit it to overwrite on purpose.
+    updateMediaEntry: builder.mutation<
+      MediaItem,
+      { id: number; body: MediaEntryPayload; expectedUpdatedAt?: string | null }
+    >({
+      query: ({ id, body, expectedUpdatedAt }) => ({
+        url: `/entries/${id}`,
+        method: 'PUT',
+        body: expectedUpdatedAt ? { ...body, expected_updated_at: expectedUpdatedAt } : body,
+      }),
       invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
     }),
 

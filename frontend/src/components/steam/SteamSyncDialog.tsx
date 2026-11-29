@@ -1,0 +1,432 @@
+'use client';
+
+import { useMemo, useState, type ElementType, type ReactNode } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import {
+  AddIcon,
+  BlockIcon,
+  CalendarTodayOutlinedIcon,
+  CheckIcon,
+  CloseIcon,
+  ImageOutlinedIcon,
+  LinkIcon,
+  ScheduleOutlinedIcon,
+  SportsEsportsOutlinedIcon,
+  WarningAmberIcon,
+} from '@/lib/icons';
+import { palette } from '@/lib/palette';
+import { useLocale, useT, type TranslationKey } from '@/i18n';
+import { statusLabel } from '@/i18n/labels';
+import {
+  useApplySteamReviewMutation,
+  type SyncChange,
+  type SyncChangeKind,
+  type SyncDecision,
+} from '@/redux/api';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { closeSteamDialog } from '@/redux/slices/steamSyncSlice';
+import { changeTitle, formatMinutes, steamCoverUrls } from './steamSyncUtils';
+
+const GROUPS: { kind: SyncChangeKind; label: TranslationKey; icon: ElementType }[] = [
+  { kind: 'new_game', label: 'steam.review.group.new', icon: AddIcon },
+  { kind: 'playtime', label: 'steam.review.group.playtime', icon: ScheduleOutlinedIcon },
+  { kind: 'unmatched', label: 'steam.review.group.unmatched', icon: WarningAmberIcon },
+];
+
+const DECISIONS: { value: SyncDecision; label: TranslationKey; icon: ElementType; color: string }[] = [
+  { value: 'apply', label: 'steam.review.apply', icon: CheckIcon, color: 'success.main' },
+  { value: 'skip', label: 'steam.review.skip', icon: CloseIcon, color: 'text.secondary' },
+  { value: 'ignore', label: 'steam.review.ignore', icon: BlockIcon, color: 'error.main' },
+];
+
+function defaultDecision(change: SyncChange): SyncDecision {
+  return change.kind === 'unmatched' ? 'skip' : 'apply';
+}
+
+// Cover: the entry's poster, else Steam artwork, else a placeholder icon.
+function Cover({ change }: { change: SyncChange }) {
+  const sources = useMemo(
+    () => [...(change.poster_path ? [change.poster_path] : []), ...steamCoverUrls(change.source_game_id)],
+    [change.poster_path, change.source_game_id],
+  );
+  const [index, setIndex] = useState(0);
+  const src = sources[index];
+  return (
+    <Box
+      sx={{
+        width: 48,
+        height: 68,
+        flexShrink: 0,
+        borderRadius: 1,
+        overflow: 'hidden',
+        backgroundColor: palette.fieldBg,
+        border: `1px solid ${palette.borderSubtle}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          onError={() => setIndex((i) => i + 1)}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+      ) : (
+        <ImageOutlinedIcon sx={{ fontSize: 20, color: palette.textDisabled }} />
+      )}
+    </Box>
+  );
+}
+
+function DetailChip({ icon: Icon, label, tone }: { icon?: ElementType; label: ReactNode; tone?: 'success' | 'primary' }) {
+  return (
+    <Chip
+      size="small"
+      icon={Icon ? <Icon sx={{ fontSize: '15px !important' }} /> : undefined}
+      label={label}
+      variant="outlined"
+      sx={{
+        height: 24,
+        borderColor: tone === 'success' ? 'success.dark' : palette.borderMuted,
+        color: tone === 'success' ? 'success.light' : tone === 'primary' ? palette.primary : 'text.secondary',
+        backgroundColor: tone === 'success' ? 'rgba(102, 187, 106, 0.08)' : 'transparent',
+        '& .MuiChip-icon': { color: 'inherit' },
+      }}
+    />
+  );
+}
+
+// The chips that say what a change does.
+function ChangeDetails({ change }: { change: SyncChange }) {
+  const t = useT();
+  const locale = useLocale();
+  const gained = change.playtime_after - change.playtime_before;
+  const chips: ReactNode[] = [];
+
+  if (change.kind === 'unmatched') {
+    return (
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {t('steam.review.unmatchedHint', { time: formatMinutes(change.minutes) })}
+      </Typography>
+    );
+  }
+  if (change.kind === 'new_game') {
+    chips.push(
+      <DetailChip key="time" icon={ScheduleOutlinedIcon} tone="success" label={formatMinutes(change.playtime_after)} />,
+    );
+  } else if (gained > 0) {
+    chips.push(
+      <DetailChip
+        key="time"
+        icon={ScheduleOutlinedIcon}
+        label={`${formatMinutes(change.playtime_before)} → ${formatMinutes(change.playtime_after)}`}
+      />,
+      <DetailChip key="gain" tone="success" label={`+${formatMinutes(gained)}`} />,
+    );
+  }
+  if (change.status_after && change.status_after !== change.status_before) {
+    chips.push(
+      <DetailChip
+        key="status"
+        icon={SportsEsportsOutlinedIcon}
+        tone="primary"
+        label={
+          change.status_before
+            ? `${statusLabel(t, change.status_before)} → ${statusLabel(t, change.status_after)}`
+            : statusLabel(t, change.status_after)
+        }
+      />,
+    );
+  }
+  if (change.journal_day) {
+    const day = new Date(`${change.journal_day}T00:00:00`).toLocaleDateString(locale, {
+      day: 'numeric',
+      month: 'short',
+    });
+    chips.push(
+      <DetailChip key="day" icon={CalendarTodayOutlinedIcon} label={t('steam.review.journalDay', { day })} />,
+    );
+  }
+  if (change.first_match) {
+    chips.push(<DetailChip key="match" icon={LinkIcon} label={t('steam.review.firstMatch')} />);
+  }
+  return <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>{chips}</Box>;
+}
+
+interface ChangeRowProps {
+  change: SyncChange;
+  decision?: SyncDecision; // Undefined in report mode.
+  onDecide?: (decision: SyncDecision) => void;
+}
+
+function ChangeRow({ change, decision, onDecide }: ChangeRowProps) {
+  const t = useT();
+  const dimmed = decision === 'skip' || decision === 'ignore';
+  const options = change.kind === 'unmatched' ? DECISIONS.filter((d) => d.value !== 'apply') : DECISIONS;
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: { xs: 'wrap', sm: 'nowrap' },
+        alignItems: 'center',
+        gap: 1.5,
+        p: 1.25,
+        borderRadius: 1.5,
+        border: `1px solid ${palette.borderSubtle}`,
+        backgroundColor: palette.surfaceElevated,
+        transition: 'opacity 150ms ease, border-color 150ms ease',
+        opacity: dimmed ? 0.55 : 1,
+        '&:hover': { borderColor: palette.borderStrong },
+      }}
+    >
+      <Cover change={change} />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          variant="subtitle2"
+          sx={{
+            fontWeight: 600,
+            mb: 0.75,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            textDecoration: decision === 'ignore' ? 'line-through' : 'none',
+          }}
+        >
+          {changeTitle(change)}
+        </Typography>
+        <ChangeDetails change={change} />
+      </Box>
+      {decision && onDecide && (
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={decision}
+          onChange={(_event, value: SyncDecision | null) => value && onDecide(value)}
+          sx={{ flexShrink: 0, ml: { xs: 'auto', sm: 0 } }}
+        >
+          {options.map(({ value, label, icon: Icon, color }) => (
+            <Tooltip key={value} title={t(label)}>
+              <ToggleButton
+                value={value}
+                aria-label={t(label)}
+                sx={{ px: 1.25, '&.Mui-selected': { color, backgroundColor: palette.selectedBg } }}
+              >
+                <Icon sx={{ fontSize: 18 }} />
+              </ToggleButton>
+            </Tooltip>
+          ))}
+        </ToggleButtonGroup>
+      )}
+    </Box>
+  );
+}
+
+// Dialog content with its own decision state; remounted for every new set of changes.
+function SteamSyncDialogBody({
+  mode,
+  changes,
+  syncedAt,
+  onClose,
+}: {
+  mode: 'review' | 'report';
+  changes: SyncChange[];
+  syncedAt: string;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const review = mode === 'review';
+  const [applyReview, applyState] = useApplySteamReviewMutation();
+  const [decisions, setDecisions] = useState<Record<string, SyncDecision>>(() =>
+    Object.fromEntries(changes.map((change) => [change.source_game_id, defaultDecision(change)])),
+  );
+  const applyCount = changes.filter((change) => decisions[change.source_game_id] === 'apply').length;
+  const time = new Date(syncedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+
+  const setAll = (decision: 'apply' | 'skip') =>
+    setDecisions(
+      Object.fromEntries(
+        changes.map((change) => [
+          change.source_game_id,
+          change.kind === 'unmatched' && decision === 'apply' ? 'skip' : decision,
+        ]),
+      ),
+    );
+
+  const handleConfirm = async () => {
+    try {
+      await applyReview(
+        changes.map((change) => ({
+          source_game_id: change.source_game_id,
+          title: change.title,
+          minutes: change.minutes,
+          last_played_at: change.last_played_at,
+          igdb_id: change.igdb_id,
+          decision: decisions[change.source_game_id],
+        })),
+      ).unwrap();
+      onClose();
+    } catch {
+      // Error shown below; the dialog stays open.
+    }
+  };
+
+  return (
+    <>
+      <Box
+        sx={{
+          px: 3,
+          pt: 2.5,
+          pb: 2,
+          borderBottom: `1px solid ${palette.borderSubtle}`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${palette.primary} 14%, transparent), transparent 60%)`,
+        }}
+      >
+        <Typography variant="overline" sx={{ color: palette.primary, letterSpacing: 1.2, fontWeight: 700 }}>
+          {t('steam.title')}
+        </Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
+          {review ? t('steam.review.title') : t('steam.report.title')}
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+          {t('steam.review.subtitle', { count: changes.length, time })}
+        </Typography>
+        {review && (
+          <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+            <Button size="small" variant="outlined" startIcon={<CheckIcon />} onClick={() => setAll('apply')}>
+              {t('steam.review.applyAll')}
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              color="inherit"
+              startIcon={<CloseIcon />}
+              onClick={() => setAll('skip')}
+              sx={{ color: 'text.secondary', borderColor: palette.borderMuted }}
+            >
+              {t('steam.review.skipAll')}
+            </Button>
+          </Stack>
+        )}
+      </Box>
+
+      <DialogContent sx={{ px: 3, py: 2.5 }}>
+        <Stack spacing={3}>
+          {applyState.isError && <Alert severity="error">{t('steam.review.applyFailed')}</Alert>}
+          {GROUPS.map(({ kind, label, icon: Icon }) => {
+            const group = changes.filter((change) => change.kind === kind);
+            if (group.length === 0) return null;
+            return (
+              <Box key={kind}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25 }}>
+                  <Icon sx={{ fontSize: 18, color: palette.primary }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    {t(label)}
+                  </Typography>
+                  <Chip size="small" label={group.length} sx={{ height: 20, fontSize: 12 }} />
+                </Box>
+                <Stack spacing={1}>
+                  {group.map((change) => (
+                    <ChangeRow
+                      key={change.source_game_id}
+                      change={change}
+                      decision={review ? decisions[change.source_game_id] : undefined}
+                      onDecide={
+                        review
+                          ? (decision) =>
+                              setDecisions((previous) => ({ ...previous, [change.source_game_id]: decision }))
+                          : undefined
+                      }
+                    />
+                  ))}
+                </Stack>
+              </Box>
+            );
+          })}
+        </Stack>
+      </DialogContent>
+
+      <DialogActions
+        sx={{
+          px: 3,
+          py: 2,
+          gap: 1,
+          flexWrap: 'wrap',
+          borderTop: `1px solid ${palette.borderSubtle}`,
+          backgroundColor: palette.footerBg,
+        }}
+      >
+        {review ? (
+          <>
+            <Typography variant="caption" sx={{ color: 'text.secondary', flex: '1 1 260px', mr: 'auto' }}>
+              {t('steam.review.legend')}
+            </Typography>
+            <Button onClick={onClose} disabled={applyState.isLoading} color="inherit">
+              {t('steam.review.later')}
+            </Button>
+            <Button variant="contained" onClick={() => void handleConfirm()} disabled={applyState.isLoading}>
+              {applyState.isLoading
+                ? t('common.saving')
+                : applyCount > 0
+                  ? t('steam.review.confirmCount', { count: applyCount })
+                  : t('steam.review.confirm')}
+            </Button>
+          </>
+        ) : (
+          <Button variant="contained" onClick={onClose}>
+            {t('common.close')}
+          </Button>
+        )}
+      </DialogActions>
+    </>
+  );
+}
+
+// Global Steam sync dialog: review pending changes or see what was just saved.
+export function SteamSyncDialog() {
+  const dispatch = useAppDispatch();
+  const dialog = useAppSelector((state) => state.steamSync.dialog);
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const close = () => dispatch(closeSteamDialog());
+
+  return (
+    <Dialog
+      open={dialog != null}
+      onClose={close}
+      fullWidth
+      maxWidth="md"
+      fullScreen={fullScreen}
+      slotProps={{ paper: { sx: { maxHeight: { sm: '88vh' }, backgroundImage: 'none' } } }}
+    >
+      {dialog && (
+        <SteamSyncDialogBody
+          key={dialog.syncedAt}
+          mode={dialog.mode}
+          changes={dialog.changes}
+          syncedAt={dialog.syncedAt}
+          onClose={close}
+        />
+      )}
+    </Dialog>
+  );
+}
