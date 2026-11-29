@@ -39,8 +39,8 @@ export const steamMessages = {
 
   'steam.result.nothing': { en: 'Everything is up to date.', de: 'Alles ist aktuell.' },
   'steam.result.applied': {
-    en: 'Saved: {updated} updated, {created} added.',
-    de: 'Gespeichert: {updated} aktualisiert, {created} hinzugefügt.',
+    en: 'Saved: {updated} updated, {created} added, {days} journal day(s), {statuses} status change(s).',
+    de: 'Gespeichert: {updated} aktualisiert, {created} hinzugefügt, {days} Journal-Tag(e), {statuses} Statusänderung(en).',
   },
   'steam.snackbar': {
     en: 'Steam sync saved {count} change(s).',
@@ -62,10 +62,29 @@ export const steamMessages = {
     en: 'At most every 6 hours. Turn off to sync only with "Sync now".',
     de: 'Höchstens alle 6 Stunden. Aus: nur über „Jetzt synchronisieren“.',
   },
-  'steam.settings.addGames': { en: 'Add new games', de: 'Neue Spiele hinzufügen' },
+  'steam.settings.addGames': { en: 'Add games from Steam', de: 'Spiele von Steam hinzufügen' },
   'steam.settings.addGamesHint': {
-    en: 'Games you start playing after connecting are added to your library as Playing.',
-    de: 'Spiele, die du nach dem Verbinden startest, kommen als „Am Spielen“ in deine Bibliothek.',
+    en: 'Which Steam games that are not in your library yet may be added.',
+    de: 'Welche Steam-Spiele, die noch nicht in deiner Bibliothek sind, hinzugefügt werden dürfen.',
+  },
+  'steam.settings.addGames.off': { en: 'Off', de: 'Aus' },
+  'steam.settings.addGames.offHint': {
+    en: 'Only update games that are already in your library.',
+    de: 'Nur Spiele aktualisieren, die schon in deiner Bibliothek sind.',
+  },
+  'steam.settings.addGames.new': { en: 'From now on', de: 'Ab jetzt' },
+  'steam.settings.addGames.newHint': {
+    en: 'Games you play after connecting Steam, added as Playing.',
+    de: 'Spiele, die du nach dem Verbinden mit Steam spielst, als „Am Spielen“.',
+  },
+  'steam.settings.addGames.all': { en: 'Whole library', de: 'Ganze Bibliothek' },
+  'steam.settings.addGames.allHint': {
+    en: 'Also every game you played before. Played in the last 14 days: Playing, older: Played.',
+    de: 'Auch alle Spiele, die du früher gespielt hast. In den letzten 14 Tagen gespielt: „Am Spielen“, älter: „Gespielt“.',
+  },
+  'steam.settings.addGames.allNotice': {
+    en: 'The next sync suggests every played game from your Steam library that is not in MediaVault yet, most recently played first and up to {count} per sync. Games below the minimum playtime are left out. Skipped games are not suggested again.',
+    de: 'Die nächste Synchronisierung schlägt jedes gespielte Spiel aus deiner Steam-Bibliothek vor, das noch nicht in MediaVault ist: zuletzt gespielte zuerst, bis zu {count} pro Durchlauf. Spiele unter der Mindestspielzeit fallen weg. Übersprungene Spiele werden nicht erneut vorgeschlagen.',
   },
   'steam.settings.status': { en: 'Update status', de: 'Status anpassen' },
   'steam.settings.statusHint': {
@@ -110,6 +129,14 @@ export const steamMessages = {
     de: '{time} auf Steam. Füge es von Hand hinzu oder ignoriere es.',
   },
   'steam.review.journalDay': { en: 'Journal: {day}', de: 'Journal: {day}' },
+  'steam.review.stat.playtime': { en: 'Playtime', de: 'Spielzeit' },
+  'steam.review.stat.newGames': { en: 'New games', de: 'Neue Spiele' },
+  'steam.review.stat.journalDays': { en: 'Journal days', de: 'Journal-Tage' },
+  'steam.review.stat.statuses': { en: 'Status changes', de: 'Statusänderungen' },
+  'steam.review.noJournalDays': {
+    en: 'No journal days: Steam only reports the day you last played, and days from before you connected Steam are not added, so past journals and recaps stay as they are.',
+    de: 'Keine Journal-Tage: Steam meldet nur den Tag, an dem du zuletzt gespielt hast, und Tage aus der Zeit vor dem Verbinden werden nicht eingetragen. So bleiben frühere Journale und Rückblicke unverändert.',
+  },
   'steam.review.firstMatch': { en: 'First match', de: 'Erster Abgleich' },
   'steam.review.apply': { en: 'Apply', de: 'Übernehmen' },
   'steam.review.skip': { en: "Skip (don't count this playtime)", de: 'Überspringen (Spielzeit nicht zählen)' },

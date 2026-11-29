@@ -8,12 +8,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.models.playtime import MIN_MINUTES_MAX
 
 MAX_APPLY_ITEMS = 500
+AddGamesMode = Literal["off", "new", "all"]  # See LinkedAccount.add_games.
 
 
 class SteamSyncSettings(BaseModel):
     require_review: bool = True
     auto_sync: bool = True
-    auto_add_games: bool = True
+    add_games: AddGamesMode = "new"
     update_status: bool = True
     add_journal_days: bool = True
     adopt_steam_total: bool = True
@@ -25,7 +26,7 @@ class SteamSyncSettingsUpdate(BaseModel):
 
     require_review: Optional[bool] = None
     auto_sync: Optional[bool] = None
-    auto_add_games: Optional[bool] = None
+    add_games: Optional[AddGamesMode] = None
     update_status: Optional[bool] = None
     add_journal_days: Optional[bool] = None
     adopt_steam_total: Optional[bool] = None
@@ -76,6 +77,8 @@ class SyncCounts(BaseModel):
     linked: int
     skipped: int
     ignored: int
+    journal_days: int  # Journal days added.
+    status_changes: int
     unmatched: list[str]
 
 

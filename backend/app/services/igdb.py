@@ -101,23 +101,41 @@ def search_games_by_name(name: str, limit: int = SEARCH_RESULT_LIMIT) -> list[di
     ]
 
 
+_DETAIL_FIELDS = (
+    "fields id,name,cover.image_id,first_release_date,platforms.name,"
+    "franchises.name,genres.name,involved_companies.developer,"
+    "involved_companies.publisher,involved_companies.company.name;"
+)
+DETAILS_CHUNK = 100
+
+
 def fetch_game_by_id(game_id: int) -> dict[str, Any]:
     """Return a selected game's cover and display-ready metadata from IGDB."""
     if game_id < 1:
         raise ValueError("Game ID must be positive")
 
-    query = (
-        "fields id,name,cover.image_id,first_release_date,platforms.name,"
-        "franchises.name,genres.name,involved_companies.developer,"
-        "involved_companies.publisher,involved_companies.company.name; "
-        f"where id = {game_id}; limit 1;"
-    )
-    games = _query_igdb(query)
+    games = _query_igdb(f"{_DETAIL_FIELDS} where id = {game_id}; limit 1;")
 
     if not games:
         raise LookupError(f"No IGDB game found with ID {game_id}")
+    return _parse_game(games[0])
 
-    game = games[0]
+
+def fetch_games_by_ids(game_ids: list[int]) -> dict[int, dict[str, Any]]:
+    """Details for many games in few requests (100 per request); unknown ids are left out."""
+    wanted = sorted({game_id for game_id in game_ids if game_id >= 1})
+    found: dict[int, dict[str, Any]] = {}
+    for start in range(0, len(wanted), DETAILS_CHUNK):
+        chunk = wanted[start:start + DETAILS_CHUNK]
+        ids = ",".join(str(game_id) for game_id in chunk)
+        for game in _query_igdb(f"{_DETAIL_FIELDS} where id = ({ids}); limit {DETAILS_CHUNK};"):
+            found[game["id"]] = _parse_game(game)
+    return found
+
+
+def _parse_game(game: dict[str, Any]) -> dict[str, Any]:
+    """Display-ready metadata from one IGDB game row."""
+    game_id = game["id"]
     cover = game.get("cover") or {}
     image_id = cover.get("image_id")
 

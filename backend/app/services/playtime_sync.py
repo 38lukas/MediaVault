@@ -14,7 +14,7 @@ Two steps, so changes can be reviewed first:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Literal, Optional
 
 from sqlalchemy.orm import Session
@@ -27,10 +27,13 @@ from app.services.library_repair import game_fields
 NOT_STARTED = {MediaStatus.BACKLOG.value, MediaStatus.WISHLIST.value, MediaStatus.SHELVED.value}
 _GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
 PC_PLATFORM = "PC (Microsoft Windows)"  # IGDB's name for Windows PC.
-MAX_NEW_ENTRIES_PER_SYNC = 20  # Each new entry costs one IGDB request.
+MAX_NEW_ENTRIES_PER_SYNC = 100  # Most recently played first; the rest follow next time.
+# New games last played within this window count as Playing, older ones as Played.
+RECENTLY_PLAYED = timedelta(days=14)
 
 ChangeKind = Literal["new_game", "playtime", "unmatched", "link"]
 Decision = Literal["apply", "skip", "ignore"]
+AddGamesMode = Literal["off", "new", "all"]  # new: first played after connecting; all: also before.
 
 
 @dataclass(frozen=True)
@@ -46,7 +49,7 @@ class SourceGame:
 
 @dataclass(frozen=True)
 class SyncSettings:
-    auto_add_games: bool = True
+    add_games: AddGamesMode = "new"
     update_status: bool = True
     add_journal_days: bool = True
     adopt_steam_total: bool = True  # First match: take the source total if it's higher.
@@ -55,7 +58,7 @@ class SyncSettings:
     @classmethod
     def from_account(cls, account: models.LinkedAccount) -> "SyncSettings":
         return cls(
-            auto_add_games=account.auto_add_games,
+            add_games=account.add_games,
             update_status=account.update_status,
             add_journal_days=account.add_journal_days,
             adopt_steam_total=account.adopt_steam_total,
@@ -90,6 +93,8 @@ class SyncResult:
     linked: int = 0  # Existing entries matched to a source game for the first time.
     skipped: int = 0
     ignored: int = 0
+    journal_days: int = 0
+    status_changes: int = 0
     unmatched: list[str] = field(default_factory=list)  # Not found on IGDB.
 
 
@@ -105,8 +110,12 @@ def plan(
     *,
     linked_at: datetime,
     settings: SyncSettings,
+    now: Optional[datetime] = None,
 ) -> list[Change]:
-    """Changes a sync would make for the user's entries. Writes nothing."""
+    """Changes a sync would make for the user's entries, most recently played first. Writes nothing."""
+    now = now or datetime.now(timezone.utc)
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    games = sorted(games, key=lambda game: game.last_played_at or oldest, reverse=True)
     rows = {
         row.source_game_id: row
         for row in db.query(models.PlaytimeSource)
@@ -146,7 +155,8 @@ def plan(
                 taken.add(candidate.id)
 
         if entry is None:
-            if not (settings.auto_add_games and played_since_link and gained >= min_gain):
+            allowed = settings.add_games == "all" or (settings.add_games == "new" and played_since_link)
+            if not (allowed and gained >= min_gain):
                 continue
             if game.igdb_id is None:
                 changes.append(Change(game, "unmatched", row=row))
@@ -154,14 +164,16 @@ def plan(
             if game.igdb_id in planned_new or len(planned_new) >= MAX_NEW_ENTRIES_PER_SYNC:
                 continue  # Same IGDB game twice, or over the cap (picked up next time).
             planned_new.add(game.igdb_id)
+            recent = game.last_played_at is not None and now - game.last_played_at <= RECENTLY_PLAYED
             changes.append(
                 Change(
                     game,
                     "new_game",
                     row=row,
                     playtime_after=game.minutes,
-                    status_after=MediaStatus.PLAYING.value,
-                    journal_day=game.last_played_at.date() if settings.add_journal_days else None,
+                    status_after=(MediaStatus.PLAYING if played_since_link or recent else MediaStatus.PLAYED).value,
+                    # Like for existing games: no days from before connecting (keeps past journals as they are).
+                    journal_day=game.last_played_at.date() if settings.add_journal_days and played_since_link else None,
                 )
             )
             continue
@@ -229,15 +241,26 @@ def apply(
     changes: list[Change],
     decisions: dict[str, Decision],
     *,
-    fetch_game: Callable[[int], Optional[dict[str, Any]]],
+    fetch_games: Callable[[list[int]], dict[int, dict[str, Any]]],
 ) -> SyncResult:
     """Carry out planned changes. `decisions` maps source game ids to a decision; reviewable
-    changes without one are left untouched. `fetch_game` returns IGDB details or None. No commit."""
+    changes without one are left untouched. `fetch_games` returns IGDB details by id (missing
+    ids count as not found). No commit."""
     result = SyncResult()
+    new_ids = [
+        change.game.igdb_id
+        for change in changes
+        if change.kind == "new_game" and decisions.get(change.game.source_game_id) == "apply"
+    ]
+    details_by_id = fetch_games(new_ids) if new_ids else {}
     for change in changes:
         game = change.game
         decision = "apply" if not change.needs_review else decisions.get(game.source_game_id)
         if decision is None:
+            continue
+        details = details_by_id.get(game.igdb_id) if change.kind == "new_game" else None
+        if decision == "apply" and change.kind == "new_game" and details is None:
+            result.unmatched.append(game.title)  # IGDB lookup failed; stays pending for the next sync.
             continue
         row = change.row
         if row is None:
@@ -257,15 +280,12 @@ def apply(
             else:
                 result.skipped += 1
         elif change.kind == "new_game":
-            details = fetch_game(game.igdb_id) if game.igdb_id is not None else None
-            if details is None:
-                result.unmatched.append(game.title)
-            else:
-                entry = _new_entry(username, change, details)
-                db.add(entry)
-                db.flush()  # Assigns entry.id.
-                row.entry_id = entry.id
-                result.created += 1
+            entry = _new_entry(username, change, details)
+            db.add(entry)
+            db.flush()  # Assigns entry.id.
+            row.entry_id = entry.id
+            result.created += 1
+            result.journal_days += 1 if change.journal_day else 0
         else:  # playtime / link
             entry = change.entry
             row.entry_id = entry.id
@@ -273,7 +293,10 @@ def apply(
                 entry.playtime = change.playtime_after
             if change.status_after is not None:
                 entry.status = change.status_after
-            _add_day(entry, change.journal_day)
+                result.status_changes += 1
+            if change.journal_day is not None:
+                _add_day(entry, change.journal_day)
+                result.journal_days += 1
             if change.kind == "playtime":
                 result.updated += 1
             if change.first_match:

@@ -12,6 +12,7 @@ export { mediaApi, resolveApiBaseUrl } from './baseApi';
 export type { MediaEntryPayload } from '@/types/media';
 export type {
   AccountUpdate,
+  AddGamesMode,
   AuthUser,
   Friend,
   FriendEntry,

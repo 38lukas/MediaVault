@@ -189,3 +189,15 @@ def test_steam_settings_only_add_columns_with_defaults(monkeypatch):
     assert all("NOT NULL" not in s or "DEFAULT" in s for s in adds)
     assert not any(s.startswith(("UPDATE", "DELETE")) for s in sql)
     assert "ALTER TABLE PLAYTIME_SOURCES ALTER COLUMN ENTRY_ID DROP NOT NULL" in sql
+
+
+def test_add_games_mode_copies_without_touching_the_old_column(monkeypatch):
+    from app.models.playtime import ADD_GAMES_MODES
+
+    assert tuple(latest("ADD_GAMES_MODES")) == ADD_GAMES_MODES
+    revision = next(r for r in revisions() if r.revision == "0010_steam_add_games_mode")
+    sql = run_upgrade(revision, monkeypatch)
+    (add,) = [s for s in sql if "ADD COLUMN" in s]
+    assert "IF NOT EXISTS ADD_GAMES" in add and "DEFAULT 'NEW'" in add
+    (update,) = [s for s in sql if s.startswith("UPDATE")]
+    assert "SET ADD_GAMES = 'OFF'" in update and "AUTO_ADD_GAMES =" not in update.split("WHERE")[0]

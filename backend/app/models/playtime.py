@@ -8,6 +8,8 @@ from app.enums import PlaytimeProvider
 # Same rules as migrations/versions/0008_playtime_sync.py and 0009_steam_sync_settings.py.
 _SOURCES = ", ".join(f"'{source.value}'" for source in PlaytimeProvider)
 MIN_MINUTES_MAX = 600
+ADD_GAMES_MODES = ("off", "new", "all")  # Same as migrations/versions/0010_steam_add_games_mode.py.
+_ADD_GAMES = ", ".join(f"'{mode}'" for mode in ADD_GAMES_MODES)
 
 
 class LinkedAccount(Base):
@@ -18,6 +20,7 @@ class LinkedAccount(Base):
         UniqueConstraint("username", "provider", name="uq_linked_accounts_user_provider"),
         CheckConstraint(f"provider IN ({_SOURCES})", name="ck_linked_accounts_provider"),
         CheckConstraint(f"min_minutes BETWEEN 0 AND {MIN_MINUTES_MAX}", name="ck_linked_accounts_min_minutes"),
+        CheckConstraint(f"add_games IN ({_ADD_GAMES})", name="ck_linked_accounts_add_games"),
     )
 
     id = Column(Integer, primary_key=True)
@@ -38,7 +41,10 @@ class LinkedAccount(Base):
     # Sync settings (Settings → Steam Sync).
     require_review = Column(Boolean, nullable=False, default=True, server_default="true")  # Confirm changes first.
     auto_sync = Column(Boolean, nullable=False, default=True, server_default="true")  # Sync when the app opens.
+    # Legacy switch, replaced by add_games in 0010; no longer read. Drop in a later revision.
     auto_add_games = Column(Boolean, nullable=False, default=True, server_default="true")
+    # 'off', 'new' (first played after connecting) or 'all' (also games played before).
+    add_games = Column(String, nullable=False, default="new", server_default="new")
     update_status = Column(Boolean, nullable=False, default=True, server_default="true")  # Backlog → Playing.
     add_journal_days = Column(Boolean, nullable=False, default=True, server_default="true")
     adopt_steam_total = Column(Boolean, nullable=False, default=True, server_default="true")  # On first match.

@@ -8,7 +8,11 @@ from tests.fakes import FakeSession, add_entry, add_user
 LINKED = datetime(2026, 11, 1, tzinfo=timezone.utc)
 AFTER = LINKED + timedelta(days=3)
 BEFORE = LINKED - timedelta(days=30)
-DETAILS = {"name": "Portal 2", "external_id": "igdb_7", "platforms": ["PC (Microsoft Windows)"]}
+NOW = AFTER + timedelta(days=1)
+
+
+def details(igdb_id):
+    return {"name": "Portal 2", "external_id": f"igdb_{igdb_id}", "platforms": ["PC (Microsoft Windows)"]}
 
 
 def game(app_id="620", minutes=60, last=AFTER, igdb_id=1):
@@ -19,15 +23,21 @@ def no_fetch(_):
     raise AssertionError("IGDB should not be called")
 
 
+def fetch_all(ids):
+    return {igdb_id: details(igdb_id) for igdb_id in ids}
+
+
 def plan(db, games, **settings):
-    return playtime_sync.plan(db, "alice", "steam", games, linked_at=LINKED, settings=SyncSettings(**settings))
+    return playtime_sync.plan(
+        db, "alice", "steam", games, linked_at=LINKED, settings=SyncSettings(**settings), now=NOW
+    )
 
 
 def run(db, games, decision="apply", fetch=no_fetch, **settings):
     """Plan and apply with one decision for every reviewable change."""
     changes = plan(db, games, **settings)
     decisions = {c.game.source_game_id: decision for c in changes}
-    return playtime_sync.apply(db, "alice", "steam", changes, decisions, fetch_game=fetch)
+    return playtime_sync.apply(db, "alice", "steam", changes, decisions, fetch_games=fetch)
 
 
 def setup():
@@ -90,7 +100,7 @@ def test_undecided_changes_stay_pending():
     db = setup()
     entry = add_entry(db, "alice", playtime=10)
     changes = plan(db, [game(minutes=120)])
-    playtime_sync.apply(db, "alice", "steam", changes, {}, fetch_game=no_fetch)
+    playtime_sync.apply(db, "alice", "steam", changes, {}, fetch_games=no_fetch)
     assert entry.playtime == 10 and db.rows(models.PlaytimeSource) == []
 
 
@@ -108,8 +118,9 @@ def test_status_moves_to_playing_only_for_enough_play_after_linking():
     short = add_entry(db, "alice", status="Backlog", external_id="igdb_2")
     real = add_entry(db, "alice", status="Shelved", external_id="igdb_3")
     off = add_entry(db, "alice", status="Backlog", external_id="igdb_4")
-    run(db, [game("1", last=BEFORE, igdb_id=1), game("2", minutes=5, igdb_id=2), game("3", igdb_id=3)])
+    result = run(db, [game("1", last=BEFORE, igdb_id=1), game("2", minutes=5, igdb_id=2), game("3", igdb_id=3)])
     run(db, [game("4", igdb_id=4)], update_status=False)
+    assert result.status_changes == 1
     assert (old.status, short.status, real.status, off.status) == ("Backlog", "Backlog", "Playing", "Backlog")
 
 
@@ -117,7 +128,8 @@ def test_journal_day_only_for_play_after_linking():
     db = setup()
     before = add_entry(db, "alice", external_id="igdb_1")
     after = add_entry(db, "alice", external_id="igdb_2", played_dates=[date(2026, 12, 1)])
-    run(db, [game("1", last=BEFORE, igdb_id=1), game("2", igdb_id=2)])
+    result = run(db, [game("1", last=BEFORE, igdb_id=1), game("2", igdb_id=2)])
+    assert result.journal_days == 1
     assert before.played_dates is None
     assert after.played_dates == [AFTER.date(), date(2026, 12, 1)]
 
@@ -126,9 +138,9 @@ def test_adds_new_games_with_enough_play_after_linking():
     db = setup()
     fetched = []
 
-    def fetch(igdb_id):
-        fetched.append(igdb_id)
-        return DETAILS
+    def fetch(ids):
+        fetched.extend(ids)
+        return fetch_all(ids)
 
     games = [
         game("1", igdb_id=7),
@@ -138,6 +150,7 @@ def test_adds_new_games_with_enough_play_after_linking():
     result = run(db, games, fetch=fetch)
     assert (fetched, result.created) == ([7], 1)
     (entry,) = db.rows(models.MediaEntry)
+    assert result.journal_days == 1
     assert (entry.status, entry.playtime, entry.external_id, entry.played_dates) == (
         "Playing", 60, "igdb_7", [AFTER.date()],
     )
@@ -147,7 +160,35 @@ def test_adds_new_games_with_enough_play_after_linking():
 
 def test_new_games_can_be_turned_off():
     db = setup()
-    assert plan(db, [game(igdb_id=7)], auto_add_games=False) == []
+    assert plan(db, [game(igdb_id=7)], add_games="off") == []
+
+
+def test_whole_library_adds_older_games_as_played_without_journal_days():
+    db = setup()
+    games = [
+        game("1", last=BEFORE, igdb_id=1),
+        game("2", last=LINKED - timedelta(days=2), igdb_id=2),  # Before linking, but recent.
+        game("3", minutes=5, last=BEFORE, igdb_id=3),  # Below the minimum.
+        game("4", last=None, igdb_id=4),
+    ]
+    changes = plan(db, games, add_games="all")
+    # Most recently played first.
+    assert [(c.game.source_game_id, c.status_after, c.journal_day) for c in changes] == [
+        ("2", "Playing", None),
+        ("1", "Played", None),
+        ("4", "Played", None),
+    ]
+    result = run(db, games, fetch=fetch_all, add_games="all")
+    assert result.created == 3
+    assert all(entry.played_dates is None for entry in db.rows(models.MediaEntry))
+
+
+def test_failed_igdb_lookup_keeps_the_game_pending():
+    db = setup()
+    result = run(db, [game(igdb_id=7)], fetch=lambda ids: {})
+    assert result.unmatched == ["Portal 2"] and db.rows(models.PlaytimeSource) == []
+    (change,) = plan(db, [game(igdb_id=7)])
+    assert change.kind == "new_game"
 
 
 def test_skipped_new_game_returns_only_after_more_play():

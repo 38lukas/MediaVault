@@ -5,6 +5,7 @@ import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -18,7 +19,9 @@ import {
   Typography,
 } from '@mui/material';
 import {
+  AddIcon,
   BlockIcon,
+  BookshelfIcon,
   LinkOffIcon,
   ReplayIcon,
   SportsEsportsOutlinedIcon,
@@ -34,6 +37,7 @@ import {
   useUnignoreSteamGameMutation,
   useUnlinkSteamMutation,
   useUpdateSteamSettingsMutation,
+  type AddGamesMode,
   type LinkedAccount,
   type PlaytimeSyncResponse,
   type SteamSyncSettings,
@@ -43,17 +47,98 @@ import { openSteamDialog } from '@/redux/slices/steamSyncSlice';
 import { formatMinutes } from '@/components/steam/steamSyncUtils';
 import { useSteamSync } from '@/components/steam/useSteamSync';
 
-type BoolSetting = Exclude<keyof SteamSyncSettings, 'min_minutes'>;
+type BoolSetting = Exclude<keyof SteamSyncSettings, 'min_minutes' | 'add_games'>;
+type SwitchSpec = { key: BoolSetting; title: TranslationKey; hint: TranslationKey };
 
-const SWITCHES: { key: BoolSetting; title: TranslationKey; hint: TranslationKey }[] = [
+// Shown above the add-games choice.
+const GENERAL_SWITCHES: SwitchSpec[] = [
   { key: 'require_review', title: 'steam.settings.review', hint: 'steam.settings.reviewHint' },
   { key: 'auto_sync', title: 'steam.settings.autoSync', hint: 'steam.settings.autoSyncHint' },
-  { key: 'auto_add_games', title: 'steam.settings.addGames', hint: 'steam.settings.addGamesHint' },
+];
+// What a sync may change on games.
+const CHANGE_SWITCHES: SwitchSpec[] = [
   { key: 'update_status', title: 'steam.settings.status', hint: 'steam.settings.statusHint' },
   { key: 'add_journal_days', title: 'steam.settings.journal', hint: 'steam.settings.journalHint' },
   { key: 'adopt_steam_total', title: 'steam.settings.adopt', hint: 'steam.settings.adoptHint' },
 ];
 const MIN_MINUTES_OPTIONS = [0, 5, 15, 30, 60, 120];
+const MAX_NEW_PER_SYNC = 100; // Backend playtime_sync.MAX_NEW_ENTRIES_PER_SYNC.
+
+const ADD_GAMES_OPTIONS: { value: AddGamesMode; title: TranslationKey; hint: TranslationKey; icon: ElementType }[] = [
+  { value: 'off', title: 'steam.settings.addGames.off', hint: 'steam.settings.addGames.offHint', icon: BlockIcon },
+  { value: 'new', title: 'steam.settings.addGames.new', hint: 'steam.settings.addGames.newHint', icon: AddIcon },
+  { value: 'all', title: 'steam.settings.addGames.all', hint: 'steam.settings.addGames.allHint', icon: BookshelfIcon },
+];
+
+// Three selectable cards: which Steam games may be added to the library.
+function AddGamesPicker({ value, onChange }: { value: AddGamesMode; onChange: (value: AddGamesMode) => void }) {
+  const t = useT();
+  return (
+    <Box sx={{ py: 1.5 }}>
+      <Typography variant="body1" sx={{ fontWeight: 600 }}>
+        {t('steam.settings.addGames')}
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
+        {t('steam.settings.addGamesHint')}
+      </Typography>
+      <Box
+        role="radiogroup"
+        aria-label={t('steam.settings.addGames')}
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.25 }}
+      >
+        {ADD_GAMES_OPTIONS.map(({ value: option, title, hint, icon: Icon }) => {
+          const selected = option === value;
+          return (
+            <ButtonBase
+              key={option}
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(option)}
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                justifyContent: 'flex-start',
+                textAlign: 'left',
+                gap: 0.75,
+                p: 1.5,
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: selected ? palette.primary : palette.borderMuted,
+                backgroundColor: selected ? `color-mix(in srgb, ${palette.primary} 10%, transparent)` : palette.fieldBg,
+                transition: 'border-color 150ms ease, background-color 150ms ease',
+                '&:hover': { borderColor: selected ? palette.primary : palette.borderSelected },
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+                <Icon sx={{ fontSize: 18, color: selected ? palette.primary : 'text.secondary' }} />
+                <Typography variant="body2" sx={{ fontWeight: 700, flex: 1 }}>
+                  {t(title)}
+                </Typography>
+                <Box
+                  sx={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: '50%',
+                    border: '2px solid',
+                    borderColor: selected ? palette.primary : palette.borderStrong,
+                    display: 'grid',
+                    placeItems: 'center',
+                  }}
+                >
+                  {selected && <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: palette.primary }} />}
+                </Box>
+              </Box>
+              <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.45 }}>
+                {t(hint)}
+              </Typography>
+            </ButtonBase>
+          );
+        })}
+      </Box>
+    </Box>
+  );
+}
 
 // Message for a failed Steam request, by HTTP status (server details are English-only).
 function steamErrorKey(error: unknown): TranslationKey {
@@ -275,7 +360,12 @@ function ConnectionCard({ steam }: { steam: LinkedAccount | undefined }) {
           >
             {lastRun.changes.length === 0
               ? t('steam.result.nothing')
-              : t('steam.result.applied', { updated: counts.updated, created: counts.created })}
+              : t('steam.result.applied', {
+                  updated: counts.updated,
+                  created: counts.created,
+                  days: counts.journal_days,
+                  statuses: counts.status_changes,
+                })}
           </Alert>
         )}
 
@@ -343,7 +433,7 @@ function SettingsCard({ steam }: { steam: LinkedAccount }) {
   const current: SteamSyncSettings = {
     require_review: steam.require_review,
     auto_sync: steam.auto_sync,
-    auto_add_games: steam.auto_add_games,
+    add_games: steam.add_games,
     update_status: steam.update_status,
     add_journal_days: steam.add_journal_days,
     adopt_steam_total: steam.adopt_steam_total,
@@ -364,27 +454,41 @@ function SettingsCard({ steam }: { steam: LinkedAccount }) {
     }
   };
 
+  const renderSwitch = ({ key, title, hint }: SwitchSpec) => (
+    <SettingRow
+      key={key}
+      title={t(title)}
+      hint={t(hint)}
+      highlight={key === 'require_review'}
+      control={
+        <Switch
+          checked={current[key]}
+          onChange={(e) => setDraft((previous) => ({ ...previous, [key]: e.target.checked }))}
+          slotProps={{ input: { 'aria-label': t(title) } }}
+        />
+      }
+    />
+  );
+
   const minutesLabel = (minutes: number) =>
     minutes === 0 ? t('steam.settings.minMinutesOff') : formatMinutes(minutes);
 
   return (
     <Card icon={TuneIcon} title={t('steam.settings.title')} subtitle={t('steam.settings.subtitle')}>
       <Stack divider={<Divider flexItem sx={{ borderColor: palette.borderSubtle }} />}>
-        {SWITCHES.map(({ key, title, hint }) => (
-          <SettingRow
-            key={key}
-            title={t(title)}
-            hint={t(hint)}
-            highlight={key === 'require_review'}
-            control={
-              <Switch
-                checked={current[key]}
-                onChange={(e) => setDraft((previous) => ({ ...previous, [key]: e.target.checked }))}
-                slotProps={{ input: { 'aria-label': t(title) } }}
-              />
-            }
+        {GENERAL_SWITCHES.map(renderSwitch)}
+        <Box>
+          <AddGamesPicker
+            value={current.add_games}
+            onChange={(value) => setDraft((previous) => ({ ...previous, add_games: value }))}
           />
-        ))}
+          {current.add_games === 'all' && steam.add_games !== 'all' && (
+            <Alert severity="info" sx={{ mb: 1.5 }}>
+              {t('steam.settings.addGames.allNotice', { count: MAX_NEW_PER_SYNC })}
+            </Alert>
+          )}
+        </Box>
+        {CHANGE_SWITCHES.map(renderSwitch)}
         <SettingRow
           title={t('steam.settings.minMinutes')}
           hint={t('steam.settings.minMinutesHint')}

@@ -240,6 +240,52 @@ function ChangeRow({ change, decision, onDecide }: ChangeRowProps) {
   );
 }
 
+// Totals of the changes that will be (or were) saved.
+function SummaryStats({ changes }: { changes: SyncChange[] }) {
+  const t = useT();
+  const totals = changes.reduce(
+    (sum, change) => ({
+      minutes: sum.minutes + Math.max(0, change.playtime_after - change.playtime_before),
+      newGames: sum.newGames + (change.kind === 'new_game' ? 1 : 0),
+      days: sum.days + (change.journal_day ? 1 : 0),
+      statuses:
+        sum.statuses +
+        (change.kind === 'playtime' && change.status_after && change.status_after !== change.status_before ? 1 : 0),
+    }),
+    { minutes: 0, newGames: 0, days: 0, statuses: 0 },
+  );
+  const stats: { icon: ElementType; value: string; label: TranslationKey }[] = [
+    { icon: ScheduleOutlinedIcon, value: `+${formatMinutes(totals.minutes)}`, label: 'steam.review.stat.playtime' },
+    { icon: AddIcon, value: String(totals.newGames), label: 'steam.review.stat.newGames' },
+    { icon: CalendarTodayOutlinedIcon, value: String(totals.days), label: 'steam.review.stat.journalDays' },
+    { icon: SportsEsportsOutlinedIcon, value: String(totals.statuses), label: 'steam.review.stat.statuses' },
+  ];
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' }, gap: 1, mt: 2 }}>
+      {stats.map(({ icon: Icon, value, label }) => (
+        <Box
+          key={label}
+          sx={{
+            px: 1.5,
+            py: 1,
+            borderRadius: 1.5,
+            border: `1px solid ${palette.borderSubtle}`,
+            backgroundColor: palette.fieldBg,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
+            <Icon sx={{ fontSize: 15 }} />
+            <Typography variant="caption">{t(label)}</Typography>
+          </Box>
+          <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+            {value}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 // Dialog content with its own decision state; remounted for every new set of changes.
 function SteamSyncDialogBody({
   mode,
@@ -310,6 +356,14 @@ function SteamSyncDialogBody({
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
           {t('steam.review.subtitle', { count: changes.length, time })}
         </Typography>
+        <SummaryStats
+          changes={review ? changes.filter((change) => decisions[change.source_game_id] === 'apply') : changes}
+        />
+        {!changes.some((change) => change.journal_day) && changes.some((change) => change.kind !== 'unmatched') && (
+          <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 1 }}>
+            {t('steam.review.noJournalDays')}
+          </Typography>
+        )}
         {review && (
           <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
             <Button size="small" variant="outlined" startIcon={<CheckIcon />} onClick={() => setAll('apply')}>

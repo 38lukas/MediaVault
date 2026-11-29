@@ -110,3 +110,12 @@ def test_steam_app_ids_map_to_igdb_games(monkeypatch):
     ((url, query),) = sent
     assert url == igdb.IGDB_EXTERNAL_GAMES_URL
     assert 'external_game_source = 1 & uid = ("400","620")' in query
+
+
+def test_fetch_games_by_ids_batches_and_parses(queries):
+    sent, answer = queries
+    answer.extend([{"id": 3, "name": "C"}, {"id": 1, "name": "A", "cover": {"image_id": "x"}}])
+    games = igdb.fetch_games_by_ids([3, 1, 1, 0])
+    assert len(sent) == 1 and "where id = (1,3); limit 100;" in sent[0]
+    assert games[1]["external_id"] == "igdb_1" and games[1]["poster_path"].endswith("/x.jpg")
+    assert games[3]["name"] == "C"

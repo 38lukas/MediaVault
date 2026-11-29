@@ -59,11 +59,12 @@ def _steam_call(call, *args):
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Steam is not reachable right now")
 
 
-def _fetch_game_or_none(game_id: int):
+def _fetch_games_or_empty(game_ids: list[int]):
+    """IGDB details by id; on errors the games count as not found and are suggested again later."""
     try:
-        return igdb.fetch_game_by_id(game_id)
-    except (LookupError, ValueError, httpx.HTTPError):
-        return None
+        return igdb.fetch_games_by_ids(game_ids)
+    except (ValueError, httpx.HTTPError):
+        return {}
 
 
 def _commit(db: Session) -> None:
@@ -81,6 +82,8 @@ def _counts(result: playtime_sync.SyncResult) -> schemas.SyncCounts:
         linked=result.linked,
         skipped=result.skipped,
         ignored=result.ignored,
+        journal_days=result.journal_days,
+        status_changes=result.status_changes,
         unmatched=result.unmatched,
     )
 
@@ -225,7 +228,7 @@ def sync_steam(
     reviewable = [change for change in changes if change.needs_review]
     decisions = {} if account.require_review else {c.game.source_game_id: "apply" for c in reviewable}
     # Bookkeeping ("link") always applies; reviewable changes only without review.
-    result = playtime_sync.apply(db, username, STEAM, changes, decisions, fetch_game=_fetch_game_or_none)
+    result = playtime_sync.apply(db, username, STEAM, changes, decisions, fetch_games=_fetch_games_or_empty)
     account.last_synced_at = now
     account.last_sync_error = None
     response = schemas.PlaytimeSyncResponse(
@@ -259,7 +262,7 @@ def apply_steam_review(
     ]
     decisions = {item.source_game_id: item.decision for item in body.items}
     changes = _plan(db, username, account, games)
-    result = playtime_sync.apply(db, username, STEAM, changes, decisions, fetch_game=_fetch_game_or_none)
+    result = playtime_sync.apply(db, username, STEAM, changes, decisions, fetch_games=_fetch_games_or_empty)
     _commit(db)
     return _counts(result)
 

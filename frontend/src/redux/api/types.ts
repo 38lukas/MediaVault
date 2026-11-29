@@ -164,11 +164,14 @@ export interface RepairApplyResponse {
 // Outside playtime providers; only Steam so far.
 export type PlaytimeProvider = 'steam';
 
+// off: never add games; new: games first played after connecting; all: also games played before.
+export type AddGamesMode = 'off' | 'new' | 'all';
+
 // Settings → Steam Sync.
 export interface SteamSyncSettings {
   require_review: boolean; // Confirm changes in a dialog before they are saved.
   auto_sync: boolean; // Sync when MediaVault opens.
-  auto_add_games: boolean;
+  add_games: AddGamesMode;
   update_status: boolean; // Backlog / Wishlist / Shelved → Playing.
   add_journal_days: boolean;
   adopt_steam_total: boolean; // First match: take Steam's total if higher.
@@ -215,6 +218,8 @@ export interface SyncCounts {
   linked: number;
   skipped: number;
   ignored: number;
+  journal_days: number;
+  status_changes: number;
   unmatched: string[];
 }
 
