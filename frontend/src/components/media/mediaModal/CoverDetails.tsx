@@ -16,14 +16,21 @@ import { EditOutlinedIcon } from '@/lib/icons';
 import Image from 'next/image';
 import { palette } from '@/lib/palette';
 import { useAppDispatch } from '@/redux/hooks';
-import { useLazyFetchIgdbGameQuery } from '@/redux/api';
+import {
+  useLazyFetchIgdbGameQuery,
+  useLazyFetchTmdbSeasonQuery,
+  useLazyFetchTmdbTitleQuery,
+  type TmdbMediaType,
+} from '@/redux/api';
 import {
   igdbGameLoaded,
   lookupSelectionChanged,
   patchForm,
   setFetchError,
+  tmdbSeasonSelected,
 } from '@/redux/slices/mediaModalSlice';
-import { parseIgdbExternalId, type CoverProvider } from './constants';
+import type { MediaType } from '@/types/media';
+import { parseIgdbExternalId, parseTmdbExternalId, type CoverProvider } from './constants';
 import { coverFetchErrorMessage } from './coverFetchError';
 import { useT } from '@/i18n';
 
@@ -31,6 +38,7 @@ interface CoverDetailsProps {
   posterUrl: string;
   title: string;
   externalId: string;
+  mediaType: MediaType;
   coverProvider: CoverProvider | null;
   statusBorder: string;
   statusShadow: string;
@@ -42,6 +50,7 @@ export function CoverDetails({
   posterUrl,
   title,
   externalId,
+  mediaType,
   coverProvider,
   statusBorder,
   statusShadow,
@@ -50,6 +59,8 @@ export function CoverDetails({
   const dispatch = useAppDispatch();
   const t = useT();
   const [fetchIgdbGame] = useLazyFetchIgdbGameQuery();
+  const [fetchTmdbTitle] = useLazyFetchTmdbTitleQuery();
+  const [fetchTmdbSeason] = useLazyFetchTmdbSeasonQuery();
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [draft, setDraft] = useState({
@@ -70,8 +81,10 @@ export function CoverDetails({
     const nextPosterUrl = draft.posterUrl.trim();
     const igdbId =
       coverProvider === 'IGDB' ? parseIgdbExternalId(nextExternalId) : null;
+    const tmdb =
+      coverProvider === 'TMDB' ? parseTmdbExternalId(nextExternalId, mediaType) : null;
 
-    if (igdbId == null) {
+    if (!coverProvider || (igdbId == null && tmdb == null)) {
       onApply({
         externalId: nextExternalId,
         posterUrl: nextPosterUrl,
@@ -84,19 +97,34 @@ export function CoverDetails({
     dispatch(setFetchError(null));
     dispatch(lookupSelectionChanged({ name: title.trim() || null, loading: true }));
     try {
-      const result = await fetchIgdbGame(igdbId).unwrap();
-      dispatch(igdbGameLoaded(result));
-      dispatch(
-        patchForm({
-          externalId: result.external_id,
-          ...(nextPosterUrl ? { posterUrl: nextPosterUrl } : {}),
-        }),
-      );
-      dispatch(lookupSelectionChanged({ name: result.name, loading: false }));
+      let name: string;
+      if (igdbId != null) {
+        const result = await fetchIgdbGame(igdbId).unwrap();
+        dispatch(igdbGameLoaded(result));
+        dispatch(patchForm({ externalId: result.external_id }));
+        name = result.name;
+      } else {
+        const { id, seasonNumber } = tmdb!;
+        const show = await fetchTmdbTitle({
+          id,
+          mediaType: mediaType as TmdbMediaType,
+        }).unwrap();
+        const season =
+          seasonNumber == null
+            ? null
+            : await fetchTmdbSeason({ showId: id, seasonNumber }).unwrap();
+        dispatch(tmdbSeasonSelected({ show, season }));
+        name = show.name;
+      }
+      // Keep a manually edited poster URL; the prefilled old one must not hide the fetched cover.
+      if (nextPosterUrl && nextPosterUrl !== posterUrl.trim()) {
+        dispatch(patchForm({ posterUrl: nextPosterUrl }));
+      }
+      dispatch(lookupSelectionChanged({ name, loading: false }));
       setOpen(false);
     } catch (err) {
       dispatch(lookupSelectionChanged({ name: null, loading: false }));
-      dispatch(setFetchError(coverFetchErrorMessage(err, 'IGDB', t)));
+      dispatch(setFetchError(coverFetchErrorMessage(err, coverProvider, t)));
       onApply({
         externalId: nextExternalId,
         posterUrl: nextPosterUrl,
@@ -198,7 +226,9 @@ export function CoverDetails({
               helperText={
                 coverProvider === 'IGDB'
                   ? t('cover.externalIdIgdbHint')
-                  : coverProvider
+                  : coverProvider === 'TMDB'
+                    ? t('cover.externalIdTmdbHint')
+                    : coverProvider
                     ? t('cover.externalIdHint', { provider: coverProvider })
                     : t('cover.externalIdGenerated')
               }

@@ -1,20 +1,60 @@
 'use client';
 
-import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { useMemo, useState } from 'react';
+import {
+  Autocomplete,
+  Box,
+  Chip,
+  CircularProgress,
+  IconButton,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import { CheckIcon, EditOutlinedIcon } from '@/lib/icons';
 import { useLocale, useT, type TFunction } from '@/i18n';
-import { formatDisplayDate } from '@/utils/date';
-import { useAppSelector } from '@/redux/hooks';
-import type { MediaForm } from '@/redux/slices/mediaModalSlice';
-import { getCoverProvider } from '../constants';
+import { formatDisplayDate, toDateInputValue, toIsoDateOrNull } from '@/utils/date';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { useGetMediaEntriesQuery } from '@/redux/api';
+import { patchForm, type MediaForm } from '@/redux/slices/mediaModalSlice';
+import type { MediaItem } from '@/types/media';
+import { getCoverProvider, sanitizeIntegerInput } from '../constants';
+import { DateField } from '../overview/DateField';
 
-interface MetadataRow {
-  label: string;
-  value: string;
-}
+type ListKey =
+  | 'genres'
+  | 'franchises'
+  | 'directors'
+  | 'productionCompanies'
+  | 'creators'
+  | 'authors'
+  | 'publishers'
+  | 'platforms'
+  | 'developers';
+type DateKey = 'releaseDate' | 'lastAirDate';
+type NumberKey = 'runtime' | 'totalRuntime' | 'numberOfSeasons' | 'numberOfEpisodes';
+type TextKey = 'originalTitle' | 'seasonName' | 'firstPublishDate';
 
-function formatCount(value: number | null): string {
-  return value == null ? '' : `${value}`;
-}
+type FieldSpec = { label: string } & (
+  | { kind: 'list'; key: ListKey }
+  | { kind: 'date'; key: DateKey }
+  | { kind: 'number'; key: NumberKey; format?: (value: number) => string }
+  | { kind: 'text'; key: TextKey }
+);
+
+// Library field per form list, used for autocomplete suggestions from the user's own entries.
+const LIBRARY_LIST_FIELD: Record<ListKey, keyof MediaItem> = {
+  genres: 'genres',
+  franchises: 'franchises',
+  directors: 'directors',
+  productionCompanies: 'production_companies',
+  creators: 'creators',
+  authors: 'authors',
+  publishers: 'publishers',
+  platforms: 'platforms',
+  developers: 'developers',
+};
 
 // "12 h 30 min" for long totals, plain minutes below an hour.
 function formatRuntime(minutes: number, t: TFunction): string {
@@ -24,90 +64,237 @@ function formatRuntime(minutes: number, t: TFunction): string {
     : t('details.runtimeHours', { hours, minutes: minutes % 60 });
 }
 
-// Rows shown for the form's media type (TMDB for movies / shows, Open Library for books, IGDB otherwise).
-function metadataRows(form: MediaForm, t: TFunction, locale: string): MetadataRow[] {
-  const date = (value: string) => formatDisplayDate(value, locale);
+// Fields shown for the form's media type (TMDB for movies / shows, Open Library for books, IGDB otherwise).
+function metadataFields(form: MediaForm, t: TFunction): FieldSpec[] {
   if (form.mediaType === 'Movie') {
     return [
-      { label: t('details.releaseDate'), value: date(form.releaseDate) },
-      { label: t('details.genres'), value: form.genres.join(', ') },
-      { label: t('details.collection'), value: form.franchises.join(', ') },
-      { label: t('details.director'), value: form.directors.join(', ') },
-      { label: t('details.productionCompanies'), value: form.productionCompanies.join(', ') },
+      { label: t('details.releaseDate'), kind: 'date', key: 'releaseDate' },
+      { label: t('details.genres'), kind: 'list', key: 'genres' },
+      { label: t('details.collection'), kind: 'list', key: 'franchises' },
+      { label: t('details.director'), kind: 'list', key: 'directors' },
+      { label: t('details.productionCompanies'), kind: 'list', key: 'productionCompanies' },
       {
         label: t('details.runtime'),
-        value: form.runtime == null ? '' : t('details.runtimeValue', { minutes: form.runtime }),
+        kind: 'number',
+        key: 'runtime',
+        format: (minutes) => t('details.runtimeValue', { minutes }),
       },
     ];
   }
   if (form.mediaType === 'Series' || form.mediaType === 'Anime') {
     return [
       ...(form.mediaType === 'Anime'
-        ? [{ label: t('details.originalTitle'), value: form.originalTitle }]
+        ? [{ label: t('details.originalTitle'), kind: 'text', key: 'originalTitle' } as const]
         : []),
-      { label: t('details.firstAired'), value: date(form.releaseDate) },
-      { label: t('details.lastAired'), value: date(form.lastAirDate) },
-      { label: t('details.genres'), value: form.genres.join(', ') },
-      { label: t('details.createdBy'), value: form.creators.join(', ') },
-      { label: t('details.productionCompanies'), value: form.productionCompanies.join(', ') },
+      { label: t('details.firstAired'), kind: 'date', key: 'releaseDate' },
+      { label: t('details.lastAired'), kind: 'date', key: 'lastAirDate' },
+      { label: t('details.genres'), kind: 'list', key: 'genres' },
+      { label: t('details.createdBy'), kind: 'list', key: 'creators' },
+      { label: t('details.productionCompanies'), kind: 'list', key: 'productionCompanies' },
       form.seasonNumber != null
-        ? { label: t('details.season'), value: form.seasonName }
-        : { label: t('details.seasons'), value: formatCount(form.numberOfSeasons) },
-      { label: t('details.episodes'), value: formatCount(form.numberOfEpisodes) },
+        ? { label: t('details.season'), kind: 'text', key: 'seasonName' }
+        : { label: t('details.seasons'), kind: 'number', key: 'numberOfSeasons' },
+      { label: t('details.episodes'), kind: 'number', key: 'numberOfEpisodes' },
       {
         label: t('details.totalRuntime'),
-        value: form.totalRuntime == null ? '' : formatRuntime(form.totalRuntime, t),
+        kind: 'number',
+        key: 'totalRuntime',
+        format: (minutes) => formatRuntime(minutes, t),
       },
     ];
   }
   if (form.mediaType === 'Book') {
     return [
-      { label: t('details.author'), value: form.authors.join(', ') },
-      { label: t('details.firstPublished'), value: form.firstPublishDate },
-      { label: t('details.subjects'), value: form.genres.join(', ') },
-      { label: t('details.publishers'), value: form.publishers.join(', ') },
-      { label: t('details.series'), value: form.franchises.join(', ') },
+      { label: t('details.author'), kind: 'list', key: 'authors' },
+      { label: t('details.firstPublished'), kind: 'text', key: 'firstPublishDate' },
+      { label: t('details.subjects'), kind: 'list', key: 'genres' },
+      { label: t('details.publishers'), kind: 'list', key: 'publishers' },
+      { label: t('details.series'), kind: 'list', key: 'franchises' },
     ];
   }
   return [
-    { label: t('details.platforms'), value: form.platforms.join(', ') },
-    { label: t('details.genres'), value: form.genres.join(', ') },
-    { label: t('details.releaseDate'), value: date(form.releaseDate) },
-    { label: t('details.developer'), value: form.developers.join(', ') },
-    { label: t('details.publisher'), value: form.publishers.join(', ') },
-    { label: t('details.franchises'), value: form.franchises.join(', ') },
+    { label: t('details.platforms'), kind: 'list', key: 'platforms' },
+    { label: t('details.genres'), kind: 'list', key: 'genres' },
+    { label: t('details.releaseDate'), kind: 'date', key: 'releaseDate' },
+    { label: t('details.developer'), kind: 'list', key: 'developers' },
+    { label: t('details.publisher'), kind: 'list', key: 'publishers' },
+    { label: t('details.franchises'), kind: 'list', key: 'franchises' },
   ];
 }
 
-// Read-only IGDB / TMDB / Open Library metadata panel for the media modal.
-export function DetailsTab() {
+function displayValue(field: FieldSpec, form: MediaForm, locale: string): string {
+  switch (field.kind) {
+    case 'list':
+      return form[field.key].join(', ');
+    case 'date':
+      return form[field.key] ? formatDisplayDate(form[field.key], locale) : '';
+    case 'number': {
+      const value = form[field.key];
+      if (value == null) return '';
+      return field.format ? field.format(value) : `${value}`;
+    }
+    case 'text':
+      return form[field.key];
+  }
+}
+
+interface DetailsTabProps {
+  readOnly?: boolean;
+}
+
+// IGDB / TMDB / Open Library metadata panel; the pencil switches to manual editing of the draft.
+export function DetailsTab({ readOnly = false }: DetailsTabProps) {
   const t = useT();
   const locale = useLocale();
+  const dispatch = useAppDispatch();
   const form = useAppSelector((state) => state.mediaModal.form);
   const loading = useAppSelector(
     (state) => state.mediaModal.lookupSelected && state.mediaModal.lookupLoading,
   );
-  const metadata = metadataRows(form, t, locale);
+  const [editing, setEditing] = useState(false);
+  const isEditing = editing && !readOnly;
+  const { data: libraryItems } = useGetMediaEntriesQuery(undefined, { skip: !isEditing });
+  const fields = metadataFields(form, t);
+
+  // Distinct values per list field across the library, sorted, for dropdown suggestions.
+  const suggestions = useMemo(() => {
+    const result = {} as Record<ListKey, string[]>;
+    for (const key of Object.keys(LIBRARY_LIST_FIELD) as ListKey[]) {
+      const values = new Set<string>();
+      for (const item of libraryItems ?? []) {
+        const list = item[LIBRARY_LIST_FIELD[key]];
+        if (Array.isArray(list)) list.forEach((v) => typeof v === 'string' && values.add(v));
+      }
+      result[key] = [...values].sort((a, b) => a.localeCompare(b, locale));
+    }
+    return result;
+  }, [libraryItems, locale]);
+
+  const renderInput = (field: FieldSpec) => {
+    switch (field.kind) {
+      case 'list':
+        return (
+          <Autocomplete
+            multiple
+            freeSolo
+            size="small"
+            options={suggestions[field.key]}
+            value={form[field.key]}
+            onChange={(_, value) => {
+              const cleaned = [...new Set(value.map((v) => v.trim()).filter(Boolean))];
+              dispatch(patchForm({ [field.key]: cleaned }));
+            }}
+            renderValue={(value, getItemProps) =>
+              value.map((option, index) => {
+                const { key, ...itemProps } = getItemProps({ index });
+                return <Chip key={key} size="small" label={option} {...itemProps} />;
+              })
+            }
+            autoSelect
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                // Enter adds the typed chip; never submit the surrounding media form.
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                label={field.label}
+                placeholder={form[field.key].length === 0 ? t('details.addValue') : undefined}
+                helperText={t('details.listHint')}
+              />
+            )}
+          />
+        );
+      case 'date':
+        return (
+          <DateField
+            label={field.label}
+            value={toDateInputValue(form[field.key])}
+            onChange={(value) => dispatch(patchForm({ [field.key]: toIsoDateOrNull(value) ?? '' }))}
+          />
+        );
+      case 'number':
+        return (
+          <TextField
+            label={field.label}
+            size="small"
+            fullWidth
+            value={form[field.key] ?? ''}
+            onChange={(e) => {
+              const digits = sanitizeIntegerInput(e.target.value).slice(0, 7);
+              dispatch(patchForm({ [field.key]: digits === '' ? null : Number(digits) }));
+            }}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric' },
+              input: {
+                endAdornment:
+                  field.key === 'runtime' || field.key === 'totalRuntime' ? (
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      {t('details.minutesUnit')}
+                    </Typography>
+                  ) : undefined,
+              },
+            }}
+          />
+        );
+      case 'text':
+        return (
+          <TextField
+            label={field.label}
+            size="small"
+            fullWidth
+            value={form[field.key]}
+            onChange={(e) => dispatch(patchForm({ [field.key]: e.target.value }))}
+          />
+        );
+    }
+  };
 
   return (
     <Box>
-      <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 700 }}>
-        {t('details.heading', { provider: getCoverProvider(form.mediaType) })}
-      </Typography>
+      <Stack direction="row" sx={{ alignItems: 'center', mb: 2, gap: 1 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
+          {t('details.heading', { provider: getCoverProvider(form.mediaType) })}
+        </Typography>
+        {!readOnly && (
+          <Tooltip title={isEditing ? t('details.doneEditing') : t('details.edit')}>
+            <span>
+              <IconButton
+                size="small"
+                aria-label={isEditing ? t('details.doneEditing') : t('details.edit')}
+                onClick={() => setEditing((prev) => !prev)}
+                disabled={loading}
+                color={isEditing ? 'primary' : 'default'}
+              >
+                {isEditing ? <CheckIcon fontSize="small" /> : <EditOutlinedIcon fontSize="small" />}
+              </IconButton>
+            </span>
+          </Tooltip>
+        )}
+      </Stack>
       {loading ? (
         <CircularProgress size={18} />
+      ) : isEditing ? (
+        <Stack spacing={2}>
+          {fields.map((field) => (
+            <Box key={field.key}>{renderInput(field)}</Box>
+          ))}
+        </Stack>
       ) : (
         <Stack spacing={1.5}>
-          {metadata.map(({ label, value }) => (
-            <Box key={label}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                {label}
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'text.primary', overflowWrap: 'anywhere' }}>
-                {value || '—'}
-              </Typography>
-            </Box>
-          ))}
+          {fields.map((field) => {
+            const value = displayValue(field, form, locale);
+            return (
+              <Box key={field.key}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                  {field.label}
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'text.primary', overflowWrap: 'anywhere' }}>
+                  {value || '—'}
+                </Typography>
+              </Box>
+            );
+          })}
         </Stack>
       )}
     </Box>

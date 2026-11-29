@@ -3,9 +3,15 @@
 All notable changes to MediaVault. Each version lists the features it added.
 New changes collect under **Unreleased** until a new version is named.
 
-## [Unreleased]
+## [1.0.1] - 2026-11-29
 
-_Nothing yet._
+### Media details and lookups
+- Edit mode for the Details tab (pencil icon): edit every detail by hand, with dropdowns that
+  suggest values from your library (e.g. genres), date pickers and number fields.
+
+### Fixed
+- Cover details: entering a TMDB id for movies, series or anime now loads cover and details
+  on Apply (including a season via `tmdb_tv_<id>_s<n>`), like IGDB ids for games.
 
 ## [1.0] - 2026-11-29
 

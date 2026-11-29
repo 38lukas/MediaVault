@@ -288,6 +288,7 @@ export function MediaModal() {
                     posterUrl={form.posterUrl}
                     title={form.title}
                     externalId={form.externalId}
+                    mediaType={form.mediaType}
                     coverProvider={getCoverProvider(form.mediaType)}
                     statusBorder={statusStyle.border}
                     statusShadow={statusStyle.bg}
@@ -305,7 +306,7 @@ export function MediaModal() {
                   </fieldset>
                 </Box>
                 <Box sx={partSx(activeTab, 'details')}>
-                  <DetailsTab />
+                  <DetailsTab key={partKey} readOnly={readOnly} />
                 </Box>
                 <Box sx={{ gridArea: '1 / 1', display: activeTab === 'journal' ? 'block' : 'none', ...FADE_IN }}>
                   <JournalTab key={partKey} readOnly={readOnly} />

@@ -104,6 +104,14 @@ export const modalMessages = {
   'details.developer': { en: 'Developer', de: 'Entwickler' },
   'details.publisher': { en: 'Publisher', de: 'Publisher' },
   'details.franchises': { en: 'Franchises', de: 'Franchises' },
+  'details.edit': { en: 'Edit details', de: 'Details bearbeiten' },
+  'details.doneEditing': { en: 'Done editing', de: 'Bearbeitung beenden' },
+  'details.addValue': { en: 'Add…', de: 'Hinzufügen…' },
+  'details.listHint': {
+    en: 'Pick a suggestion or type and press Enter.',
+    de: 'Vorschlag wählen oder eingeben und Enter drücken.',
+  },
+  'details.minutesUnit': { en: 'min', de: 'Min.' },
 
   'friendsTab.title': { en: 'Friends', de: 'Freunde' },
   'friendsTab.pickTitle': {
@@ -127,6 +135,10 @@ export const modalMessages = {
   'cover.externalIdIgdbHint': {
     en: 'Enter an IGDB id to fetch cover and details on Apply.',
     de: 'Gib eine IGDB-ID ein, um Cover und Details beim Übernehmen zu laden.',
+  },
+  'cover.externalIdTmdbHint': {
+    en: 'Enter a TMDB id (e.g. tmdb_tv_1399_s2) to fetch cover and details on Apply.',
+    de: 'Gib eine TMDB-ID ein (z. B. tmdb_tv_1399_s2), um Cover und Details beim Übernehmen zu laden.',
   },
   'cover.externalIdHint': {
     en: 'Optional. Filled by {provider}, or generated on save.',

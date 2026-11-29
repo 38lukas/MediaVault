@@ -18,6 +18,21 @@ export function parseIgdbExternalId(value: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+// Parses a bare TMDB id, tmdb_movie_<id> (movies) or tmdb_tv_<id>[_s<n>] (shows).
+export function parseTmdbExternalId(
+  value: string,
+  mediaType: MediaType,
+): { id: number; seasonNumber: number | null } | null {
+  const pattern =
+    mediaType === 'Movie' ? /^(?:tmdb_movie_)?(\d+)$/i : /^(?:tmdb_tv_)?(\d+)(?:_s(\d+))?$/i;
+  const match = value.trim().match(pattern);
+  if (!match) return null;
+  const id = Number(match[1]);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  const seasonNumber = match[2] == null ? null : Number(match[2]);
+  return { id, seasonNumber: seasonNumber != null && seasonNumber > 0 ? seasonNumber : null };
+}
+
 // True for ids from IGDB / TMDB / Open Library that other users' entries can share.
 export function isMatchableExternalId(externalId: string): boolean {
   return /^(igdb|tmdb|openlibrary)_/.test(externalId.trim());
