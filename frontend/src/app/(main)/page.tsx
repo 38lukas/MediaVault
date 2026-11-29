@@ -6,8 +6,10 @@ import { Achievements } from '@/components/profile/Achievements';
 import { FavoriteMedia } from '@/components/profile/FavoriteMedia';
 import { FinishedStats } from '@/components/profile/FinishedStats';
 import { Avatar } from '@/components/profile/Avatar';
+import { ProfileHighlights } from '@/components/profile/ProfileHighlights';
 import { RatingDistributionChart } from '@/components/profile/RatingDistributionChart';
 import { RecentActivity } from '@/components/profile/RecentActivity';
+import { StatusStats } from '@/components/profile/StatusStats';
 import { YearReplaySection } from '@/components/profile/YearReplaySection';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
@@ -55,11 +57,22 @@ export default function ProfilePage() {
           {(show('avatar') || show('rating') || show('achievements')) && (
             <Box
               sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                columnGap: 6,
+                display: 'grid',
+                // Wide: profile, rating chart and achievements in one row. Medium: rating chart under the
+                // profile with achievements on the right. Narrow: stacked.
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr)',
+                  md: 'minmax(0, 1fr) auto',
+                  xl: 'auto auto auto',
+                },
+                gridTemplateAreas: {
+                  xs: '"profile" "rating" "achievements"',
+                  md: '"profile achievements" "rating achievements"',
+                  xl: '"profile rating achievements"',
+                },
+                justifyContent: { xl: 'space-between' },
+                alignItems: 'start',
+                columnGap: 4,
                 rowGap: 4,
                 p: { xs: 2.5, md: 3.5 },
                 borderRadius: 3,
@@ -68,26 +81,40 @@ export default function ProfilePage() {
               }}
             >
               {show('avatar') && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0, alignSelf: 'center' }}>
+                <Box sx={{ gridArea: 'profile', display: 'flex', alignItems: 'flex-start', gap: 3, minWidth: 0 }}>
                   <Avatar username={displayName} readOnly={Boolean(viewingAs)} />
-                  {displayName && (
-                    <Typography
-                      variant="h3"
-                      component="h1"
-                      sx={{
-                        fontWeight: 700,
-                        color: palette.primary,
-                        lineHeight: 1.15,
-                        overflowWrap: 'anywhere',
-                      }}
-                    >
-                      {displayName}
-                    </Typography>
-                  )}
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
+                    {displayName && (
+                      <Typography
+                        variant="h3"
+                        component="h1"
+                        sx={{
+                          fontWeight: 700,
+                          color: palette.primary,
+                          // Tight line height and a small pull-up so the letters start at the avatar's top edge.
+                          lineHeight: 1,
+                          mt: '-0.1em',
+                          overflowWrap: 'anywhere',
+                        }}
+                      >
+                        {displayName}
+                      </Typography>
+                    )}
+                    <ProfileHighlights highlights={data.highlights} />
+                  </Box>
                 </Box>
               )}
               {show('rating') && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.25 }}>
+                <Box
+                  sx={{
+                    gridArea: 'rating',
+                    justifySelf: 'start',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 1.25,
+                  }}
+                >
                   <RatingDistributionChart
                     distribution={data.rating_distribution}
                     unratedCount={data.unrated_count}
@@ -108,7 +135,17 @@ export default function ProfilePage() {
                   )}
                 </Box>
               )}
-              {show('achievements') && <Achievements achievements={data.achievements} />}
+              {show('achievements') && (
+                <Box
+                  sx={{
+                    gridArea: 'achievements',
+                    alignSelf: { md: 'center', xl: 'start' },
+                    justifySelf: { md: 'end' },
+                  }}
+                >
+                  <Achievements achievements={data.achievements} />
+                </Box>
+              )}
             </Box>
           )}
           {(show('finished_all_time') || show('finished_year')) && (
@@ -131,6 +168,7 @@ export default function ProfilePage() {
               )}
             </Box>
           )}
+          {show('statuses') && <StatusStats counts={data.status_counts} />}
           {show('favorites') && (
             <FavoriteMedia favorites={data.favorites} readOnly={Boolean(viewingAs)} />
           )}

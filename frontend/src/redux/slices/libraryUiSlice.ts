@@ -81,6 +81,15 @@ const libraryUiSlice = createSlice({
       state.searchQuery = '';
       state.filtersOpen = true;
     },
+    // Shows every entry with one unified status, clearing the other filters (profile status drill-down).
+    showOnlyStatus(state, action: PayloadAction<string>) {
+      state.statusFilter = [action.payload];
+      state.ratingFilter = [];
+      state.favoritesOnly = false;
+      state.typeFilter = 'All';
+      state.searchQuery = '';
+      state.filtersOpen = true;
+    },
     setSortField(state, action: PayloadAction<SortField>) {
       state.sortField = action.payload;
       state.sortDirection = SORT_FIELD_DEFAULT_DIRECTION[action.payload];
@@ -140,6 +149,7 @@ export const {
   setFavoritesOnly,
   showOnlyRating,
   showOnlyUnrated,
+  showOnlyStatus,
   setSortField,
   setSortDirection,
   setSearchQuery,

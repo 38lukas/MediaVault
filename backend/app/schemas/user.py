@@ -14,7 +14,7 @@ TypeFilter = Literal["All", "Game/DLC", "Movie", "Series", "Anime", "Book"]
 # Profile page elements that can be hidden (must match frontend PROFILE_SECTIONS).
 ProfileSection = Literal[
     "avatar", "rating", "achievements", "finished_all_time", "finished_year", "favorites", "recent_activity",
-    "replay",
+    "replay", "statuses",
 ]
 # Unified status labels the library groups by (must match frontend UNIFIED_STATUS_FILTERS).
 UnifiedStatus = Literal["Active", "Finished", "Played", "Shelved", "Dropped", "Queue", "Wishlist"]

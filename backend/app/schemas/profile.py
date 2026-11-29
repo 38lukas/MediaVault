@@ -24,6 +24,16 @@ class FinishedCounts(BaseModel):
     book: int
 
 
+class ProfileHighlights(BaseModel):
+    """Small headline numbers shown under the profile name."""
+
+    joined_date: date | None
+    active_days: int  # distinct journal days
+    current_streak: int  # consecutive journal days ending today or yesterday
+    longest_streak: int
+    playtime_minutes: int  # summed game/DLC playtime
+
+
 class RatingBucket(BaseModel):
     """Histogram bucket for a single rating value (1–10)."""
 
@@ -104,6 +114,9 @@ class ProfileStatsResponse(BaseModel):
     recent_activity: list[MediaEntryResponse]
     achievements: list[Achievement]
     favorites: list[FavoriteGroup]
+    highlights: ProfileHighlights
+    # Entry count per stored status (e.g. {"Playing": 3}); the frontend merges them into library groups.
+    status_counts: dict[str, int] = {}
     # Profile elements this user hid; whoever opens the profile (a friend too) sees it as configured.
     hidden_sections: list[str] = []
 

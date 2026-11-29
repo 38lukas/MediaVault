@@ -43,6 +43,15 @@ export interface FavoriteGroup {
   slots: FavoriteSlot[];
 }
 
+// Headline numbers under the profile name.
+export interface ProfileHighlights {
+  joined_date: string | null; // YYYY-MM-DD
+  active_days: number;
+  current_streak: number;
+  longest_streak: number;
+  playtime_minutes: number;
+}
+
 export interface ProfileStats {
   finished: FinishedCounts;
   finished_this_year: FinishedCounts;
@@ -52,6 +61,9 @@ export interface ProfileStats {
   recent_activity: MediaItem[];
   achievements: Achievement[];
   favorites: FavoriteGroup[];
+  highlights: ProfileHighlights;
+  // Entry count per stored status; merged into library groups with unifiedStatusLabel.
+  status_counts: Record<string, number>;
   // Elements the profile's owner hid in their settings (ids from PROFILE_SECTIONS).
   hidden_sections: string[];
 }
@@ -67,6 +79,7 @@ export const PROFILE_SECTIONS = [
   'favorites',
   'recent_activity',
   'replay',
+  'statuses',
 ] as const;
 
 export type ProfileSectionId = (typeof PROFILE_SECTIONS)[number];

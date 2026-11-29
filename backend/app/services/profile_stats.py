@@ -1,7 +1,7 @@
-"""Pure profile-stat helpers: finished counts, log achievements, last activity."""
+"""Pure profile-stat helpers: finished counts, log achievements, last activity, highlights."""
 
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import NamedTuple
 
 from app import models, schemas
@@ -147,3 +147,35 @@ def last_activity(entry: models.MediaEntry) -> date | None:
     days = list(entry.played_dates or [])
     days += [dt.date() for dt in (entry.finished_at, entry.started_at) if dt is not None]
     return max(days, default=None)
+
+
+def journal_streaks(days: set[date], today: date) -> tuple[int, int]:
+    """(current, longest) runs of consecutive journal days; the current run may end yesterday."""
+    longest = run = 0
+    previous: date | None = None
+    for day in sorted(days):
+        run = run + 1 if previous is not None and day - previous == timedelta(days=1) else 1
+        longest = max(longest, run)
+        previous = day
+
+    current = 0
+    cursor = today if today in days else today - timedelta(days=1)
+    while cursor in days:
+        current += 1
+        cursor -= timedelta(days=1)
+    return current, longest
+
+
+def profile_highlights(
+    entries: list[models.MediaEntry], joined: datetime | None, today: date
+) -> schemas.ProfileHighlights:
+    """Joined date, active journal days, streaks and summed game playtime."""
+    days = {day for entry in entries for day in (entry.played_dates or [])}
+    current, longest = journal_streaks(days, today)
+    return schemas.ProfileHighlights(
+        joined_date=joined.date() if joined else None,
+        active_days=len(days),
+        current_streak=current,
+        longest_streak=longest,
+        playtime_minutes=sum(entry.playtime or 0 for entry in entries),
+    )

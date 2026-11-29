@@ -147,3 +147,20 @@ def test_replay_friends_only_include_added_friends_who_show_their_replay(client,
         add_entry(db, name, played_dates=[date(2024, 4, 1)])
     body = client.get("/api/profile/replay?year=2024", headers=ALICE).json()
     assert [(f["username"], f["shared_count"]) for f in body["friends"]] == [("bob", 1)]
+
+
+def test_stats_count_entries_per_status(client, db):
+    add_entries(db, "alice", [{"status": "Playing"}, {"status": "Playing"}, {"status": "Backlog"}])
+    add_entries(db, "bob", [{"status": "Dropped"}])
+    counts = client.get("/api/profile/stats").json()["status_counts"]
+    assert counts == {"Playing": 2, "Backlog": 1}
+
+def test_stats_count_entries_per_status(client, db):
+    add_user(db, "alice")
+    add_user(db, "bob")
+    add_entry(db, "alice", status="Playing")
+    add_entry(db, "alice", title="Two", status="Playing")
+    add_entry(db, "alice", title="Up", media_type="Movie", status="Watchlist")
+    add_entry(db, "bob", status="Dropped")
+    body = client.get("/api/profile/stats", headers=ALICE).json()
+    assert body["status_counts"] == {"Playing": 2, "Watchlist": 1}

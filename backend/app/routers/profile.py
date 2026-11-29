@@ -133,6 +133,10 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
         recent_activity=[entry for _, entry in active_entries[:8]],
         achievements=profile_stats.log_achievements(logged_counts),
         favorites=_favorite_groups(db, username),
+        highlights=profile_stats.profile_highlights(
+            entries, owner.joined_date if owner else None, datetime.now(timezone.utc).date()
+        ),
+        status_counts=dict(Counter(entry.status for entry in entries)),
         hidden_sections=hidden_sections,
     )
 

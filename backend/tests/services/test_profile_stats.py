@@ -2,7 +2,14 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 from app import models
-from app.services.profile_stats import completion_year, finished_counts, last_activity, log_achievements
+from app.services.profile_stats import (
+    completion_year,
+    finished_counts,
+    journal_streaks,
+    last_activity,
+    log_achievements,
+    profile_highlights,
+)
 
 
 def entry(**fields):
@@ -52,3 +59,23 @@ def test_last_activity_is_latest_of_journal_start_and_finish():
     )
     assert last_activity(item) == date(2025, 4, 1)
     assert last_activity(entry()) is None
+
+
+def test_journal_streaks_current_may_end_yesterday():
+    today = date(2026, 3, 10)
+    days = {date(2026, 3, 1), date(2026, 3, 2), date(2026, 3, 3), date(2026, 3, 8), date(2026, 3, 9)}
+    assert journal_streaks(days, today) == (2, 3)
+    assert journal_streaks(days, date(2026, 3, 12)) == (0, 3)
+    assert journal_streaks(set(), today) == (0, 0)
+
+
+def test_profile_highlights_dedupes_days_and_sums_playtime():
+    entries = [
+        entry(played_dates=[date(2026, 1, 1), date(2026, 1, 2)], playtime=90),
+        entry(media_type="Movie", status="Watched", played_dates=[date(2026, 1, 2)]),
+    ]
+    joined = datetime(2024, 5, 6, 12, tzinfo=timezone.utc)
+    highlights = profile_highlights(entries, joined, date(2026, 1, 2))
+    assert highlights.joined_date == date(2024, 5, 6)
+    assert (highlights.active_days, highlights.current_streak, highlights.longest_streak) == (2, 2, 2)
+    assert highlights.playtime_minutes == 90
