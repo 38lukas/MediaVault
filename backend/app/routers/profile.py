@@ -12,7 +12,7 @@ from app.core.dependencies import get_current_username
 from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app import models, schemas
 from app.schemas.user import AvatarFrame, ProfileBackground, known_or_none
-from app.services import profile_stats, year_replay
+from app.services import profile_stats, year_recap
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -26,46 +26,48 @@ def get_profile_stats(
     return build_profile_stats(db, username)
 
 
-@router.get("/replay", response_model=schemas.YearReplayResponse)
-def get_year_replay(
+@router.get("/recap", response_model=schemas.YearRecapResponse)
+# Old path, kept while an older frontend build may still call it; remove after the next frontend deploy.
+@router.get("/replay", response_model=schemas.YearRecapResponse, include_in_schema=False)
+def get_year_recap(
     year: int | None = Query(default=None, ge=1900, le=2100),
     db: Session = Depends(get_db),
     username: str = Depends(get_current_username),
 ):
-    """Yearly replay of the user's activity; defaults to last year."""
-    return build_year_replay(db, username, year, include_friends=True)
+    """Yearly recap of the user's activity; defaults to last year."""
+    return build_year_recap(db, username, year, include_friends=True)
 
 
-def build_year_replay(
+def build_year_recap(
     db: Session,
     username: str,
     year: int | None,
     include_friends: bool = False,
-) -> schemas.YearReplayResponse:
-    """Year replay for one user (the logged-in user, or a friend in friend view).
+) -> schemas.YearRecapResponse:
+    """Year recap for one user (the logged-in user, or a friend in friend view).
 
     A year stays locked (403) until 1 January of the following year. include_friends adds
-    the friends slide data; only the owner's own replay sets it, so friend view never shows
+    the friends slide data; only the owner's own recap sets it, so friend view never shows
     a third person's activity.
     """
-    today = year_replay.reveal_today()
+    today = year_recap.reveal_today()
     year = year or today.year - 1
-    if not year_replay.is_revealed(year, today):
+    if not year_recap.is_revealed(year, today):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"The {year} replay unlocks on 1 January {year + 1}",
+            detail=f"The {year} recap unlocks on 1 January {year + 1}",
         )
     entries = (
         db.query(models.MediaEntry)
         .filter(models.MediaEntry.username == username)
         .all()
     )
-    friend_entries = _replay_friend_entries(db, username) if include_friends else None
-    return year_replay.build_replay(entries, year, today, friend_entries)
+    friend_entries = _recap_friend_entries(db, username) if include_friends else None
+    return year_recap.build_recap(entries, year, today, friend_entries)
 
 
-def _replay_friend_entries(db: Session, username: str) -> dict[str, list[models.MediaEntry]]:
-    """Entries of the friends the user added, skipping friends who hid their year replay."""
+def _recap_friend_entries(db: Session, username: str) -> dict[str, list[models.MediaEntry]]:
+    """Entries of the friends the user added, skipping friends who hid their year recap."""
     names = [
         friendship.friend_username
         for friendship in db.query(models.Friendship)
@@ -77,7 +79,7 @@ def _replay_friend_entries(db: Session, username: str) -> dict[str, list[models.
     visible = [
         user.username
         for user in db.query(models.User).filter(models.User.username.in_(names)).all()
-        if "replay" not in (user.profile_hidden_sections or [])
+        if "replay" not in (user.profile_hidden_sections or [])  # Stored section id predates the "recap" name.
     ]
     if not visible:
         return {}

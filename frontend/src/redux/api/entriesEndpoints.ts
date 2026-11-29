@@ -13,17 +13,17 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
 
     createMediaEntry: builder.mutation<MediaItem, MediaEntryPayload>({
       query: (body) => ({ url: '/entries', method: 'POST', body }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearReplay'],
+      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
     }),
 
     updateMediaEntry: builder.mutation<MediaItem, { id: number; body: MediaEntryPayload }>({
       query: ({ id, body }) => ({ url: `/entries/${id}`, method: 'PUT', body }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearReplay'],
+      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
     }),
 
     deleteMediaEntry: builder.mutation<void, number>({
       query: (id) => ({ url: `/entries/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearReplay'],
+      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
     }),
   }),
 });

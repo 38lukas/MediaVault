@@ -11,7 +11,7 @@ import { listsMessages } from './messages/lists';
 import { mediaMessages } from './messages/media';
 import { modalMessages } from './messages/modal';
 import { profileMessages } from './messages/profile';
-import { replayMessages } from './messages/replay';
+import { recapMessages } from './messages/recap';
 import { settingsMessages } from './messages/settings';
 
 export * from './language';
@@ -26,7 +26,7 @@ const messages = {
   ...mediaMessages,
   ...modalMessages,
   ...profileMessages,
-  ...replayMessages,
+  ...recapMessages,
   ...settingsMessages,
 };
 

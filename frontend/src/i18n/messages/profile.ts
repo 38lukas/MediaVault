@@ -30,7 +30,7 @@ export const profileMessages = {
   'profileSection.favorites': { en: 'Favorite media', de: 'Lieblingsmedien' },
   'profileSection.recent_activity': { en: 'Recent activity', de: 'Letzte Aktivitäten' },
   'profileSection.statuses': { en: 'Library by status', de: 'Bibliothek nach Status' },
-  'profileSection.replay': { en: 'Year in review', de: 'Jahresrückblick' },
+  'profileSection.replay': { en: 'Recap', de: 'Recap' }, // Key follows the stored section id.
 
   'activity.title': { en: 'Recent Activities', de: 'Letzte Aktivitäten' },
   'activity.showAll': { en: 'Show all recent activity', de: 'Alle Aktivitäten anzeigen' },

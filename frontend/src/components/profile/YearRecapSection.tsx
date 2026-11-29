@@ -4,15 +4,15 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { SectionDivider } from '@/components/common/SectionDivider';
-import { ReplayYearSelect } from '@/components/replay/ReplayYearSelect';
+import { RecapYearSelect } from '@/components/recap/RecapYearSelect';
 import { PlayCircleOutlineOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
-import { useGetYearReplayQuery } from '@/redux/api';
+import { useGetYearRecapQuery } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
-import { latestReplayYear, runningYear } from '@/utils/replay';
+import { latestRecapYear, runningYear } from '@/utils/recap';
 
-// Small number + label pill on the replay teaser card.
+// Small number + label pill on the recap teaser card.
 function TeaserStat({ value, label }: { value: number; label: string }) {
   return (
     <Box
@@ -37,22 +37,22 @@ function TeaserStat({ value, label }: { value: number; label: string }) {
   );
 }
 
-// Profile section below recent activity: pick a year and open its replay slideshow.
-export function YearReplaySection() {
+// Profile section below recent activity: pick a year and open its recap slideshow.
+export function YearRecapSection() {
   const t = useT();
-  const [year, setYear] = useState(latestReplayYear);
-  const { data, isFetching, isError, error } = useGetYearReplayQuery(year);
-  const replay = data?.year === year ? data : undefined;
+  const [year, setYear] = useState(latestRecapYear);
+  const { data, isFetching, isError, error } = useGetYearRecapQuery(year);
+  const recap = data?.year === year ? data : undefined;
 
   return (
     <Box>
       <SectionDivider
-        label={t('replay.title')}
-        endAction={<ReplayYearSelect year={year} years={data?.available_years} onChange={setYear} />}
+        label={t('recap.title')}
+        endAction={<RecapYearSelect year={year} years={data?.available_years} onChange={setYear} />}
       />
 
       {isError && (
-        <Alert severity="error">{getApiErrorMessage(error, t('replay.loadFailed'), t)}</Alert>
+        <Alert severity="error">{getApiErrorMessage(error, t('recap.loadFailed'), t)}</Alert>
       )}
 
       {!isError && (
@@ -79,31 +79,31 @@ export function YearReplaySection() {
               {year}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
-              {t('replay.teaser')}
+              {t('recap.teaser')}
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minHeight: 40, alignItems: 'center' }}>
-              {replay ? (
+              {recap ? (
                 <>
-                  <TeaserStat value={replay.active_total} label={t('replay.titlesLogged')} />
-                  <TeaserStat value={replay.finished.total} label={t('replay.finished')} />
-                  <TeaserStat value={replay.logged_days} label={t('replay.activeDays')} />
+                  <TeaserStat value={recap.active_total} label={t('recap.titlesLogged')} />
+                  <TeaserStat value={recap.finished.total} label={t('recap.finished')} />
+                  <TeaserStat value={recap.logged_days} label={t('recap.activeDays')} />
                 </>
               ) : (
                 isFetching && <CircularProgress size={22} />
               )}
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-              {t('replay.unlocks', { year: runningYear(), next: runningYear() + 1 })}
+              {t('recap.unlocks', { year: runningYear(), next: runningYear() + 1 })}
             </Typography>
           </Box>
           <Button
             component={Link}
-            href={`/replay?year=${year}`}
+            href={`/recap?year=${year}`}
             variant="contained"
             size="large"
             startIcon={<PlayCircleOutlineOutlinedIcon />}
           >
-            {t('replay.start')}
+            {t('recap.start')}
           </Button>
         </Box>
       )}

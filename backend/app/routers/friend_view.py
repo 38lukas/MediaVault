@@ -14,7 +14,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app import models, schemas
 from app.routers.lists import load_lists
-from app.routers.profile import build_profile_stats, build_year_replay
+from app.routers.profile import build_profile_stats, build_year_recap
 
 router = APIRouter(prefix="/friends/{friend_username}", tags=["friend view"])
 
@@ -99,17 +99,20 @@ def get_friend_profile_stats(
     return without_notes(build_profile_stats(db, friend))
 
 
-@router.get("/profile/replay", response_model=schemas.YearReplayResponse)
-def get_friend_year_replay(
+@router.get("/profile/recap", response_model=schemas.YearRecapResponse)
+# Old path, kept while an older frontend build may still call it; remove after the next frontend deploy.
+@router.get("/profile/replay", response_model=schemas.YearRecapResponse, include_in_schema=False)
+def get_friend_year_recap(
     year: int | None = Query(default=None, ge=1900, le=2100),
     friend: str = Depends(get_viewable_friend),
     db: Session = Depends(get_db),
 ):
-    """Return the friend's year replay, unless they hid it on their profile."""
+    """Return the friend's year recap, unless they hid it on their profile."""
     user = db.query(models.User).filter(models.User.username == friend).first()
+    # Stored section id predates the "recap" name.
     if user is not None and "replay" in (user.profile_hidden_sections or []):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="This user hid their year replay",
+            detail="This user hid their year recap",
         )
-    return without_notes(build_year_replay(db, friend, year))
+    return without_notes(build_year_recap(db, friend, year))

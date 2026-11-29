@@ -53,7 +53,7 @@ export {
 
 export {
   useGetProfileStatsQuery,
-  useGetYearReplayQuery,
+  useGetYearRecapQuery,
   useUpdateFavoriteSlotMutation,
 } from './profileEndpoints';
 

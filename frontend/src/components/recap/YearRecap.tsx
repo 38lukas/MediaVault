@@ -6,16 +6,16 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { keyframes } from '@emotion/react';
 import { Alert, Box, IconButton, Typography } from '@mui/material';
 import { PageLoader } from '@/components/common/PageLoader';
-import { buildReplaySlides } from '@/components/replay/ReplaySlides';
+import { buildRecapSlides } from '@/components/recap/RecapSlides';
 import { SectionDivider } from '@/components/common/SectionDivider';
-import { ReplayYearSelect } from '@/components/replay/ReplayYearSelect';
+import { RecapYearSelect } from '@/components/recap/RecapYearSelect';
 import { ArrowBackIcon, ChevronLeftIcon, ChevronRightIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
-import { useGetYearReplayQuery } from '@/redux/api';
+import { useGetYearRecapQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useLanguage, useT } from '@/i18n';
-import { parseReplayYear } from '@/utils/replay';
+import { parseRecapYear } from '@/utils/recap';
 
 const slideInFromRight = keyframes`
   from { opacity: 0; transform: translateX(32px); }
@@ -50,17 +50,17 @@ const arrowSx = {
   '&.Mui-disabled': { opacity: 0.3, color: palette.textOnDark },
 } as const;
 
-// Year replay slideshow: one slide at a time, arrows (buttons or keyboard) to move between them.
-export function YearReplay() {
+// Year recap slideshow: one slide at a time, arrows (buttons or keyboard) to move between them.
+export function YearRecap() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const t = useT();
   const language = useLanguage();
-  const year = parseReplayYear(searchParams.get('year'));
-  const { data, isFetching, isError, error } = useGetYearReplayQuery(year, { skip: !username });
-  const replay = data?.year === year ? data : undefined;
+  const year = parseRecapYear(searchParams.get('year'));
+  const { data, isFetching, isError, error } = useGetYearRecapQuery(year, { skip: !username });
+  const recap = data?.year === year ? data : undefined;
 
   // The slide index belongs to one year; switching years starts again at the first slide.
   const [position, setPosition] = useState({ year, index: 0, direction: 1 });
@@ -69,16 +69,16 @@ export function YearReplay() {
 
   const slides = useMemo(
     () =>
-      replay
-        ? // Own replay says "Your"; friend view shows the friend's name.
-          buildReplaySlides(
-            replay,
+      recap
+        ? // Own recap says "Your"; friend view shows the friend's name.
+          buildRecapSlides(
+            recap,
             viewingAs ?? '',
             { onRestart: () => setPosition({ year, index: 0, direction: -1 }) },
             { t, language },
           )
         : [],
-    [replay, viewingAs, year, t, language],
+    [recap, viewingAs, year, t, language],
   );
   const current = Math.min(index, Math.max(slides.length - 1, 0));
   const slide = slides[current];
@@ -107,30 +107,30 @@ export function YearReplay() {
   return (
     <>
       <SectionDivider
-        label={t('replay.title')}
+        label={t('recap.title')}
         startAction={
-          <IconButton component={Link} href="/" size="small" aria-label={t('replay.backToProfile')} sx={{ p: 0.5 }}>
+          <IconButton component={Link} href="/" size="small" aria-label={t('recap.backToProfile')} sx={{ p: 0.5 }}>
             <ArrowBackIcon fontSize="small" />
           </IconButton>
         }
         endAction={
-          <ReplayYearSelect
+          <RecapYearSelect
             year={year}
             years={data?.available_years}
-            onChange={(next) => router.replace(`/replay?year=${next}`)}
+            onChange={(next) => router.replace(`/recap?year=${next}`)}
           />
         }
       />
 
-      {isError && <Alert severity="error">{getApiErrorMessage(error, t('replay.loadFailed'), t)}</Alert>}
-      {!isError && !replay && isFetching && <PageLoader />}
+      {isError && <Alert severity="error">{getApiErrorMessage(error, t('recap.loadFailed'), t)}</Alert>}
+      {!isError && !recap && isFetching && <PageLoader />}
 
       {slide && (
         <Box>
           <Box
             role="region"
             aria-roledescription="carousel"
-            aria-label={t('replay.carouselAria', { year })}
+            aria-label={t('recap.carouselAria', { year })}
             sx={{
               position: 'relative',
               borderRadius: 3,
@@ -140,7 +140,7 @@ export function YearReplay() {
             }}
           >
             <IconButton
-              aria-label={t('replay.previousSlide')}
+              aria-label={t('recap.previousSlide')}
               onClick={() => goTo(current - 1)}
               disabled={current === 0}
               sx={{ ...arrowSx, left: { xs: 8, md: 16 } }}
@@ -148,7 +148,7 @@ export function YearReplay() {
               <ChevronLeftIcon />
             </IconButton>
             <IconButton
-              aria-label={t('replay.nextSlide')}
+              aria-label={t('recap.nextSlide')}
               onClick={() => goTo(current + 1)}
               disabled={current === slides.length - 1}
               sx={{ ...arrowSx, right: { xs: 8, md: 16 } }}
@@ -160,7 +160,7 @@ export function YearReplay() {
               key={`${year}:${slide.id}`}
               role="group"
               aria-roledescription="slide"
-              aria-label={t('replay.slideAria', {
+              aria-label={t('recap.slideAria', {
                 current: current + 1,
                 total: slides.length,
                 label: slide.label,
@@ -189,7 +189,7 @@ export function YearReplay() {
                 key={item.id}
                 component="button"
                 type="button"
-                aria-label={t('replay.goToSlide', { number: itemIndex + 1, label: item.label })}
+                aria-label={t('recap.goToSlide', { number: itemIndex + 1, label: item.label })}
                 aria-current={itemIndex === current ? 'step' : undefined}
                 onClick={() => goTo(itemIndex)}
                 sx={{
@@ -206,7 +206,7 @@ export function YearReplay() {
             ))}
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 1 }}>
-            {current + 1} / {slides.length} · {t('replay.navHint')}
+            {current + 1} / {slides.length} · {t('recap.navHint')}
           </Typography>
         </Box>
       )}

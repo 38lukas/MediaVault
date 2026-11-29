@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import Link from 'next/link';
 import { Box, Button, Chip, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
-import { ReplayShareButton } from '@/components/replay/ReplayShareCard';
+import { RecapShareButton } from '@/components/recap/RecapShareCard';
 import { ReplayIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import {
@@ -18,8 +18,8 @@ import {
 import { mediaPluralLabel, mediaTypeLabel } from '@/i18n/labels';
 import { richText } from '@/i18n/rich';
 import { mediaDisplayTitle, type MediaItem, type TypeFilter } from '@/types/media';
-import type { FinishedCounts, ReplayCountGroup, ReplayFriend, YearReplay } from '@/types/profile';
-import { percentChange } from '@/utils/replay';
+import type { FinishedCounts, RecapCountGroup, RecapFriend, YearRecap } from '@/types/profile';
+import { percentChange } from '@/utils/recap';
 
 const FALLBACK_POSTER = 'https://via.placeholder.com/300x450?text=No+Cover';
 
@@ -30,12 +30,12 @@ const TYPE_ROWS: {
   verb: TranslationKey;
   icon: TypeFilter;
 }[] = [
-  { key: 'game', mediaType: 'Game', verb: 'replay.verb.played', icon: 'Game/DLC' },
-  { key: 'dlc', mediaType: 'DLC', verb: 'replay.verb.played', icon: 'Game/DLC' },
-  { key: 'movie', mediaType: 'Movie', verb: 'replay.verb.watched', icon: 'Movie' },
-  { key: 'series', mediaType: 'Series', verb: 'replay.verb.watched', icon: 'Series' },
-  { key: 'anime', mediaType: 'Anime', verb: 'replay.verb.watched', icon: 'Anime' },
-  { key: 'book', mediaType: 'Book', verb: 'replay.verb.read', icon: 'Book' },
+  { key: 'game', mediaType: 'Game', verb: 'recap.verb.played', icon: 'Game/DLC' },
+  { key: 'dlc', mediaType: 'DLC', verb: 'recap.verb.played', icon: 'Game/DLC' },
+  { key: 'movie', mediaType: 'Movie', verb: 'recap.verb.watched', icon: 'Movie' },
+  { key: 'series', mediaType: 'Series', verb: 'recap.verb.watched', icon: 'Series' },
+  { key: 'anime', mediaType: 'Anime', verb: 'recap.verb.watched', icon: 'Anime' },
+  { key: 'book', mediaType: 'Book', verb: 'recap.verb.read', icon: 'Book' },
 ];
 
 // Display order: this year from softer facts (taste, habits) to the hard totals,
@@ -57,7 +57,7 @@ const SLIDE_ORDER = [
   'outro',
 ];
 
-export interface ReplaySlide {
+export interface RecapSlide {
   id: string;
   label: string;
   content: ReactNode;
@@ -100,12 +100,12 @@ function formatHours(minutes: number, locale: string): string {
 // "played" / "watched" / "read" for an entry's media type.
 function verbFor(t: TFunction, entry: MediaItem): string {
   const row = TYPE_ROWS.find(({ key }) => key === entry.media_type.toLowerCase());
-  return t(row?.verb ?? 'replay.verb.logged');
+  return t(row?.verb ?? 'recap.verb.logged');
 }
 
-// Translated label of a backend replay group ("Studios"); unknown labels are shown as sent.
+// Translated label of a backend recap group ("Studios"); unknown labels are shown as sent.
 function groupLabel(t: TFunction, label: string): string {
-  const key = `replay.group.${label}`;
+  const key = `recap.group.${label}`;
   return isTranslationKey(key) ? t(key) : label;
 }
 
@@ -249,7 +249,7 @@ function ColumnChart({ bars }: { bars: { label: string; value: number; title: st
 }
 
 // Ranked top list with horizontal bars, one per name.
-function RankList({ group }: { group: ReplayCountGroup }) {
+function RankList({ group }: { group: RecapCountGroup }) {
   const t = useT();
   const max = Math.max(1, ...group.items.map((item) => item.count));
   return (
@@ -285,7 +285,7 @@ function RankList({ group }: { group: ReplayCountGroup }) {
   );
 }
 
-function GroupColumns({ groups }: { groups: ReplayCountGroup[] }) {
+function GroupColumns({ groups }: { groups: RecapCountGroup[] }) {
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 3, md: 5 }, width: '100%' }}>
       {groups.map((group) => (
@@ -461,7 +461,7 @@ function PosterRow({
 }
 
 // Friends who logged the same titles: one chip per friend, all shared titles in a scroll strip.
-function FriendsSlide({ friends }: { friends: ReplayFriend[] }) {
+function FriendsSlide({ friends }: { friends: RecapFriend[] }) {
   const t = useT();
   const [selected, setSelected] = useState(friends[0].username);
   const friend = friends.find((item) => item.username === selected) ?? friends[0];
@@ -469,17 +469,17 @@ function FriendsSlide({ friends }: { friends: ReplayFriend[] }) {
   return (
     <>
       <SlideHeading
-        eyebrow={t('replay.friends.eyebrow')}
-        title={richText(t('replay.friends.title', { verb: verbFor(t, lead) }), {
+        eyebrow={t('recap.friends.eyebrow')}
+        title={richText(t('recap.friends.title', { verb: verbFor(t, lead) }), {
           friend: <Highlight>{friend.username}</Highlight>,
           title: <Highlight>{mediaDisplayTitle(lead)}</Highlight>,
         })}
         subtitle={
           friend.shared_count > 1
-            ? t('replay.friends.shared', {
-                titles: t('replay.n.title', { count: friend.shared_count }),
+            ? t('recap.friends.shared', {
+                titles: t('recap.n.title', { count: friend.shared_count }),
               })
-            : t('replay.friends.sharedOne')
+            : t('recap.friends.sharedOne')
         }
       />
       {friends.length > 1 && (
@@ -518,29 +518,29 @@ function FriendsSlide({ friends }: { friends: ReplayFriend[] }) {
 
 // ---------------------------------------------------------------- Slides
 
-// Slides for one replay in the given language. Slides without data are left out; an empty year gets a single slide.
-export function buildReplaySlides(
-  replay: YearReplay,
+// Slides for one recap in the given language. Slides without data are left out; an empty year gets a single slide.
+export function buildRecapSlides(
+  recap: YearRecap,
   name: string,
   actions: { onRestart: () => void },
   i18n: { t: TFunction; language: Language },
-): ReplaySlide[] {
+): RecapSlide[] {
   const { t, language } = i18n;
   const locale = LANGUAGE_LOCALES[language];
-  const { year } = replay;
-  const slides: ReplaySlide[] = [];
+  const { year } = recap;
+  const slides: RecapSlide[] = [];
   const num = (value: number) => value.toLocaleString(locale);
 
-  if (replay.active_total === 0) {
+  if (recap.active_total === 0) {
     return [
       {
         id: 'empty',
-        label: t('replay.empty.label'),
+        label: t('recap.empty.label'),
         content: (
           <SlideHeading
-            eyebrow={t('replay.empty.eyebrow', { year })}
-            title={t('replay.empty.title')}
-            subtitle={t('replay.empty.subtitle', { year })}
+            eyebrow={t('recap.empty.eyebrow', { year })}
+            title={t('recap.empty.title')}
+            subtitle={t('recap.empty.subtitle', { year })}
           />
         ),
       },
@@ -549,58 +549,58 @@ export function buildReplaySlides(
 
   slides.push({
     id: 'intro',
-    label: t('replay.intro.label'),
+    label: t('recap.intro.label'),
     content: (
       <>
         <SlideHeading
-          eyebrow={t('replay.intro.eyebrow')}
-          title={richText(name ? t('replay.friendName', { name }) : t('replay.ownName'), {
+          eyebrow={t('recap.intro.eyebrow')}
+          title={richText(name ? t('recap.friendName', { name }) : t('recap.ownName'), {
             year: <Highlight>{year}</Highlight>,
           })}
           subtitle={
-            replay.first_log
-              ? t('replay.intro.subtitleStart', { date: formatDay(replay.first_log.date, locale) })
-              : t('replay.intro.subtitle')
+            recap.first_log
+              ? t('recap.intro.subtitleStart', { date: formatDay(recap.first_log.date, locale) })
+              : t('recap.intro.subtitle')
           }
         />
-        {replay.first_log && (
+        {recap.first_log && (
           <PosterRow
-            items={[{ entry: replay.first_log.entry, caption: t('replay.intro.firstLog') }]}
+            items={[{ entry: recap.first_log.entry, caption: t('recap.intro.firstLog') }]}
           />
         )}
       </>
     ),
   });
 
-  if (replay.previous_year) {
-    const previous = replay.previous_year;
-    const finishedChange = percentChange(replay.finished.total, previous.finished_total);
-    const dayDiff = replay.logged_days - previous.logged_days;
+  if (recap.previous_year) {
+    const previous = recap.previous_year;
+    const finishedChange = percentChange(recap.finished.total, previous.finished_total);
+    const dayDiff = recap.logged_days - previous.logged_days;
     const rows = [
-      { label: t('replay.compare.titlesLogged'), now: replay.active_total, before: previous.active_total },
-      { label: t('replay.compare.finished'), now: replay.finished.total, before: previous.finished_total },
-      { label: t('replay.compare.activeDays'), now: replay.logged_days, before: previous.logged_days },
-      { label: t('replay.compare.logs'), now: replay.total_logs, before: previous.total_logs },
+      { label: t('recap.compare.titlesLogged'), now: recap.active_total, before: previous.active_total },
+      { label: t('recap.compare.finished'), now: recap.finished.total, before: previous.finished_total },
+      { label: t('recap.compare.activeDays'), now: recap.logged_days, before: previous.logged_days },
+      { label: t('recap.compare.logs'), now: recap.total_logs, before: previous.total_logs },
     ];
-    const dayDiffText = t('replay.n.activeDay', { count: Math.abs(dayDiff) });
+    const dayDiffText = t('recap.n.activeDay', { count: Math.abs(dayDiff) });
     slides.push({
       id: 'compare',
-      label: t('replay.compare.label'),
+      label: t('recap.compare.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.compare.eyebrow', { year, previous: previous.year })}
+            eyebrow={t('recap.compare.eyebrow', { year, previous: previous.year })}
             title={
               finishedChange && finishedChange !== '±0%'
-                ? richText(t('replay.compare.changeTitle', { previous: previous.year }), {
+                ? richText(t('recap.compare.changeTitle', { previous: previous.year }), {
                     change: <Highlight>{finishedChange}</Highlight>,
                   })
-                : richText(t('replay.compare.stacksUp'), { year: <Highlight>{year}</Highlight> })
+                : richText(t('recap.compare.stacksUp'), { year: <Highlight>{year}</Highlight> })
             }
             subtitle={
               dayDiff === 0
-                ? t('replay.compare.sameDays', { previous: previous.year })
-                : t(dayDiff > 0 ? 'replay.compare.moreDays' : 'replay.compare.fewerDays', {
+                ? t('recap.compare.sameDays', { previous: previous.year })
+                : t(dayDiff > 0 ? 'recap.compare.moreDays' : 'recap.compare.fewerDays', {
                     days: dayDiffText,
                     previous: previous.year,
                   })
@@ -630,7 +630,7 @@ export function buildReplaySlides(
                     {num(now)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {t('replay.compare.before', { value: num(before), year: previous.year })}
+                    {t('recap.compare.before', { value: num(before), year: previous.year })}
                     {change && ` · ${change}`}
                   </Typography>
                 </Box>
@@ -642,34 +642,34 @@ export function buildReplaySlides(
     });
   }
 
-  const typeRows = TYPE_ROWS.filter(({ key }) => replay.active_by_type[key] > 0);
+  const typeRows = TYPE_ROWS.filter(({ key }) => recap.active_by_type[key] > 0);
   const topType = [...typeRows].sort(
-    (a, b) => replay.active_by_type[b.key] - replay.active_by_type[a.key],
+    (a, b) => recap.active_by_type[b.key] - recap.active_by_type[a.key],
   )[0];
   const topTypeLabel = mediaPluralLabel(t, topType.mediaType);
   slides.push({
     id: 'types',
-    label: t('replay.types.label'),
+    label: t('recap.types.label'),
     content: (
       <>
         <SlideHeading
-          eyebrow={t('replay.types.eyebrow')}
-          title={richText(t('replay.types.title'), {
+          eyebrow={t('recap.types.eyebrow')}
+          title={richText(t('recap.types.title'), {
             // German nouns stay capitalized.
             type: <Highlight>{language === 'en' ? topTypeLabel.toLowerCase() : topTypeLabel}</Highlight>,
           })}
-          subtitle={t('replay.types.subtitle', {
-            titles: t('replay.n.title', { count: replay.active_by_type[topType.key] }),
+          subtitle={t('recap.types.subtitle', {
+            titles: t('recap.n.title', { count: recap.active_by_type[topType.key] }),
             verb: t(topType.verb),
-            started: t('replay.n.title', { count: replay.started_count }),
+            started: t('recap.n.title', { count: recap.started_count }),
           })}
         />
         <TypeCards
           rows={typeRows.map(({ key, mediaType, icon }) => ({
             key,
             icon,
-            value: replay.active_by_type[key],
-            label: t('replay.types.logged', { type: mediaPluralLabel(t, mediaType) }),
+            value: recap.active_by_type[key],
+            label: t('recap.types.logged', { type: mediaPluralLabel(t, mediaType) }),
             highlight: key === topType.key,
           }))}
         />
@@ -678,33 +678,33 @@ export function buildReplaySlides(
   });
 
   // The big reveal: the year's totals, finishes per type.
-  const finishedRows = TYPE_ROWS.filter(({ key }) => replay.finished[key] > 0);
+  const finishedRows = TYPE_ROWS.filter(({ key }) => recap.finished[key] > 0);
   slides.push({
     id: 'totals',
-    label: t('replay.totals.label'),
+    label: t('recap.totals.label'),
     content: (
       <>
         <SlideHeading
-          eyebrow={t('replay.totals.eyebrow')}
+          eyebrow={t('recap.totals.eyebrow')}
           title={
-            replay.finished.total > 0
-              ? richText(t('replay.totals.finished', { count: replay.finished.total }), {
-                  value: <Highlight>{num(replay.finished.total)}</Highlight>,
+            recap.finished.total > 0
+              ? richText(t('recap.totals.finished', { count: recap.finished.total }), {
+                  value: <Highlight>{num(recap.finished.total)}</Highlight>,
                 })
-              : richText(t('replay.totals.onTheGo'), {
-                  value: <Highlight>{num(replay.active_total)}</Highlight>,
+              : richText(t('recap.totals.onTheGo'), {
+                  value: <Highlight>{num(recap.active_total)}</Highlight>,
                 })
           }
-          subtitle={t('replay.totals.subtitle', {
-            titles: t('replay.n.title', { count: replay.active_total }),
-            days: t('replay.n.activeDayDat', { count: replay.logged_days }),
-            logs: t('replay.n.log', { count: replay.total_logs }),
+          subtitle={t('recap.totals.subtitle', {
+            titles: t('recap.n.title', { count: recap.active_total }),
+            days: t('recap.n.activeDayDat', { count: recap.logged_days }),
+            logs: t('recap.n.log', { count: recap.total_logs }),
           })}
         />
         <StatRow>
-          <BigStat value={replay.active_total} label={t('replay.titlesLogged')} />
-          <BigStat value={replay.finished.total} label={t('replay.finished')} />
-          <BigStat value={replay.logged_days} label={t('replay.activeDays')} />
+          <BigStat value={recap.active_total} label={t('recap.titlesLogged')} />
+          <BigStat value={recap.finished.total} label={t('recap.finished')} />
+          <BigStat value={recap.logged_days} label={t('recap.activeDays')} />
         </StatRow>
         {finishedRows.length > 0 && (
           <Box sx={{ mt: 4 }}>
@@ -712,8 +712,8 @@ export function buildReplaySlides(
               rows={finishedRows.map(({ key, mediaType, icon }) => ({
                 key,
                 icon,
-                value: replay.finished[key],
-                label: t('replay.types.finished', { type: mediaPluralLabel(t, mediaType) }),
+                value: recap.finished[key],
+                label: t('recap.types.finished', { type: mediaPluralLabel(t, mediaType) }),
                 highlight: false,
               }))}
             />
@@ -723,84 +723,84 @@ export function buildReplaySlides(
     ),
   });
 
-  if (replay.busiest_month != null) {
-    const busiest = replay.months[replay.busiest_month - 1];
-    const quietest = replay.months.reduce((low, month) => (month.logs < low.logs ? month : low));
+  if (recap.busiest_month != null) {
+    const busiest = recap.months[recap.busiest_month - 1];
+    const quietest = recap.months.reduce((low, month) => (month.logs < low.logs ? month : low));
     slides.push({
       id: 'months',
-      label: t('replay.months.label'),
+      label: t('recap.months.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.months.eyebrow')}
-            title={richText(t('replay.months.title'), {
+            eyebrow={t('recap.months.eyebrow')}
+            title={richText(t('recap.months.title'), {
               month: <Highlight>{monthName(busiest.month, locale)}</Highlight>,
             })}
-            subtitle={t('replay.months.subtitle', {
-              titles: t('replay.n.title', { count: busiest.entries }),
-              logs: t('replay.n.logDat', { count: busiest.logs }),
+            subtitle={t('recap.months.subtitle', {
+              titles: t('recap.n.title', { count: busiest.entries }),
+              logs: t('recap.n.logDat', { count: busiest.logs }),
             })}
           />
           <ColumnChart
-            bars={replay.months.map((month) => ({
+            bars={recap.months.map((month) => ({
               label: monthName(month.month, locale, 'short'),
               value: month.logs,
-              title: t('replay.months.barTitle', {
+              title: t('recap.months.barTitle', {
                 month: monthName(month.month, locale),
-                logs: t('replay.n.log', { count: month.logs }),
+                logs: t('recap.n.log', { count: month.logs }),
                 finished: month.finished,
               }),
             }))}
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3, width: '100%' }}>
-            <FactCard caption={t('replay.months.quietest')}>
-              {monthName(quietest.month, locale)} · {t('replay.n.log', { count: quietest.logs })}
+            <FactCard caption={t('recap.months.quietest')}>
+              {monthName(quietest.month, locale)} · {t('recap.n.log', { count: quietest.logs })}
             </FactCard>
-            <FactCard caption={t('replay.months.avgActive')}>
-              {oneDecimal(replay.average_active_per_month, locale)}
+            <FactCard caption={t('recap.months.avgActive')}>
+              {oneDecimal(recap.average_active_per_month, locale)}
             </FactCard>
-            <FactCard caption={t('replay.months.logsTotal')}>{num(replay.total_logs)}</FactCard>
+            <FactCard caption={t('recap.months.logsTotal')}>{num(recap.total_logs)}</FactCard>
           </Box>
         </>
       ),
     });
   }
 
-  if (replay.busiest_day) {
-    const day = replay.busiest_day;
-    const topWeekday = replay.weekdays.indexOf(Math.max(...replay.weekdays));
-    const streak = replay.longest_streak;
+  if (recap.busiest_day) {
+    const day = recap.busiest_day;
+    const topWeekday = recap.weekdays.indexOf(Math.max(...recap.weekdays));
+    const streak = recap.longest_streak;
     slides.push({
       id: 'rhythm',
-      label: t('replay.rhythm.label'),
+      label: t('recap.rhythm.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.rhythm.eyebrow')}
-            title={richText(t('replay.rhythm.title'), {
+            eyebrow={t('recap.rhythm.eyebrow')}
+            title={richText(t('recap.rhythm.title'), {
               weekday: <Highlight>{weekdayName(topWeekday, locale)}</Highlight>,
             })}
-            subtitle={t('replay.rhythm.subtitle')}
+            subtitle={t('recap.rhythm.subtitle')}
           />
           <ColumnChart
-            bars={replay.weekdays.map((value, index) => ({
+            bars={recap.weekdays.map((value, index) => ({
               label: weekdayName(index, locale, 'short'),
               value,
-              title: `${weekdayName(index, locale)}: ${t('replay.n.log', { count: value })}`,
+              title: `${weekdayName(index, locale)}: ${t('recap.n.log', { count: value })}`,
             }))}
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3, width: '100%' }}>
             <FactCard
-              caption={t('replay.rhythm.busiestDay', {
+              caption={t('recap.rhythm.busiestDay', {
                 date: formatDay(day.date, locale),
-                titles: t('replay.n.title', { count: day.logs }),
+                titles: t('recap.n.title', { count: day.logs }),
               })}
             >
               {day.titles.join(', ')}
             </FactCard>
             {streak && (
-              <FactCard caption={t('replay.rhythm.longestStreak')}>
-                {t('replay.n.day', { count: streak.days })}
+              <FactCard caption={t('recap.rhythm.longestStreak')}>
+                {t('recap.n.day', { count: streak.days })}
                 {streak.days > 1 &&
                   ` · ${formatDay(streak.start, locale)} – ${formatDay(streak.end, locale)}`}
               </FactCard>
@@ -811,72 +811,72 @@ export function buildReplaySlides(
     });
   }
 
-  if (replay.genres.length > 0) {
-    const lead = [...replay.genres].sort((a, b) => b.items[0].count - a.items[0].count)[0];
+  if (recap.genres.length > 0) {
+    const lead = [...recap.genres].sort((a, b) => b.items[0].count - a.items[0].count)[0];
     slides.push({
       id: 'genres',
-      label: t('replay.genres.label'),
+      label: t('recap.genres.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.genres.eyebrow')}
-            title={richText(t('replay.genres.title'), {
+            eyebrow={t('recap.genres.eyebrow')}
+            title={richText(t('recap.genres.title'), {
               genre: <Highlight>{lead.items[0].name}</Highlight>,
             })}
-            subtitle={t('replay.genres.subtitle')}
+            subtitle={t('recap.genres.subtitle')}
           />
-          <GroupColumns groups={replay.genres} />
+          <GroupColumns groups={recap.genres} />
         </>
       ),
     });
   }
 
-  if (replay.creators.length > 0) {
+  if (recap.creators.length > 0) {
     slides.push({
       id: 'creators',
-      label: t('replay.creators.label'),
+      label: t('recap.creators.label'),
       content: (
         <>
-          <SlideHeading eyebrow={t('replay.creators.eyebrow')} title={t('replay.creators.title')} />
-          <GroupColumns groups={replay.creators} />
+          <SlideHeading eyebrow={t('recap.creators.eyebrow')} title={t('recap.creators.title')} />
+          <GroupColumns groups={recap.creators} />
         </>
       ),
     });
   }
 
   // Needs at least two dated titles to say anything about old vs new.
-  if (replay.eras && replay.eras.dated_count >= 2) {
-    const eras = replay.eras;
+  if (recap.eras && recap.eras.dated_count >= 2) {
+    const eras = recap.eras;
     const allNew = eras.new_count === eras.dated_count;
     slides.push({
       id: 'eras',
-      label: t('replay.eras.label'),
+      label: t('recap.eras.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.eras.eyebrow')}
+            eyebrow={t('recap.eras.eyebrow')}
             title={
               allNew
-                ? richText(t('replay.eras.allNew'), {
-                    newest: <Highlight>{t('replay.eras.newest')}</Highlight>,
+                ? richText(t('recap.eras.allNew'), {
+                    newest: <Highlight>{t('recap.eras.newest')}</Highlight>,
                   })
-                : richText(t('replay.eras.wentBack'), {
+                : richText(t('recap.eras.wentBack'), {
                     year: <Highlight>{eras.oldest.release_year}</Highlight>,
                   })
             }
             subtitle={
               allNew
-                ? t('replay.eras.allNewSubtitle', { year })
-                : t('replay.eras.oldestSubtitle', {
+                ? t('recap.eras.allNewSubtitle', { year })
+                : t('recap.eras.oldestSubtitle', {
                     title: mediaDisplayTitle(eras.oldest.entry),
                     verb: verbFor(t, eras.oldest.entry),
                   })
             }
           />
           <StatRow>
-            <BigStat value={eras.new_count} label={t('replay.eras.releasedSince', { year })} />
-            <BigStat value={eras.dated_count - eras.new_count} label={t('replay.eras.older')} />
-            <BigStat value={eras.average_year} label={t('replay.eras.averageYear')} />
+            <BigStat value={eras.new_count} label={t('recap.eras.releasedSince', { year })} />
+            <BigStat value={eras.dated_count - eras.new_count} label={t('recap.eras.older')} />
+            <BigStat value={eras.average_year} label={t('recap.eras.averageYear')} />
           </StatRow>
           <Box
             sx={{
@@ -895,7 +895,7 @@ export function buildReplaySlides(
               />
             )}
             {eras.decades.length > 1 && (
-              <RankList group={{ label: t('replay.eras.byDecade'), items: eras.decades }} />
+              <RankList group={{ label: t('recap.eras.byDecade'), items: eras.decades }} />
             )}
           </Box>
         </>
@@ -904,37 +904,37 @@ export function buildReplaySlides(
   }
 
   if (
-    replay.playtime_minutes > 0 ||
-    replay.movie_minutes > 0 ||
-    replay.series_minutes > 0 ||
-    replay.anime_minutes > 0 ||
-    replay.rewatch_days > 0
+    recap.playtime_minutes > 0 ||
+    recap.movie_minutes > 0 ||
+    recap.series_minutes > 0 ||
+    recap.anime_minutes > 0 ||
+    recap.rewatch_days > 0
   ) {
     slides.push({
       id: 'time',
-      label: t('replay.time.label'),
+      label: t('recap.time.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.time.eyebrow')}
-            title={t('replay.time.title')}
-            subtitle={t('replay.time.subtitle')}
+            eyebrow={t('recap.time.eyebrow')}
+            title={t('recap.time.title')}
+            subtitle={t('recap.time.subtitle')}
           />
           <StatRow>
-            {replay.playtime_minutes > 0 && (
-              <BigStat value={formatHours(replay.playtime_minutes, locale)} label={t('replay.time.games')} />
+            {recap.playtime_minutes > 0 && (
+              <BigStat value={formatHours(recap.playtime_minutes, locale)} label={t('recap.time.games')} />
             )}
-            {replay.movie_minutes > 0 && (
-              <BigStat value={formatHours(replay.movie_minutes, locale)} label={t('replay.time.movies')} />
+            {recap.movie_minutes > 0 && (
+              <BigStat value={formatHours(recap.movie_minutes, locale)} label={t('recap.time.movies')} />
             )}
-            {replay.series_minutes > 0 && (
-              <BigStat value={formatHours(replay.series_minutes, locale)} label={t('replay.time.series')} />
+            {recap.series_minutes > 0 && (
+              <BigStat value={formatHours(recap.series_minutes, locale)} label={t('recap.time.series')} />
             )}
-            {replay.anime_minutes > 0 && (
-              <BigStat value={formatHours(replay.anime_minutes, locale)} label={t('replay.time.anime')} />
+            {recap.anime_minutes > 0 && (
+              <BigStat value={formatHours(recap.anime_minutes, locale)} label={t('recap.time.anime')} />
             )}
-            {replay.rewatch_days > 0 && (
-              <BigStat value={replay.rewatch_days} label={t('replay.time.rewatches')} />
+            {recap.rewatch_days > 0 && (
+              <BigStat value={recap.rewatch_days} label={t('recap.time.rewatches')} />
             )}
           </StatRow>
         </>
@@ -942,22 +942,22 @@ export function buildReplaySlides(
     });
   }
 
-  if (replay.top_rated.length > 0 && replay.average_rating != null) {
+  if (recap.top_rated.length > 0 && recap.average_rating != null) {
     slides.push({
       id: 'ratings',
-      label: t('replay.ratings.label'),
+      label: t('recap.ratings.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.ratings.eyebrow')}
-            title={richText(t('replay.ratings.title'), { year: <Highlight>{year}</Highlight> })}
-            subtitle={t('replay.ratings.subtitle', {
-              stars: oneDecimal(replay.average_rating / 2, locale),
-              finishes: t('replay.n.ratedFinish', { count: replay.rated_count }),
+            eyebrow={t('recap.ratings.eyebrow')}
+            title={richText(t('recap.ratings.title'), { year: <Highlight>{year}</Highlight> })}
+            subtitle={t('recap.ratings.subtitle', {
+              stars: oneDecimal(recap.average_rating / 2, locale),
+              finishes: t('recap.n.ratedFinish', { count: recap.rated_count }),
             })}
           />
           <PosterRow
-            items={replay.top_rated.map((entry) => ({
+            items={recap.top_rated.map((entry) => ({
               entry,
               caption: <StarRating value={entry.rating} readOnly size="small" />,
             }))}
@@ -968,26 +968,26 @@ export function buildReplaySlides(
   }
 
   // Only worth a slide when something was logged on more than one day.
-  if (replay.most_logged.length > 0 && replay.most_logged[0].days > 1) {
-    const lead = replay.most_logged[0];
+  if (recap.most_logged.length > 0 && recap.most_logged[0].days > 1) {
+    const lead = recap.most_logged[0];
     slides.push({
       id: 'most-logged',
-      label: t('replay.mostLogged.label'),
+      label: t('recap.mostLogged.label'),
       content: (
         <>
           <SlideHeading
-            eyebrow={t('replay.mostLogged.eyebrow')}
-            title={richText(t('replay.mostLogged.title'), {
+            eyebrow={t('recap.mostLogged.eyebrow')}
+            title={richText(t('recap.mostLogged.title'), {
               title: <Highlight>{mediaDisplayTitle(lead.entry)}</Highlight>,
             })}
-            subtitle={t('replay.mostLogged.subtitle', {
-              days: t('replay.n.dayDat', { count: lead.days }),
+            subtitle={t('recap.mostLogged.subtitle', {
+              days: t('recap.n.dayDat', { count: lead.days }),
             })}
           />
           <PosterRow
-            items={replay.most_logged.map(({ entry, days }) => ({
+            items={recap.most_logged.map(({ entry, days }) => ({
               entry,
-              caption: t('replay.n.day', { count: days }),
+              caption: t('recap.n.day', { count: days }),
             }))}
           />
         </>
@@ -995,42 +995,42 @@ export function buildReplaySlides(
     });
   }
 
-  if (replay.friends.length > 0) {
+  if (recap.friends.length > 0) {
     slides.push({
       id: 'friends',
-      label: t('replay.friends.label'),
-      content: <FriendsSlide friends={replay.friends} />,
+      label: t('recap.friends.label'),
+      content: <FriendsSlide friends={recap.friends} />,
     });
   }
 
   slides.push({
     id: 'outro',
-    label: t('replay.outro.label'),
+    label: t('recap.outro.label'),
     content: (
       <>
         <SlideHeading
-          eyebrow={t('replay.outro.eyebrow')}
-          title={richText(t('replay.outro.title'), { year: <Highlight>{year}</Highlight> })}
-          subtitle={t('replay.outro.subtitle', {
-            titles: t('replay.n.title', { count: replay.active_total }),
-            days: t('replay.n.activeDay', { count: replay.logged_days }),
-            finished: replay.finished.total,
+          eyebrow={t('recap.outro.eyebrow')}
+          title={richText(t('recap.outro.title'), { year: <Highlight>{year}</Highlight> })}
+          subtitle={t('recap.outro.subtitle', {
+            titles: t('recap.n.title', { count: recap.active_total }),
+            days: t('recap.n.activeDay', { count: recap.logged_days }),
+            finished: recap.finished.total,
           })}
         />
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, width: '100%', mb: 4 }}>
-          {replay.last_log && (
-            <FactCard caption={t('replay.outro.latestLog', { date: formatDay(replay.last_log.date, locale) })}>
-              {mediaDisplayTitle(replay.last_log.entry)}
+          {recap.last_log && (
+            <FactCard caption={t('recap.outro.latestLog', { date: formatDay(recap.last_log.date, locale) })}>
+              {mediaDisplayTitle(recap.last_log.entry)}
             </FactCard>
           )}
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1.5 }}>
           <Button variant="outlined" startIcon={<ReplayIcon />} onClick={actions.onRestart}>
-            {t('replay.outro.watchAgain')}
+            {t('recap.outro.watchAgain')}
           </Button>
-          <ReplayShareButton replay={replay} />
+          <RecapShareButton recap={recap} />
           <Button variant="contained" component={Link} href="/">
-            {t('replay.backToProfile')}
+            {t('recap.backToProfile')}
           </Button>
         </Box>
       </>

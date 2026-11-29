@@ -12,7 +12,7 @@ import { ProfileHighlights } from '@/components/profile/ProfileHighlights';
 import { RatingDistributionChart } from '@/components/profile/RatingDistributionChart';
 import { RecentActivity } from '@/components/profile/RecentActivity';
 import { StatusStats } from '@/components/profile/StatusStats';
-import { YearReplaySection } from '@/components/profile/YearReplaySection';
+import { YearRecapSection } from '@/components/profile/YearRecapSection';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetProfileStatsQuery } from '@/redux/api';
@@ -182,7 +182,7 @@ export default function ProfilePage() {
             <FavoriteMedia favorites={data.favorites} readOnly={Boolean(viewingAs)} />
           )}
           {show('recent_activity') && <RecentActivity items={data.recent_activity} />}
-          {show('replay') && <YearReplaySection />}
+          {show('replay') && <YearRecapSection />}
         </Stack>
       )}
     </>

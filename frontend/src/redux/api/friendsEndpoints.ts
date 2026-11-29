@@ -21,7 +21,7 @@ export const friendsEndpoints = mediaApi.injectEndpoints({
         method: 'POST',
         body: { username },
       }),
-      invalidatesTags: ['Friends', 'YearReplay'],
+      invalidatesTags: ['Friends', 'YearRecap'],
     }),
 
     removeFriend: builder.mutation<void, string>({
@@ -29,7 +29,7 @@ export const friendsEndpoints = mediaApi.injectEndpoints({
         url: `/friends/${encodeURIComponent(username)}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Friends', 'YearReplay'],
+      invalidatesTags: ['Friends', 'YearRecap'],
     }),
   }),
 });

@@ -25,7 +25,7 @@ export const libraryEndpoints = mediaApi.injectEndpoints({
 
     applyLibraryRepair: builder.mutation<RepairApplyResponse, RepairApplyItem[]>({
       query: (items) => ({ url: '/library/repair/apply', method: 'POST', body: { items } }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearReplay', 'LibraryScan'],
+      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan'],
     }),
   }),
 });

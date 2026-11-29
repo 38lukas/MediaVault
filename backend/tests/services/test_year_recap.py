@@ -1,10 +1,10 @@
 from datetime import date, datetime, timezone
 
 from app import models
-from app.services.year_replay import (
+from app.services.year_recap import (
     activity_days,
     available_years,
-    build_replay,
+    build_recap,
     display_title,
     is_revealed,
     longest_streak,
@@ -68,7 +68,7 @@ def test_movie_watches_uses_journal_or_finish():
     assert movie_watches(entry(media_type="Movie", status="Watchlist"), 2025) == 0
 
 
-def test_build_replay_aggregates_the_year():
+def test_build_recap_aggregates_the_year():
     entries = [
         entry(1, title="Elden", genres=["RPG"], developers=["FromSoftware"], platform_played_on="PC",
               played_dates=[date(2025, 1, 10), date(2025, 1, 11), date(2025, 1, 12)],
@@ -78,39 +78,39 @@ def test_build_replay_aggregates_the_year():
         entry(3, title="Dune", media_type="Book", status="Reading", started_at=utc(2025, 3, 3)),
         entry(4, title="Old", status="Finished", finished_at=utc(2024, 5, 5), rating=2),
     ]
-    replay = build_replay(entries, 2025, TODAY)
+    recap = build_recap(entries, 2025, TODAY)
 
-    assert replay.active_total == 3
-    assert (replay.active_by_type.game, replay.active_by_type.movie, replay.active_by_type.book) == (1, 1, 1)
-    assert replay.finished.total == 2
-    assert replay.started_count == 1
-    assert replay.logged_days == 4
-    assert replay.total_logs == 5
-    assert replay.months[0].logs == 4 and replay.months[0].finished == 2 and replay.months[0].entries == 2
-    assert replay.busiest_month == 1
-    assert replay.average_finished_per_month == round(2 / 6, 2)
-    assert replay.busiest_day.date == date(2025, 1, 12)
-    assert replay.busiest_day.titles == ["Elden", "Up"]
-    assert replay.weekdays[date(2025, 1, 12).weekday()] == 2
-    assert replay.longest_streak.days == 3
-    assert {g.label: g.items[0].name for g in replay.genres} == {"Games": "RPG", "Movies & TV": "Animation"}
-    assert {g.label for g in replay.creators} == {"Studios", "Platforms"}
-    assert replay.average_rating == 9
-    assert [e.title for e in replay.top_rated] == ["Elden", "Up"]
-    assert replay.most_logged[0].entry.title == "Elden" and replay.most_logged[0].days == 3
-    assert replay.first_log.entry.title == "Elden" and replay.last_log.entry.title == "Dune"
-    assert replay.playtime_minutes == 600
-    assert replay.movie_minutes == 96
-    assert replay.available_years == [2024]  # 2025 is still running on TODAY
+    assert recap.active_total == 3
+    assert (recap.active_by_type.game, recap.active_by_type.movie, recap.active_by_type.book) == (1, 1, 1)
+    assert recap.finished.total == 2
+    assert recap.started_count == 1
+    assert recap.logged_days == 4
+    assert recap.total_logs == 5
+    assert recap.months[0].logs == 4 and recap.months[0].finished == 2 and recap.months[0].entries == 2
+    assert recap.busiest_month == 1
+    assert recap.average_finished_per_month == round(2 / 6, 2)
+    assert recap.busiest_day.date == date(2025, 1, 12)
+    assert recap.busiest_day.titles == ["Elden", "Up"]
+    assert recap.weekdays[date(2025, 1, 12).weekday()] == 2
+    assert recap.longest_streak.days == 3
+    assert {g.label: g.items[0].name for g in recap.genres} == {"Games": "RPG", "Movies & TV": "Animation"}
+    assert {g.label for g in recap.creators} == {"Studios", "Platforms"}
+    assert recap.average_rating == 9
+    assert [e.title for e in recap.top_rated] == ["Elden", "Up"]
+    assert recap.most_logged[0].entry.title == "Elden" and recap.most_logged[0].days == 3
+    assert recap.first_log.entry.title == "Elden" and recap.last_log.entry.title == "Dune"
+    assert recap.playtime_minutes == 600
+    assert recap.movie_minutes == 96
+    assert recap.available_years == [2024]  # 2025 is still running on TODAY
 
 
-def test_build_replay_for_an_empty_year():
-    replay = build_replay([entry(finished_at=utc(2024, 1, 1), status="Finished")], 2023, TODAY)
-    assert replay.active_total == 0
-    assert replay.busiest_month is None and replay.busiest_day is None and replay.longest_streak is None
-    assert replay.average_rating is None
-    assert replay.months_elapsed == 12
-    assert replay.available_years == [2024]
+def test_build_recap_for_an_empty_year():
+    recap = build_recap([entry(finished_at=utc(2024, 1, 1), status="Finished")], 2023, TODAY)
+    assert recap.active_total == 0
+    assert recap.busiest_month is None and recap.busiest_day is None and recap.longest_streak is None
+    assert recap.average_rating is None
+    assert recap.months_elapsed == 12
+    assert recap.available_years == [2024]
 
 
 def test_display_title_adds_season_unless_hidden():
@@ -124,8 +124,8 @@ def test_playtime_only_counts_in_the_finish_year():
     finished_last_year = entry(2, playtime=300, status="Finished", finished_at=utc(2024, 12, 1),
                                played_dates=[date(2025, 1, 3)])
     finished = entry(3, playtime=120, status="Finished", finished_at=utc(2025, 4, 1))
-    replay = build_replay([still_playing, finished_last_year, finished], 2025, TODAY)
-    assert replay.playtime_minutes == 120
+    recap = build_recap([still_playing, finished_last_year, finished], 2025, TODAY)
+    assert recap.playtime_minutes == 120
 
 
 def test_show_runtime_counts_in_the_finish_year():
@@ -133,8 +133,8 @@ def test_show_runtime_counts_in_the_finish_year():
     season = entry(2, media_type="Anime", status="Watched", finished_at=utc(2025, 5, 1), total_runtime=240)
     watching = entry(3, media_type="Series", status="Watching", total_runtime=900, played_dates=[date(2025, 2, 1)])
     last_year = entry(4, media_type="Anime", status="Watched", finished_at=utc(2024, 5, 1), total_runtime=100)
-    replay = build_replay([finished, season, watching, last_year], 2025, TODAY)
-    assert (replay.series_minutes, replay.anime_minutes) == (500, 240)
+    recap = build_recap([finished, season, watching, last_year], 2025, TODAY)
+    assert (recap.series_minutes, recap.anime_minutes) == (500, 240)
 
 
 def test_year_is_revealed_on_1_january_german_time():
@@ -173,7 +173,7 @@ def test_release_eras_counts_new_titles_and_finds_the_oldest():
     assert release_eras([entry(4)], 2025) is None
 
 
-def test_year_summary_and_previous_year_in_replay():
+def test_year_summary_and_previous_year_in_recap():
     entries = [
         entry(1, status="Finished", finished_at=utc(2024, 2, 1), played_dates=[date(2024, 1, 31)]),
         entry(2, played_dates=[date(2025, 1, 1)]),
@@ -181,7 +181,7 @@ def test_year_summary_and_previous_year_in_replay():
     summary = year_summary(entries, 2024)
     assert (summary.active_total, summary.finished_total, summary.logged_days, summary.total_logs) == (1, 1, 2, 2)
     assert year_summary(entries, 2023) is None
-    assert build_replay(entries, 2025, TODAY).previous_year.year == 2024
+    assert build_recap(entries, 2025, TODAY).previous_year.year == 2024
 
 
 def test_shared_with_friends_matches_titles_active_in_the_year():
@@ -203,7 +203,7 @@ def test_shared_with_friends_matches_titles_active_in_the_year():
     many = [entry(i, title=f"T{i}", external_id=f"igdb_{i}", played_dates=[date(2025, 1, 1)]) for i in range(20, 27)]
     assert shared_with_friends(many, {"bob": many}, 2025)[0].shared_count == 7
     assert len(shared_with_friends(many, {"bob": many}, 2025)[0].titles) == 7
-    assert build_replay(mine, 2025, TODAY).friends == []
+    assert build_recap(mine, 2025, TODAY).friends == []
 
 
 def test_title_key_skips_manual_ids_and_folds_seasons():

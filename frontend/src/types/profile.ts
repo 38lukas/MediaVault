@@ -92,7 +92,7 @@ export const PROFILE_SECTIONS = [
   'finished_year',
   'favorites',
   'recent_activity',
-  'replay',
+  'replay', // The year recap; stored id, keeps its old name.
   'statuses',
 ] as const;
 
@@ -109,25 +109,25 @@ export const AVATAR_FRAMES = ['none', 'forest', 'aurora', 'city', 'ocean'] as co
 
 export type AvatarFrameId = (typeof AVATAR_FRAMES)[number];
 
-// Yearly replay (GET /profile/replay?year=), mirrors backend YearReplayResponse.
-export interface ReplayCount {
+// Yearly recap (GET /profile/recap?year=), mirrors backend YearRecapResponse.
+export interface RecapCount {
   name: string;
   count: number;
 }
 
-export interface ReplayCountGroup {
+export interface RecapCountGroup {
   label: string;
-  items: ReplayCount[];
+  items: RecapCount[];
 }
 
-export interface ReplayMonth {
+export interface RecapMonth {
   month: number; // 1-12
   logs: number; // Entry-days logged in the month.
   entries: number;
   finished: number;
 }
 
-export interface YearReplay {
+export interface YearRecap {
   year: number;
   available_years: number[]; // Finished years only (the running year is locked), newest first.
   active_total: number;
@@ -136,7 +136,7 @@ export interface YearReplay {
   started_count: number;
   logged_days: number;
   total_logs: number;
-  months: ReplayMonth[];
+  months: RecapMonth[];
   busiest_month: number | null;
   months_elapsed: number;
   average_finished_per_month: number;
@@ -144,8 +144,8 @@ export interface YearReplay {
   weekdays: number[]; // Monday first.
   busiest_day: { date: string; logs: number; titles: string[] } | null;
   longest_streak: { days: number; start: string; end: string } | null;
-  genres: ReplayCountGroup[];
-  creators: ReplayCountGroup[];
+  genres: RecapCountGroup[];
+  creators: RecapCountGroup[];
   average_rating: number | null; // 1-10 scale.
   rated_count: number;
   top_rated: MediaItem[];
@@ -157,12 +157,12 @@ export interface YearReplay {
   movie_minutes: number;
   series_minutes: number;
   anime_minutes: number;
-  previous_year: ReplayComparison | null; // Only when the previous year had activity.
-  eras: ReplayEras | null;
-  friends: ReplayFriend[]; // Own replay only; empty in friend view.
+  previous_year: RecapComparison | null; // Only when the previous year had activity.
+  eras: RecapEras | null;
+  friends: RecapFriend[]; // Own recap only; empty in friend view.
 }
 
-export interface ReplayComparison {
+export interface RecapComparison {
   year: number;
   active_total: number;
   finished_total: number;
@@ -170,15 +170,15 @@ export interface ReplayComparison {
   total_logs: number;
 }
 
-export interface ReplayEras {
+export interface RecapEras {
   dated_count: number; // Logged titles with a known release year.
-  new_count: number; // Released in the replay year (or later).
+  new_count: number; // Released in the recap year (or later).
   average_year: number;
   oldest: { entry: MediaItem; release_year: number };
-  decades: ReplayCount[]; // "1990s" etc., most titles first.
+  decades: RecapCount[]; // "1990s" etc., most titles first.
 }
 
-export interface ReplayFriend {
+export interface RecapFriend {
   username: string;
   shared_count: number;
   titles: MediaItem[]; // The user's own entries, most logged first.

@@ -1,4 +1,4 @@
-"""Pure helpers for the yearly replay: activity days, monthly/weekday counts, streaks, top lists."""
+"""Pure helpers for the yearly recap: activity days, monthly/weekday counts, streaks, top lists."""
 
 import re
 from collections import Counter
@@ -11,7 +11,7 @@ from app.services.profile_stats import FINISHED_STATUSES, finished_counts
 GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
 SCREEN_TYPES = {MediaType.MOVIE.value, MediaType.SERIES.value, MediaType.ANIME.value}
 TOP_LIMIT = 5
-# A year's replay unlocks at midnight on 1 January of the next year, German time
+# A year's recap unlocks at midnight on 1 January of the next year, German time
 # (always CET = UTC+1 on 1 January, no daylight saving).
 REVEAL_TZ = timezone(timedelta(hours=1))
 # Same rules as the frontend's isMatchableExternalId and season id handling.
@@ -26,7 +26,7 @@ def reveal_today(now: datetime | None = None) -> date:
 
 
 def is_revealed(year: int, today: date) -> bool:
-    """A year's replay is shown only once that year is over."""
+    """A year's recap is shown only once that year is over."""
     return year < today.year
 
 
@@ -84,9 +84,9 @@ def months_elapsed(year: int, today: date) -> int:
     return today.month
 
 
-def longest_streak(days: set[date]) -> schemas.ReplayStreak | None:
+def longest_streak(days: set[date]) -> schemas.RecapStreak | None:
     """Longest run of consecutive days. Ties go to the earliest run."""
-    best: schemas.ReplayStreak | None = None
+    best: schemas.RecapStreak | None = None
     for day in sorted(days):
         if day - timedelta(days=1) in days:
             continue  # not the start of a run
@@ -95,23 +95,23 @@ def longest_streak(days: set[date]) -> schemas.ReplayStreak | None:
             end += timedelta(days=1)
         length = (end - day).days + 1
         if best is None or length > best.days:
-            best = schemas.ReplayStreak(days=length, start=day, end=end)
+            best = schemas.RecapStreak(days=length, start=day, end=end)
     return best
 
 
-def top_counts(values: list[str], limit: int = TOP_LIMIT) -> list[schemas.ReplayCount]:
+def top_counts(values: list[str], limit: int = TOP_LIMIT) -> list[schemas.RecapCount]:
     """Most common non-empty values, most frequent first, ties alphabetical."""
     counts = Counter(value.strip() for value in values if value and value.strip())
     ranked = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0].lower()))
-    return [schemas.ReplayCount(name=name, count=count) for name, count in ranked[:limit]]
+    return [schemas.RecapCount(name=name, count=count) for name, count in ranked[:limit]]
 
 
-def _group(label: str, values: list[str]) -> schemas.ReplayCountGroup | None:
+def _group(label: str, values: list[str]) -> schemas.RecapCountGroup | None:
     items = top_counts(values)
-    return schemas.ReplayCountGroup(label=label, items=items) if items else None
+    return schemas.RecapCountGroup(label=label, items=items) if items else None
 
 
-def genre_groups(entries: list[models.MediaEntry]) -> list[schemas.ReplayCountGroup]:
+def genre_groups(entries: list[models.MediaEntry]) -> list[schemas.RecapCountGroup]:
     """Top genres for games, screen media and books. Each title counts once per genre."""
     groups = [
         _group("Games", [g for e in entries if e.media_type in GAME_TYPES for g in e.genres or []]),
@@ -127,7 +127,7 @@ def genre_groups(entries: list[models.MediaEntry]) -> list[schemas.ReplayCountGr
     return [group for group in groups if group is not None]
 
 
-def creator_groups(entries: list[models.MediaEntry]) -> list[schemas.ReplayCountGroup]:
+def creator_groups(entries: list[models.MediaEntry]) -> list[schemas.RecapCountGroup]:
     """Top studios, directors, creators and authors, plus the platforms played on."""
     groups = [
         _group("Studios", [d for e in entries if e.media_type in GAME_TYPES for d in e.developers or []]),
@@ -164,22 +164,22 @@ def release_year(entry: models.MediaEntry) -> int | None:
     return None
 
 
-def release_eras(entries: list[models.MediaEntry], year: int) -> schemas.ReplayEras | None:
+def release_eras(entries: list[models.MediaEntry], year: int) -> schemas.RecapEras | None:
     """Release-year facts for the entries logged in the year; None if none has a known year."""
     dated = [(entry, value) for entry in entries if (value := release_year(entry)) is not None]
     if not dated:
         return None
     oldest, oldest_year = min(dated, key=lambda pair: (pair[1], pair[0].title.lower()))
-    return schemas.ReplayEras(
+    return schemas.RecapEras(
         dated_count=len(dated),
         new_count=sum(1 for _, value in dated if value >= year),
         average_year=round(sum(value for _, value in dated) / len(dated)),
-        oldest=schemas.ReplayOldest(entry=oldest, release_year=oldest_year),
+        oldest=schemas.RecapOldest(entry=oldest, release_year=oldest_year),
         decades=top_counts([f"{value // 10 * 10}s" for _, value in dated]),
     )
 
 
-def year_summary(entries: list[models.MediaEntry], year: int) -> schemas.ReplayComparison | None:
+def year_summary(entries: list[models.MediaEntry], year: int) -> schemas.RecapComparison | None:
     """Headline numbers of a year, for the comparison slide; None without any activity."""
     logs_by_day: Counter[date] = Counter()
     active = 0
@@ -190,7 +190,7 @@ def year_summary(entries: list[models.MediaEntry], year: int) -> schemas.ReplayC
             logs_by_day.update(days)
     if not active:
         return None
-    return schemas.ReplayComparison(
+    return schemas.RecapComparison(
         year=year,
         active_total=active,
         finished_total=finished_counts(entries, year=year).total,
@@ -211,7 +211,7 @@ def shared_with_friends(
     entries: list[models.MediaEntry],
     friend_entries: dict[str, list[models.MediaEntry]],
     year: int,
-) -> list[schemas.ReplayFriend]:
+) -> list[schemas.RecapFriend]:
     """Every friend who logged the same titles in the year, most shared first, with all shared titles.
 
     Only IGDB/TMDB/Open Library ids match (manual ids are free text), and every season of
@@ -232,7 +232,7 @@ def shared_with_friends(
         shared = sorted((own[i] for i in ids), key=lambda pair: (-pair[1], pair[0].title.lower()))
         if shared:
             friends.append(
-                schemas.ReplayFriend(
+                schemas.RecapFriend(
                     username=username,
                     shared_count=len(shared),
                     titles=[entry for entry, _ in shared],
@@ -242,13 +242,13 @@ def shared_with_friends(
     return friends
 
 
-def build_replay(
+def build_recap(
     entries: list[models.MediaEntry],
     year: int,
     today: date,
     friend_entries: dict[str, list[models.MediaEntry]] | None = None,
-) -> schemas.YearReplayResponse:
-    """Everything the replay slides show for one user's year.
+) -> schemas.YearRecapResponse:
+    """Everything the recap slides show for one user's year.
 
     friend_entries (username -> entries) feeds the friends slide; leave it out in friend view.
     """
@@ -275,7 +275,7 @@ def build_replay(
             logs_by_month[day.month] += 1
             entries_by_month.setdefault(day.month, set()).add(entry.id)
     months = [
-        schemas.ReplayMonth(
+        schemas.RecapMonth(
             month=month,
             logs=logs_by_month.get(month, 0),
             entries=len(entries_by_month.get(month, set())),
@@ -292,7 +292,7 @@ def build_replay(
     busiest_day = None
     if logs_by_day:
         day, count = max(logs_by_day.items(), key=lambda pair: (pair[1], -pair[0].toordinal()))
-        busiest_day = schemas.ReplayBusiestDay(
+        busiest_day = schemas.RecapBusiestDay(
             date=day, logs=count, titles=sorted(titles_by_day[day], key=str.lower)[:TOP_LIMIT]
         )
 
@@ -333,7 +333,7 @@ def build_replay(
         if entry.media_type in (MediaType.SERIES.value, MediaType.ANIME.value) and finish_day(entry, year) is not None:
             show_minutes[entry.media_type] += entry.total_runtime or 0
 
-    return schemas.YearReplayResponse(
+    return schemas.YearRecapResponse(
         year=year,
         available_years=available_years(entries, today),
         active_total=len(active_entries),
@@ -370,14 +370,14 @@ def build_replay(
         rated_count=len(rated),
         top_rated=rated[:TOP_LIMIT],
         most_logged=[
-            schemas.ReplayHighlight(entry=entry, days=len(days))
+            schemas.RecapHighlight(entry=entry, days=len(days))
             for entry, days in most_logged[:TOP_LIMIT]
         ],
         first_log=(
-            schemas.ReplayMoment(entry=first_log[0], date=min(first_log[1])) if first_log else None
+            schemas.RecapMoment(entry=first_log[0], date=min(first_log[1])) if first_log else None
         ),
         last_log=(
-            schemas.ReplayMoment(entry=last_log[0], date=max(last_log[1])) if last_log else None
+            schemas.RecapMoment(entry=last_log[0], date=max(last_log[1])) if last_log else None
         ),
         rewatch_days=rewatch_days,
         playtime_minutes=playtime,

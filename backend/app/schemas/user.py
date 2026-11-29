@@ -12,6 +12,7 @@ SortField = Literal[
 CardSize = Literal[0, 1, 2, 3, 4]
 TypeFilter = Literal["All", "Game/DLC", "Movie", "Series", "Anime", "Book"]
 # Profile page elements that can be hidden (must match frontend PROFILE_SECTIONS).
+# "replay" is the year recap: the id is stored in users.profile_hidden_sections, so it keeps its old name.
 ProfileSection = Literal[
     "avatar", "rating", "achievements", "finished_all_time", "finished_year", "favorites", "recent_activity",
     "replay", "statuses",

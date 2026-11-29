@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy.exc import IntegrityError
 
 from app import models
-from app.services.year_replay import reveal_today
+from app.services.year_recap import reveal_today
 from tests.fakes import add_entry, add_user, headers
 
 ALICE = headers("alice")
@@ -109,34 +109,34 @@ def test_integrity_error_becomes_conflict(client, db):
     assert db.rollbacks == 1
 
 
-# --- /profile/replay ---------------------------------------------------------------
+# --- /profile/recap ---------------------------------------------------------------
 
 
-def test_replay_uses_own_entries_and_year(client, db):
+def test_recap_uses_own_entries_and_year(client, db):
     add_user(db, "alice")
     add_user(db, "bob")
     add_entry(db, "alice", status="Finished", finished_at=datetime(2024, 3, 1, tzinfo=timezone.utc))
     add_entry(db, "bob", status="Finished", finished_at=datetime(2024, 3, 2, tzinfo=timezone.utc))
-    body = client.get("/api/profile/replay?year=2024", headers=ALICE).json()
+    body = client.get("/api/profile/recap?year=2024", headers=ALICE).json()
     assert body["year"] == 2024
     assert body["finished"]["total"] == 1
     assert body["busiest_month"] == 3
     assert body["available_years"][-1] == 2024
 
 
-def test_replay_defaults_to_last_year_and_locks_the_running_year(client, db):
+def test_recap_defaults_to_last_year_and_locks_the_running_year(client, db):
     add_user(db, "alice")
     running = reveal_today().year
-    assert client.get("/api/profile/replay", headers=ALICE).json()["year"] == running - 1
-    response = client.get(f"/api/profile/replay?year={running}", headers=ALICE)
+    assert client.get("/api/profile/recap", headers=ALICE).json()["year"] == running - 1
+    response = client.get(f"/api/profile/recap?year={running}", headers=ALICE)
     assert response.status_code == 403
-    assert response.json()["detail"] == f"The {running} replay unlocks on 1 January {running + 1}"
-    assert client.get(f"/api/profile/replay?year={running + 1}", headers=ALICE).status_code == 403
-    assert client.get("/api/profile/replay?year=99", headers=ALICE).status_code == 422
-    assert client.get("/api/profile/replay").status_code == 401
+    assert response.json()["detail"] == f"The {running} recap unlocks on 1 January {running + 1}"
+    assert client.get(f"/api/profile/recap?year={running + 1}", headers=ALICE).status_code == 403
+    assert client.get("/api/profile/recap?year=99", headers=ALICE).status_code == 422
+    assert client.get("/api/profile/recap").status_code == 401
 
 
-def test_replay_friends_only_include_added_friends_who_show_their_replay(client, db):
+def test_recap_friends_only_include_added_friends_who_show_their_recap(client, db):
     add_user(db, "alice")
     add_user(db, "bob")
     add_user(db, "carol", profile_hidden_sections=["replay"])
@@ -145,7 +145,7 @@ def test_replay_friends_only_include_added_friends_who_show_their_replay(client,
         db.add(models.Friendship(owner_username="alice", friend_username=name))
     for name in ("alice", "bob", "carol", "dave"):
         add_entry(db, name, played_dates=[date(2024, 4, 1)])
-    body = client.get("/api/profile/replay?year=2024", headers=ALICE).json()
+    body = client.get("/api/profile/recap?year=2024", headers=ALICE).json()
     assert [(f["username"], f["shared_count"]) for f in body["friends"]] == [("bob", 1)]
 
 
@@ -164,3 +164,9 @@ def test_stats_count_entries_per_status(client, db):
     add_entry(db, "bob", status="Dropped")
     body = client.get("/api/profile/stats", headers=ALICE).json()
     assert body["status_counts"] == {"Playing": 2, "Watchlist": 1}
+
+
+def test_old_replay_path_still_serves_the_recap(client, db):
+    add_user(db, "alice")
+    response = client.get("/api/profile/replay?year=2024", headers=ALICE)
+    assert response.status_code == 200 and response.json()["year"] == 2024

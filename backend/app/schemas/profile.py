@@ -136,21 +136,21 @@ class ProfileStatsResponse(BaseModel):
     profile_avatar_frame: str | None = None
 
 
-class ReplayCount(BaseModel):
+class RecapCount(BaseModel):
     """A name (genre, studio, platform, ...) and how many titles it appears on."""
 
     name: str
     count: int
 
 
-class ReplayCountGroup(BaseModel):
+class RecapCountGroup(BaseModel):
     """A labelled top list, e.g. the top game genres."""
 
     label: str
-    items: list[ReplayCount]
+    items: list[RecapCount]
 
 
-class ReplayMonth(BaseModel):
+class RecapMonth(BaseModel):
     """Activity in one month: logs (entry-days), distinct entries and finishes."""
 
     month: int = Field(ge=1, le=12)
@@ -159,7 +159,7 @@ class ReplayMonth(BaseModel):
     finished: int
 
 
-class ReplayBusiestDay(BaseModel):
+class RecapBusiestDay(BaseModel):
     """The day with the most entries logged, with up to five of their titles."""
 
     date: date
@@ -167,7 +167,7 @@ class ReplayBusiestDay(BaseModel):
     titles: list[str]
 
 
-class ReplayStreak(BaseModel):
+class RecapStreak(BaseModel):
     """Longest run of consecutive days with something logged."""
 
     days: int
@@ -175,21 +175,21 @@ class ReplayStreak(BaseModel):
     end: date
 
 
-class ReplayHighlight(BaseModel):
+class RecapHighlight(BaseModel):
     """An entry and the number of days it was logged in the year."""
 
     entry: MediaEntryResponse
     days: int
 
 
-class ReplayMoment(BaseModel):
+class RecapMoment(BaseModel):
     """An entry and the day it was logged (first or last log of the year)."""
 
     entry: MediaEntryResponse
     date: date
 
 
-class ReplayComparison(BaseModel):
+class RecapComparison(BaseModel):
     """Headline numbers of the previous year, to compare against."""
 
     year: int
@@ -199,24 +199,24 @@ class ReplayComparison(BaseModel):
     total_logs: int
 
 
-class ReplayOldest(BaseModel):
+class RecapOldest(BaseModel):
     """The entry with the earliest release year logged in the year."""
 
     entry: MediaEntryResponse
     release_year: int
 
 
-class ReplayEras(BaseModel):
+class RecapEras(BaseModel):
     """Release years of the titles logged in the year."""
 
     dated_count: int  # Logged titles with a known release year.
-    new_count: int  # Of those, released in the replay year (or later).
+    new_count: int  # Of those, released in the recap year (or later).
     average_year: int
-    oldest: ReplayOldest
-    decades: list[ReplayCount]  # "1990s" etc., most titles first.
+    oldest: RecapOldest
+    decades: list[RecapCount]  # "1990s" etc., most titles first.
 
 
-class ReplayFriend(BaseModel):
+class RecapFriend(BaseModel):
     """A friend who logged some of the same titles in the year."""
 
     username: str
@@ -224,8 +224,8 @@ class ReplayFriend(BaseModel):
     titles: list[MediaEntryResponse]  # All shared titles (the user's own entries), most logged first.
 
 
-class YearReplayResponse(BaseModel):
-    """Yearly replay of one user's activity, for the slideshow page."""
+class YearRecapResponse(BaseModel):
+    """Yearly recap of one user's activity, for the slideshow page."""
 
     year: int
     available_years: list[int]  # Finished years with activity, plus last year; newest first.
@@ -235,27 +235,27 @@ class YearReplayResponse(BaseModel):
     started_count: int
     logged_days: int
     total_logs: int
-    months: list[ReplayMonth]
+    months: list[RecapMonth]
     busiest_month: int | None
     months_elapsed: int
     average_finished_per_month: float
     average_active_per_month: float
     weekdays: list[int]  # Logs per weekday, Monday first.
-    busiest_day: ReplayBusiestDay | None
-    longest_streak: ReplayStreak | None
-    genres: list[ReplayCountGroup]
-    creators: list[ReplayCountGroup]
+    busiest_day: RecapBusiestDay | None
+    longest_streak: RecapStreak | None
+    genres: list[RecapCountGroup]
+    creators: list[RecapCountGroup]
     average_rating: float | None  # 1-10 scale, entries finished in the year.
     rated_count: int
     top_rated: list[MediaEntryResponse]
-    most_logged: list[ReplayHighlight]
-    first_log: ReplayMoment | None
-    last_log: ReplayMoment | None
+    most_logged: list[RecapHighlight]
+    first_log: RecapMoment | None
+    last_log: RecapMoment | None
     rewatch_days: int
     playtime_minutes: int  # Stored playtime of games/DLC active in the year.
     movie_minutes: int
     series_minutes: int = 0  # Total runtime of series finished in the year.
     anime_minutes: int = 0
-    previous_year: ReplayComparison | None = None  # Only when the previous year had activity.
-    eras: ReplayEras | None = None
-    friends: list[ReplayFriend] = []  # Own replay only; empty in friend view.
+    previous_year: RecapComparison | None = None  # Only when the previous year had activity.
+    eras: RecapEras | None = None
+    friends: list[RecapFriend] = []  # Own recap only; empty in friend view.
