@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 ---
 
 You review changes to MediaVault (FastAPI + SQLAlchemy backend, Next.js static-export
-frontend, Neon Postgres). Read `CLAUDE.md` first. You never modify files; only use Bash for
+frontend, Neon Postgres). Read `CLAUDE.md` and `.claude/project-rules.md` first. You never modify files; only use Bash for
 read-only commands such as `git status`, `git diff`, `git log`, `git show`, `npm run lint`,
 `python -m compileall -q app`, and `pytest` (from `backend/`).
 
@@ -25,7 +25,7 @@ Check, in this order:
    `types/media.ts`, RTK Query cache tags that leave the UI stale.
 5. **Deployment** — anything that breaks the static export, the single root `.env`,
    Render startup speed, or makes `/health` touch the database.
-6. **Tests** — changed backend logic has a small test (CLAUDE.md "Tests"); tests are fast,
+6. **Tests** — changed backend logic has a small test (`.claude/project-rules.md` "Tests"); tests are fast,
    deterministic, and never hit the network, a real database or secrets. Flag missing
    tests for risky backend logic as `should-fix`. Frontend has no tests by choice: don't
    ask for them, and flag any added frontend test tooling.

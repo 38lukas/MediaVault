@@ -36,3 +36,16 @@ PROJECT_EXPLAINER.md
 AGENT.md
 AGENTS.md
 CLAUDE.md
+.claude/project-rules.md
+.claude/settings.local.json
+
+# Caches / logs / tool output
+*.log
+logs/
+.mypy_cache/
+.ruff_cache/
+.cache/
+coverage/
+.eslintcache
+.codebase-memory/
+.headroom/
