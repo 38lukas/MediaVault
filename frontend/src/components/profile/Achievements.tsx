@@ -3,13 +3,13 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { Box, ButtonBase, Typography } from '@mui/material';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
 import { AppsOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import type { Achievement, AchievementSummary } from '@/types/profile';
 import { AchievementBadge } from '@/components/achievements/AchievementBadge';
 import { DarkTooltip, ProgressBar, TrackBadge, TrackTooltipBody } from '@/components/achievements/AchievementParts';
-import { latestUnlock, RARITY_STYLE, rankName, showcaseScore, trackState } from '@/components/achievements/catalog';
+import { formatNumber, latestUnlock, RARITY_STYLE, rankName, showcaseScore, trackState } from '@/components/achievements/catalog';
 import { levelRarity } from '@/components/achievements/level';
 
 interface AchievementsProps {
@@ -42,6 +42,7 @@ function showcase(achievements: Achievement[]): Achievement[] {
 
 export function Achievements({ achievements, summary }: AchievementsProps) {
   const t = useT();
+  const locale = useLocale();
   const visible = useMemo(() => showcase(achievements), [achievements]);
   const rarity = levelRarity(summary.level);
   const span = Math.max(1, summary.level_end - summary.level_start);
@@ -52,31 +53,39 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
         <Typography variant="subtitle2" component="h2" sx={{ fontWeight: 700, letterSpacing: 0.4 }}>
           {t('achievements.title')}
         </Typography>
-        <ButtonBase
-          component={Link}
-          href="/achievements"
-          aria-label={t('achievements.viewAll')}
-          sx={{
-            display: 'grid',
-            gap: 0.4,
-            px: 1,
-            py: 0.4,
-            borderRadius: 1.5,
-            textAlign: 'right',
-            '&:hover': { backgroundColor: 'rgba(255,255,255,0.06)' },
-          }}
+        <DarkTooltip
+          title={
+            <Typography variant="body2" sx={{ maxWidth: 280, p: 0.25 }}>
+              {t('achievements.xp', { points: formatNumber(locale, summary.points) })} · {t('achievements.help.xp')}
+            </Typography>
+          }
         >
-          <Typography variant="caption" sx={{ fontWeight: 800, lineHeight: 1.2, color: RARITY_STYLE[rarity].ink }}>
-            {t('achievements.level', { level: summary.level })}
-            <Box component="span" sx={{ color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>
-              {' · '}
-              {rankName(t, summary.level)}
+          <ButtonBase
+            component={Link}
+            href="/achievements"
+            aria-label={t('achievements.viewAll')}
+            sx={{
+              display: 'grid',
+              gap: 0.4,
+              px: 1,
+              py: 0.4,
+              borderRadius: 1.5,
+              textAlign: 'right',
+              '&:hover': { backgroundColor: 'rgba(255,255,255,0.06)' },
+            }}
+          >
+            <Typography variant="caption" sx={{ fontWeight: 800, lineHeight: 1.2, color: RARITY_STYLE[rarity].ink }}>
+              {t('achievements.level', { level: summary.level })}
+              <Box component="span" sx={{ color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>
+                {' · '}
+                {rankName(t, summary.level)}
+              </Box>
+            </Typography>
+            <Box sx={{ width: 120, justifySelf: 'end' }}>
+              <ProgressBar ratio={(summary.points - summary.level_start) / span} rarity={rarity} height={3} />
             </Box>
-          </Typography>
-          <Box sx={{ width: 120, justifySelf: 'end' }}>
-            <ProgressBar ratio={(summary.points - summary.level_start) / span} rarity={rarity} height={3} />
-          </Box>
-        </ButtonBase>
+          </ButtonBase>
+        </DarkTooltip>
       </Box>
 
       <Box

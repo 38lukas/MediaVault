@@ -27,7 +27,6 @@ export const ACHIEVEMENT_CATEGORIES = [
   'dedication',
   'critic',
   'explorer',
-  'social',
   'secret',
   'hidden',
   'seasons',

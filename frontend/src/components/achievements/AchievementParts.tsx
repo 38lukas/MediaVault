@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { keyframes } from '@emotion/react';
 import { Box, Tooltip, Typography } from '@mui/material';
 import { isTranslationKey, useLocale, useT } from '@/i18n';
+import { InfoOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import type { Achievement, AchievementRarity, AchievementTier } from '@/types/profile';
 import { AchievementBadge } from './AchievementBadge';
@@ -296,5 +297,28 @@ export function TierPips({ achievement }: { achievement: Achievement }) {
         </DarkTooltip>
       ))}
     </Box>
+  );
+}
+
+// Small "i" with an explanation on hover or keyboard focus.
+export function InfoHint({ text, size = 15 }: { text: string; size?: number }) {
+  return (
+    <DarkTooltip title={<Typography variant="body2" sx={{ maxWidth: 280, p: 0.25 }}>{text}</Typography>}>
+      <Box
+        component="span"
+        tabIndex={0}
+        aria-label={text}
+        sx={{
+          display: 'inline-flex',
+          verticalAlign: 'middle',
+          color: 'rgba(255,255,255,0.4)',
+          cursor: 'help',
+          borderRadius: '50%',
+          '&:hover, &:focus-visible': { color: palette.primary, outline: 'none' },
+        }}
+      >
+        <InfoOutlinedIcon sx={{ fontSize: size }} />
+      </Box>
+    </DarkTooltip>
   );
 }

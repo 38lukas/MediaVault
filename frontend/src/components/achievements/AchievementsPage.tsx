@@ -1,6 +1,6 @@
 'use client';
 
-import { createElement, useMemo, useRef, useState, type ElementType, type ReactNode } from 'react';
+import { createElement, useEffect, useMemo, useRef, useState, type ElementType, type ReactNode } from 'react';
 import { keyframes } from '@emotion/react';
 import {
   Alert,
@@ -35,6 +35,7 @@ import {
   formatDay,
   ProgressBar,
   RarityLabel,
+  InfoHint,
   TierPips,
   TrackBadge,
   TrackProgress,
@@ -42,6 +43,7 @@ import {
   trackTitle,
 } from './AchievementParts';
 import {
+  formatAmount,
   formatNumber,
   kindIcon,
   latestUnlock,
@@ -69,7 +71,6 @@ const CATEGORY_ICON_KIND: Partial<Record<AchievementCategory, string>> = {
   dedication: 'streak',
   critic: 'ratings',
   explorer: 'genres',
-  social: 'friends',
   hidden: 'easter_egg',
   seasons: 'year_finished',
 };
@@ -131,6 +132,38 @@ function sortTracks(list: Achievement[], sort: Sort): Achievement[] {
   return list;
 }
 
+const AFK_MS = 5 * 60 * 1000;
+
+// Easter eggs of this page: being here at 13:37, and leaving it untouched for five minutes.
+function useTimeEasterEggs() {
+  const unlockSecret = useUnlockSecret();
+  useEffect(() => {
+    const checkLeet = () => {
+      const now = new Date();
+      if (now.getHours() === 13 && now.getMinutes() === 37) unlockSecret('leet');
+    };
+    checkLeet();
+    const clock = window.setInterval(checkLeet, 15000);
+
+    let idle = 0;
+    const restart = () => {
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') unlockSecret('afk');
+        else restart();
+      }, AFK_MS);
+    };
+    const events = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'];
+    events.forEach((name) => window.addEventListener(name, restart, { passive: true }));
+    restart();
+    return () => {
+      window.clearInterval(clock);
+      window.clearTimeout(idle);
+      events.forEach((name) => window.removeEventListener(name, restart));
+    };
+  }, [unlockSecret]);
+}
+
 // Achievements page: level hero, highlights, category navigation and every track as a card.
 export function AchievementsPage() {
   const t = useT();
@@ -165,6 +198,7 @@ export function AchievementsPage() {
     .map((c) => ({ category: c, list: visible(byCategory.get(c) ?? []) }))
     .filter((section) => section.list.length > 0);
   const easterEgg = achievements.find((a) => a.id === 'easter_egg');
+  useTimeEasterEggs();
 
   return (
     <>
@@ -271,13 +305,19 @@ function Hero({ summary, achievements }: { summary: AchievementSummary; achievem
           </Box>
         </AchievementBadge>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="h4" component="p" sx={{ fontWeight: 900, lineHeight: 1.1, color: ink }}>
-            {rankName(t, summary.level)}
-          </Typography>
-          <Typography sx={{ color: 'rgba(255,255,255,0.6)', fontWeight: 700, mb: 1.5 }}>
-            {t('achievements.level', { level: summary.level })} ·{' '}
-            {t('achievements.xp', { points: formatNumber(locale, summary.points) })}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="h4" component="p" sx={{ fontWeight: 900, lineHeight: 1.1, color: ink }}>
+              {rankName(t, summary.level)}
+            </Typography>
+            <InfoHint text={t('achievements.help.rank')} size={18} />
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.5 }}>
+            <Typography sx={{ color: 'rgba(255,255,255,0.6)', fontWeight: 700 }}>
+              {t('achievements.level', { level: summary.level })} ·{' '}
+              {t('achievements.xp', { points: formatNumber(locale, summary.points) })}
+            </Typography>
+            <InfoHint text={t('achievements.help.xp')} />
+          </Box>
           <ProgressBar ratio={(summary.points - summary.level_start) / span} rarity={rarity} height={10} />
           <Typography variant="caption" sx={{ display: 'block', mt: 0.75, color: 'rgba(255,255,255,0.5)' }}>
             {t('achievements.toNextLevel', {
@@ -290,14 +330,33 @@ function Hero({ summary, achievements }: { summary: AchievementSummary; achievem
 
       <Box sx={{ display: 'grid', gap: 2 }}>
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-          <StatTile value={`${percent}%`} label={t('achievements.unlockedCount', { unlocked: summary.unlocked, total: summary.total })} />
+          <StatTile
+            value={`${percent}%`}
+            label={t('achievements.unlockedCount', { unlocked: summary.unlocked, total: summary.total })}
+            help={t('achievements.help.completion')}
+          />
           <StatTile
             value={`${secretsFound}/${secrets.length}`}
             label={t('achievements.secretsFound', { found: secretsFound, total: secrets.length })}
+            help={t('achievements.help.secrets')}
           />
-          <StatTile value={`★ ${summary.stars}`} label={t('achievements.bonusStars')} accent="#ff9cf0" />
+          <StatTile
+            value={`★ ${summary.stars}`}
+            label={t('achievements.bonusStars')}
+            help={t('achievements.help.stars')}
+            accent="#ff9cf0"
+          />
         </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, justifyContent: { xs: 'flex-start', lg: 'flex-end' } }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 2,
+            justifyContent: { xs: 'flex-start', lg: 'flex-end' },
+          }}
+        >
+          <InfoHint text={t('achievements.help.rarity')} />
           {ACHIEVEMENT_RARITIES.map((r) => (
             <DarkTooltip key={r} title={<RarityLabel rarity={r} />}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -314,10 +373,11 @@ function Hero({ summary, achievements }: { summary: AchievementSummary; achievem
   );
 }
 
-function StatTile({ value, label, accent }: { value: string; label: string; accent?: string }) {
+function StatTile({ value, label, help, accent }: { value: string; label: string; help: string; accent?: string }) {
   return (
     <Box
       sx={{
+        position: 'relative',
         p: 1.5,
         borderRadius: 2,
         backgroundColor: 'rgba(255,255,255,0.03)',
@@ -328,6 +388,9 @@ function StatTile({ value, label, accent }: { value: string; label: string; acce
       <Typography sx={{ fontWeight: 900, fontSize: '1.35rem', lineHeight: 1.1, color: accent ?? palette.textOnDark }}>
         {value}
       </Typography>
+      <Box sx={{ position: 'absolute', top: 6, right: 6 }}>
+        <InfoHint text={help} size={14} />
+      </Box>
       <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.25, display: 'block' }}>
         {label}
       </Typography>
@@ -356,7 +419,7 @@ function Highlights({ achievements }: { achievements: Achievement[] }) {
   return (
     <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: recent.length ? '3fr 2fr' : '1fr' } }}>
       {almost.length > 0 && (
-        <Panel title={t('achievements.almostThere')}>
+        <Panel title={t('achievements.almostThere')} help={t('achievements.help.almost')}>
           <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
             {almost.map(({ a, state }) => (
               <Box key={a.id} sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minWidth: 0 }}>
@@ -412,7 +475,7 @@ function Highlights({ achievements }: { achievements: Achievement[] }) {
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Panel({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
   return (
     <Box
       sx={{
@@ -426,9 +489,18 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
       <Typography
         variant="overline"
         component="h2"
-        sx={{ display: 'block', color: 'rgba(255,255,255,0.55)', letterSpacing: 1.4, lineHeight: 1.4, mb: 1.5 }}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.75,
+          color: 'rgba(255,255,255,0.55)',
+          letterSpacing: 1.4,
+          lineHeight: 1.4,
+          mb: 1.5,
+        }}
       >
         {title}
+        {help && <InfoHint text={help} size={14} />}
       </Typography>
       {children}
     </Box>
@@ -452,7 +524,12 @@ function CategoryNav({
 }) {
   const t = useT();
   const items: { id: CategoryId; label: string; counts: { unlocked: number; total: number } }[] = [
-    { id: 'all', label: t('achievements.overview'), counts: tierCounts(all) },
+    // Seasons stay out of the overall count, like in the completion percentage.
+    {
+      id: 'all',
+      label: t('achievements.overview'),
+      counts: tierCounts(all.filter((a) => a.category !== 'seasons')),
+    },
     ...categories.map((c) => ({
       id: c as CategoryId,
       label: t(`achievementCategory.${c}`),
@@ -653,6 +730,7 @@ function CategorySection({
       <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', fontWeight: 700 }}>
         {counts.unlocked}/{counts.total}
       </Typography>
+      {category === 'seasons' && <InfoHint text={t('achievements.help.seasons')} />}
       <Box sx={{ flex: 1, height: '1px', background: `linear-gradient(90deg, ${palette.borderStrong}, transparent)` }} />
     </Box>
   );
@@ -773,7 +851,37 @@ function AchievementCard({ achievement, onKnock }: { achievement: Achievement; o
                 >
                   {trackTitle(t, achievement, shownIndex)}
                 </Typography>
-                {rarity && <RarityLabel rarity={rarity} />}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+                  {achievement.star_step && (
+                    <DarkTooltip
+                      title={
+                        <Typography variant="body2" sx={{ maxWidth: 260, p: 0.25 }}>
+                          {t('achievements.help.endless', {
+                            step: formatAmount(t, locale, achievement.kind, achievement.star_step),
+                          })}
+                        </Typography>
+                      }
+                    >
+                      <Box
+                        component="span"
+                        tabIndex={0}
+                        sx={{
+                          px: 0.75,
+                          borderRadius: 999,
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          lineHeight: 1.6,
+                          cursor: 'help',
+                          color: '#ff9cf0',
+                          border: '1px solid rgba(255,156,240,0.4)',
+                        }}
+                      >
+                        ∞ {t('achievements.endless')}
+                      </Box>
+                    </DarkTooltip>
+                  )}
+                  {rarity && <RarityLabel rarity={rarity} />}
+                </Box>
               </Box>
               <Typography variant="caption" component="p" sx={{ color: 'rgba(255,255,255,0.6)', lineHeight: 1.35 }}>
                 {goal ? tierDescription(t, locale, achievement, goal.threshold) : ''}

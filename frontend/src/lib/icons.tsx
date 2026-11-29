@@ -21,14 +21,15 @@ import { default as EqualizerRoundedIcon } from '@mui/icons-material/EqualizerRo
 import { default as EventAvailableRoundedIcon } from '@mui/icons-material/EventAvailableRounded';
 import { default as ExploreRoundedIcon } from '@mui/icons-material/ExploreRounded';
 import { default as FavoriteRoundedIcon } from '@mui/icons-material/FavoriteRounded';
-import { default as FormatListBulletedRoundedIcon } from '@mui/icons-material/FormatListBulletedRounded';
 import { default as GamepadRoundedIcon } from '@mui/icons-material/GamepadRounded';
-import { default as GroupsRoundedIcon } from '@mui/icons-material/GroupsRounded';
 import { default as HistoryRoundedIcon } from '@mui/icons-material/HistoryRounded';
 import { default as HourglassBottomRoundedIcon } from '@mui/icons-material/HourglassBottomRounded';
 import { default as HubRoundedIcon } from '@mui/icons-material/HubRounded';
 import { default as Inventory2RoundedIcon } from '@mui/icons-material/Inventory2Rounded';
-import { default as LinkRoundedIcon } from '@mui/icons-material/LinkRounded';
+import { default as StarsRoundedIcon } from '@mui/icons-material/StarsRounded';
+import { default as TerminalRoundedIcon } from '@mui/icons-material/TerminalRounded';
+import { default as SnoozeRoundedIcon } from '@mui/icons-material/SnoozeRounded';
+import { default as RecordVoiceOverRoundedIcon } from '@mui/icons-material/RecordVoiceOverRounded';
 import { default as LocalFireDepartmentRoundedIcon } from '@mui/icons-material/LocalFireDepartmentRounded';
 import { default as LocalFloristRoundedIcon } from '@mui/icons-material/LocalFloristRounded';
 import { default as MenuBookRoundedIcon } from '@mui/icons-material/MenuBookRounded';
@@ -227,9 +228,6 @@ export const ACHIEVEMENT_ICONS: Record<string, ElementType> = {
   franchise: HubRoundedIcon,
   creator: BrushRoundedIcon,
   platforms: DevicesRoundedIcon,
-  friends: GroupsRoundedIcon,
-  lists: FormatListBulletedRoundedIcon,
-  steam: LinkRoundedIcon,
   harsh: ThumbDownRoundedIcon,
   new_year: CelebrationRoundedIcon,
   holidays: AcUnitRoundedIcon,
@@ -255,6 +253,10 @@ export const ACHIEVEMENT_ICONS: Record<string, ElementType> = {
   vault_cracker: LockOpenRoundedIcon,
   easter_egg: EggRoundedIcon,
   konami: KeyboardRoundedIcon,
+  grand_finale: StarsRoundedIcon,
+  leet: TerminalRoundedIcon,
+  afk: SnoozeRoundedIcon,
+  vault_whisperer: RecordVoiceOverRoundedIcon,
 };
 
 export const ACHIEVEMENT_FALLBACK_ICON: ElementType = WorkspacePremiumRoundedIcon;

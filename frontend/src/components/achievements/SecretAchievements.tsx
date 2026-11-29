@@ -12,9 +12,26 @@ import { AchievementBadge } from './AchievementBadge';
 import { kindIcon, RARITY_STYLE, tierName } from './catalog';
 
 // Easter eggs the app reports itself (backend UI_SECRETS).
-export type UiSecret = 'konami' | 'vault_cracker' | 'night_owl' | 'mirror' | 'curious' | 'easter_egg' | 'fate';
+export type UiSecret =
+  | 'konami'
+  | 'vault_cracker'
+  | 'night_owl'
+  | 'mirror'
+  | 'curious'
+  | 'easter_egg'
+  | 'fate'
+  | 'leet'
+  | 'afk'
+  | 'vault_whisperer';
 
-const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+// Key sequences typed anywhere outside text fields.
+const SEQUENCES: { secret: UiSecret; keys: string[] }[] = [
+  {
+    secret: 'konami',
+    keys: ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'],
+  },
+  { secret: 'vault_whisperer', keys: [...'mediavault'] },
+];
 
 const UnlockContext = createContext<(secret: UiSecret) => void>(() => {});
 
@@ -50,18 +67,20 @@ export function SecretAchievements({ children }: { children: ReactNode }) {
     [username, viewingAs, unlockSecret],
   );
 
-  // ↑ ↑ ↓ ↓ ← → ← → B A, anywhere outside text fields.
+  // Konami code and the vault's name.
   useEffect(() => {
-    let position = 0;
+    const positions = SEQUENCES.map(() => 0);
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest('input, textarea, [contenteditable="true"]')) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-      position = key === KONAMI[position] ? position + 1 : key === KONAMI[0] ? 1 : 0;
-      if (position === KONAMI.length) {
-        position = 0;
-        unlock('konami');
-      }
+      SEQUENCES.forEach(({ secret, keys }, i) => {
+        positions[i] = key === keys[positions[i]] ? positions[i] + 1 : key === keys[0] ? 1 : 0;
+        if (positions[i] === keys.length) {
+          positions[i] = 0;
+          unlock(secret);
+        }
+      });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

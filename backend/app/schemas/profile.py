@@ -12,7 +12,7 @@ FavoriteCategory = Literal["All", "Game", "Movie", "Series", "Anime", "Book"]
 
 AchievementRarity = Literal["Bronze", "Silver", "Gold", "Platinum", "Mythic"]
 AchievementCategory = Literal[
-    "collection", "completion", "time", "dedication", "critic", "explorer", "social", "secret", "hidden",
+    "collection", "completion", "time", "dedication", "critic", "explorer", "secret", "hidden",
     "seasons",
 ]
 
@@ -86,8 +86,9 @@ class AchievementSummary(BaseModel):
     points: int
     level_start: int  # Points where the current level began.
     level_end: int  # Points needed for the next level.
-    unlocked: int  # Unlocked tiers.
+    unlocked: int  # Unlocked tiers, seasons left out (completion).
     total: int
+    # Counts below leave out seasons as well; points include them.
     stars: int
     rarity_counts: dict[str, int]
 

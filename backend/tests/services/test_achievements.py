@@ -40,17 +40,15 @@ def test_endless_track_earns_stars_past_the_last_tier():
     assert hours.stars == 1  # 10,000 h last tier, +5,000 per star
 
 
-def test_secret_and_social_tracks():
+def test_secret_tracks():
     entries = [
         entry(media_type="Movie", status="Watched", genres=["Horror"], played_dates=[date(2025, 10, 31)]),
         entry(rating=1),
     ]
-    achievements = by_id(entries, friends=3, steam_linked=True)
+    achievements = by_id(entries)
     assert achievements["halloween"].secret and unlocked(achievements["halloween"]) == [1]
     assert achievements["halloween"].tiers[0].unlocked_at == date(2025, 10, 31)
     assert unlocked(achievements["harsh"]) == [1]
-    assert unlocked(achievements["friends"]) == [1, 3]
-    assert unlocked(achievements["steam"]) == [1]
     assert not achievements["leap_day"].tiers[0].unlocked
 
 
@@ -82,12 +80,24 @@ def test_season_tracks_per_year_including_the_current_one():
 
 
 def test_summary_levels_and_counts():
-    achievements = evaluate(AchievementContext(entries=[entry(rating=1)], today=TODAY, friends=1))
+    finished = entry(rating=1, finished_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+    achievements = evaluate(AchievementContext(entries=[finished], today=TODAY))
     summary = summarize(achievements)
-    assert summary.unlocked == 2 and summary.points == 20  # harsh + friends bronze
+    # harsh (10) counts everywhere; the 2026 season tiers give no completion, only points.
+    assert summary.unlocked == 1 and summary.rarity_counts["Bronze"] == 1
+    assert summary.total == sum(len(a.tiers) for a in achievements if a.category != "seasons")
+    assert summary.points == 10
     assert summary.level == 1 and summary.level_end == level_start(2) == 50
-    assert summary.rarity_counts["Bronze"] == 2
-    assert summary.total == sum(len(a.tiers) for a in achievements)
+
+
+def test_grand_finale_needs_every_type_finished_on_one_day():
+    day = datetime(2026, 6, 1, 20, tzinfo=timezone.utc)
+    kinds = [("Game", "Finished"), ("Movie", "Watched"), ("Series", "Watched"), ("Anime", "Watched")]
+    four = [entry(media_type=k, status=s, finished_at=day) for k, s in kinds]
+    assert not by_id(four)["grand_finale"].tiers[0].unlocked
+    five = four + [entry(media_type="Book", status="Read", finished_at=day)]
+    assert by_id(five)["grand_finale"].tiers[0].rarity == "Mythic"
+    assert by_id(five)["grand_finale"].tiers[0].unlocked
 
 
 def test_funny_secrets():

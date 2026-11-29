@@ -172,18 +172,6 @@ def test_old_replay_path_still_serves_the_recap(client, db):
     assert response.status_code == 200 and response.json()["year"] == 2024
 
 
-def test_stats_achievements_count_only_own_friends_and_lists(client, db):
-    add_user(db, "alice")
-    add_user(db, "bob")
-    db.add(models.Friendship(owner_username="bob", friend_username="alice"))
-    db.add(models.MediaList(username="alice", name="Top"))
-    body = client.get("/api/profile/stats", headers=ALICE).json()
-    by_id = {a["id"]: a for a in body["achievements"]}
-    assert by_id["friends"]["value"] == 0
-    assert by_id["lists"]["value"] == 1 and by_id["lists"]["tiers"][0]["unlocked"]
-    assert body["achievement_summary"]["unlocked"] >= 1
-
-
 def test_unlock_secret_is_idempotent_and_shows_in_stats(client, db):
     add_user(db, "alice")
     first = client.post("/api/profile/secrets/konami", headers=ALICE).json()

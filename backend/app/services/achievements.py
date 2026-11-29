@@ -42,13 +42,10 @@ class Progress(NamedTuple):
 
 @dataclass
 class AchievementContext:
-    """Everything the tracks read: the profile owner's entries plus a few counts."""
+    """Everything the tracks read: the profile owner's entries and easter eggs found in the app."""
 
     entries: list[models.MediaEntry]
     today: date
-    friends: int = 0
-    lists: int = 0
-    steam_linked: bool = False
     ui_unlocks: dict[str, date] = field(default_factory=dict)  # UI easter eggs -> unlock day
     # Derived once; filled in __post_init__.
     finished: list[models.MediaEntry] = field(default_factory=list)
@@ -306,6 +303,15 @@ def _the_answer(ctx: AchievementContext) -> Progress:
     return Progress(int(any(count == 42 and year < ctx.today.year for year, count in per_year.items())))
 
 
+def _grand_finale(ctx: AchievementContext) -> Progress:
+    """Most media types finished on a single day (a game, movie, series, anime and book)."""
+    per_day: dict[date, set[str]] = defaultdict(set)
+    for entry in ctx.finished:
+        if entry.finished_at is not None and entry.media_type in CORE_TYPES:
+            per_day[_day(entry.finished_at)].add(entry.media_type)
+    return Progress(max((len(kinds) for kinds in per_day.values()), default=0))
+
+
 def _ui(secret: str) -> Callable[[AchievementContext], Progress]:
     return lambda ctx: Progress(1, [ctx.ui_unlocks[secret]]) if secret in ctx.ui_unlocks else Progress(0)
 
@@ -313,7 +319,10 @@ def _ui(secret: str) -> Callable[[AchievementContext], Progress]:
 PILE_STATUSES = {MediaStatus.BACKLOG.value, MediaStatus.WISHLIST.value, MediaStatus.WATCHLIST.value}
 
 # Easter eggs found in the app itself; the frontend reports them (POST /profile/secrets/{id}).
-UI_SECRETS = ("konami", "vault_cracker", "night_owl", "mirror", "curious", "easter_egg", "fate")
+UI_SECRETS = (
+    "konami", "vault_cracker", "night_owl", "mirror", "curious", "easter_egg", "fate",
+    "leet", "afk", "vault_whisperer",
+)
 
 
 # --- catalog ----------------------------------------------------------------------------
@@ -391,10 +400,6 @@ TRACKS: tuple[Track, ...] = (
         _same_group("directors", "creators", "developers", "authors"),
     ),
     Track("platforms", "explorer", ((2, B), (3, S), (5, G), (7, P)), _platforms),
-    # Social
-    Track("friends", "social", ((1, B), (3, S), (5, G)), lambda ctx: Progress(ctx.friends)),
-    Track("lists", "social", ((1, B), (3, S), (10, G)), lambda ctx: Progress(ctx.lists)),
-    Track("steam", "social", ((1, B),), lambda ctx: Progress(int(ctx.steam_linked))),
     # Secrets from the library and journal: hidden until unlocked.
     Track("harsh", "secret", ((1, B),), lambda ctx: Progress(len(_rated(ctx, 1))), secret=True),
     Track("pile_of_shame", "secret", ((100, B),), _count(lambda e: e.status in PILE_STATUSES), secret=True),
@@ -427,6 +432,7 @@ TRACKS: tuple[Track, ...] = (
     Track("friday_13th", "secret", ((1, G),), _friday_13th, secret=True),
     Track("media_mix", "secret", ((4, G),), _media_mix, secret=True),
     Track("leap_day", "secret", ((1, P),), _on_days(2, range(29, 30)), secret=True),
+    Track("grand_finale", "secret", ((len(CORE_TYPES), M),), _grand_finale, secret=True),
     # Easter eggs hidden in the app itself.
     Track("night_owl", "hidden", ((1, B),), _ui("night_owl"), secret=True),
     Track("mirror", "hidden", ((1, B),), _ui("mirror"), secret=True),
@@ -435,6 +441,9 @@ TRACKS: tuple[Track, ...] = (
     Track("vault_cracker", "hidden", ((1, S),), _ui("vault_cracker"), secret=True),
     Track("easter_egg", "hidden", ((1, G),), _ui("easter_egg"), secret=True),
     Track("konami", "hidden", ((1, G),), _ui("konami"), secret=True),
+    Track("leet", "hidden", ((1, P),), _ui("leet"), secret=True),
+    Track("afk", "hidden", ((1, P),), _ui("afk"), secret=True),
+    Track("vault_whisperer", "hidden", ((1, M),), _ui("vault_whisperer"), secret=True),
 )
 
 
@@ -537,13 +546,18 @@ def level_start(level: int) -> int:
 
 
 def summarize(achievements: list[schemas.Achievement]) -> schemas.AchievementSummary:
-    """Points, collector level and unlock counts."""
+    """Points, collector level and unlock counts.
+
+    Every unlocked tier (seasons too) gives points. Completion counts (unlocked / total /
+    rarity_counts) leave out seasons: a new year adds new ones, so 100% would be unreachable.
+    """
     tiers = [tier for a in achievements for tier in a.tiers]
     points = sum(RARITY_POINTS[t.rarity] for t in tiers if t.unlocked)
     points += STAR_POINTS * sum(a.stars for a in achievements)
     level = 1
     while level_start(level + 1) <= points:
         level += 1
+    tiers = [tier for a in achievements if a.category != "seasons" for tier in a.tiers]
     rarity_counts = Counter(t.rarity for t in tiers if t.unlocked)
     return schemas.AchievementSummary(
         level=level,

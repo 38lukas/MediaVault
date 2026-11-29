@@ -150,16 +150,10 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
 def _achievement_context(
     db: Session, username: str, entries: list[models.MediaEntry], today: date
 ) -> achievements.AchievementContext:
-    """Entries plus the friend, list and Steam counts some achievements need."""
+    """Entries plus the easter eggs the user found in the app."""
     return achievements.AchievementContext(
         entries=entries,
         today=today,
-        friends=db.query(models.Friendship).filter(models.Friendship.owner_username == username).count(),
-        lists=db.query(models.MediaList).filter(models.MediaList.username == username).count(),
-        steam_linked=db.query(models.LinkedAccount)
-        .filter(models.LinkedAccount.username == username)
-        .first()
-        is not None,
         ui_unlocks={
             row.achievement_id: row.unlocked_at.date()
             for row in db.query(models.AchievementUnlock)

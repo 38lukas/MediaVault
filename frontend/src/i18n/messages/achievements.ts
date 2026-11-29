@@ -48,6 +48,47 @@ export const achievementsMessages = {
   'achievements.sortRecent': { en: 'Newest', de: 'Neueste' },
   'achievements.hint': { en: 'Hint: {hint}', de: 'Hinweis: {hint}' },
   'achievements.secretUnlocked': { en: 'Secret achievement unlocked!', de: 'Geheimer Erfolg freigeschaltet!' },
+  'achievements.endless': { en: 'Endless', de: 'Endlos' },
+  'achievements.help.xp': {
+    en: 'Every unlocked tier gives XP: Bronze 10, Silver 25, Gold 50, Platinum 100, Mythic 250. Each bonus star adds 100 XP. Every level costs 50 XP more than the one before.',
+    de: 'Jede freigeschaltete Stufe bringt XP: Bronze 10, Silber 25, Gold 50, Platin 100, Mythisch 250. Jeder Bonusstern bringt 100 XP. Jedes Level kostet 50 XP mehr als das vorige.',
+  },
+  'achievements.help.rank': {
+    en: 'Your rank goes up at levels 5, 10, 15, 20, 25, 30 and 40. The medallion gets a new metal every 10 levels.',
+    de: 'Dein Rang steigt bei Level 5, 10, 15, 20, 25, 30 und 40. Das Medaillon bekommt alle 10 Level ein neues Metall.',
+  },
+  'achievements.help.stars': {
+    en: 'Achievements marked ∞ are endless: after their last tier, every further step (e.g. +5,000 hours) earns a bonus star worth 100 XP.',
+    de: 'Mit ∞ markierte Erfolge sind endlos: Nach der letzten Stufe bringt jeder weitere Schritt (z. B. +5.000 Std.) einen Bonusstern für 100 XP.',
+  },
+  'achievements.help.endless': {
+    en: 'After the last tier, every +{step} earns a bonus star worth 100 XP.',
+    de: 'Nach der letzten Stufe bringt jedes +{step} einen Bonusstern für 100 XP.',
+  },
+  'achievements.help.completion': {
+    en: 'Share of all achievement tiers you have unlocked. Seasons are left out, because every new year adds more; they still give XP.',
+    de: 'Anteil aller Erfolgsstufen, die du freigeschaltet hast. Jahrgänge zählen nicht mit, weil jedes Jahr neue dazukommen; XP bringen sie trotzdem.',
+  },
+  'achievements.help.secrets': {
+    en: 'Secrets stay hidden until you unlock them; each shows a small hint. Easter eggs are hidden in the app itself.',
+    de: 'Geheimnisse bleiben verborgen, bis du sie freischaltest; jedes zeigt einen kleinen Hinweis. Easter Eggs verstecken sich in der App selbst.',
+  },
+  'achievements.help.rarity': {
+    en: 'Unlocked tiers per rarity, without seasons.',
+    de: 'Freigeschaltete Stufen je Seltenheit, ohne Jahrgänge.',
+  },
+  'achievements.help.seasons': {
+    en: 'Fresh challenges every year. They give XP but do not count toward completion.',
+    de: 'Jedes Jahr neue Herausforderungen. Sie bringen XP, zählen aber nicht zum Fortschritt.',
+  },
+  'achievements.help.almost': {
+    en: 'The achievements closest to their next tier.',
+    de: 'Die Erfolge, die ihrer nächsten Stufe am nächsten sind.',
+  },
+  'achievements.help.tiers': {
+    en: 'Each medallion is one tier. Hover it to see its goal.',
+    de: 'Jedes Medaillon ist eine Stufe. Fahre darüber, um ihr Ziel zu sehen.',
+  },
   'achievements.secretsFound': { en: '{found} of {total} secrets found', de: '{found} von {total} Geheimnissen gefunden' },
   'achievements.seasonRunning': { en: 'Running', de: 'Läuft' },
   'achievements.seasonClosed': { en: 'Closed', de: 'Abgeschlossen' },
@@ -72,7 +113,6 @@ export const achievementsMessages = {
   'achievementCategory.dedication': { en: 'Dedication', de: 'Hingabe' },
   'achievementCategory.critic': { en: 'Critic', de: 'Kritik' },
   'achievementCategory.explorer': { en: 'Explorer', de: 'Entdecker' },
-  'achievementCategory.social': { en: 'Social', de: 'Sozial' },
   'achievementCategory.secret': { en: 'Secrets', de: 'Geheimnisse' },
   'achievementCategory.hidden': { en: 'Easter eggs', de: 'Easter Eggs' },
   'achievementCategory.seasons': { en: 'Seasons', de: 'Jahrgänge' },
@@ -277,18 +317,6 @@ export const achievementsMessages = {
   'achievement.platforms.2': { en: 'Hardware Nerd', de: 'Hardware-Nerd' },
   'achievement.platforms.3': { en: 'Console Museum', de: 'Konsolenmuseum' },
 
-  // Social
-  'achievement.friends.desc': { en: 'Add {count} friends', de: 'Füge {count} Freunde hinzu' },
-  'achievement.friends.0': { en: 'Plus One', de: 'Plus eins' },
-  'achievement.friends.1': { en: 'Squad', de: 'Clique' },
-  'achievement.friends.2': { en: 'Guild Master', de: 'Gildenmeister' },
-  'achievement.lists.desc': { en: 'Create {count} lists', de: 'Erstelle {count} Listen' },
-  'achievement.lists.0': { en: 'Curator', de: 'Kurator' },
-  'achievement.lists.1': { en: 'Tastemaker', de: 'Geschmacksgeber' },
-  'achievement.lists.2': { en: 'Museum Director', de: 'Museumsdirektor' },
-  'achievement.steam.desc': { en: 'Link your Steam account', de: 'Verknüpfe dein Steam-Konto' },
-  'achievement.steam.0': { en: 'Plugged In', de: 'Eingestöpselt' },
-
   // Secrets: name, goal and a cryptic hint shown while still locked.
   'achievement.harsh.desc': { en: 'Give a title the lowest possible rating', de: 'Gib einem Titel die schlechteste Wertung' },
   'achievement.harsh.0': { en: 'Ouch.', de: 'Autsch.' },
@@ -352,6 +380,15 @@ export const achievementsMessages = {
   'achievement.media_mix.hint': { en: 'A little bit of everything, all at once.', de: 'Von allem ein bisschen, alles auf einmal.' },
   'achievement.leap_day.desc': { en: 'Log something on 29 February', de: 'Trage am 29. Februar etwas ein' },
   'achievement.leap_day.0': { en: 'Once Every Four Years', de: 'Alle vier Jahre' },
+  'achievement.grand_finale.desc': {
+    en: 'Finish a game, a movie, a series, an anime and a book on the same day',
+    de: 'Schließe am selben Tag ein Spiel, einen Film, eine Serie, einen Anime und ein Buch ab',
+  },
+  'achievement.grand_finale.0': { en: 'Grand Finale', de: 'Großes Finale' },
+  'achievement.grand_finale.hint': {
+    en: 'Some days, every story ends at once.',
+    de: 'An manchen Tagen enden alle Geschichten zugleich.',
+  },
   'achievement.leap_day.hint': { en: "Use a day that usually doesn't exist.", de: 'Nutze einen Tag, den es meistens nicht gibt.' },
 
   // Easter eggs hidden in the app
@@ -375,6 +412,27 @@ export const achievementsMessages = {
   'achievement.easter_egg.hint': { en: 'Something is hiding on this very page.', de: 'Auf genau dieser Seite versteckt sich etwas.' },
   'achievement.konami.desc': { en: 'Enter the legendary cheat code', de: 'Gib den legendären Cheatcode ein' },
   'achievement.konami.0': { en: 'Cheat Code', de: 'Cheatcode' },
+  'achievement.leet.desc': { en: 'Visit the achievements page at 13:37', de: 'Besuche die Erfolgsseite um 13:37 Uhr' },
+  'achievement.leet.0': { en: 'Elite', de: 'Elite' },
+  'achievement.leet.hint': { en: 'Every day has one elite minute.', de: 'Jeder Tag hat eine elitäre Minute.' },
+  'achievement.afk.desc': {
+    en: 'Leave the achievements page open without touching anything for five minutes',
+    de: 'Lass die Erfolgsseite fünf Minuten offen, ohne etwas anzufassen',
+  },
+  'achievement.afk.0': { en: 'Away From Keyboard', de: 'Kurz weg' },
+  'achievement.afk.hint': {
+    en: 'Sometimes the best move is no move at all.',
+    de: 'Manchmal ist der beste Zug, gar keinen zu machen.',
+  },
+  'achievement.vault_whisperer.desc': {
+    en: 'Type the name of the vault anywhere in the app',
+    de: 'Tippe irgendwo in der App den Namen des Tresors',
+  },
+  'achievement.vault_whisperer.0': { en: 'Vault Whisperer', de: 'Tresorflüsterer' },
+  'achievement.vault_whisperer.hint': {
+    en: 'Speak its name, and the vault may listen.',
+    de: 'Sprich seinen Namen, und der Tresor hört vielleicht zu.',
+  },
   'achievement.konami.hint': { en: '↑ ↑ ↓ ↓ … you know the rest.', de: '↑ ↑ ↓ ↓ … den Rest kennst du.' },
 
   // Seasons (one set per year)
