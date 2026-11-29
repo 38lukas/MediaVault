@@ -12,7 +12,8 @@ from app import models, schemas
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.enums import PlaytimeProvider
-from app.services import igdb, playtime_sync, steam
+from app.services import playtime_sync
+from app.services.external import igdb, steam
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
 

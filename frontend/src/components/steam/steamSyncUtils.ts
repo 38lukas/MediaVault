@@ -1,4 +1,4 @@
-import type { SyncChange } from '@/redux/api/types';
+import type { SyncChange } from '@/types/steam';
 
 // "12h 30m" / "45m", same short form as the activity log.
 export function formatMinutes(minutes: number): string {

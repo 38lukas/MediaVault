@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import models
-from app.services import igdb, steam
+from app.services.external import igdb, steam
 from tests.fakes import add_entry, add_user, headers
 
 STEAM_ID = "76561197960287930"

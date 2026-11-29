@@ -7,7 +7,7 @@ import { SectionDivider } from '@/components/common/SectionDivider';
 import { AccountSection } from '@/components/settings/AccountSection';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { GeneralSection } from '@/components/settings/GeneralSection';
-import { SteamSyncSection } from '@/components/settings/SteamSyncSection';
+import { SteamSyncSection } from '@/components/settings/steamSync/SteamSyncSection';
 import { ProfileSection } from '@/components/settings/ProfileSection';
 import { SettingsSidebar } from '@/components/settings/SettingsSidebar';
 import { useT } from '@/i18n';

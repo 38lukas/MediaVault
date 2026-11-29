@@ -1,5 +1,5 @@
 import { mediaApi } from './baseApi';
-import type { Friend, FriendEntry } from './types';
+import type { Friend, FriendEntry } from '@/types/friends';
 
 // Friends list add/remove endpoints.
 export const friendsEndpoints = mediaApi.injectEndpoints({

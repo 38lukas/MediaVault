@@ -10,6 +10,7 @@ import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { StarRating } from '@/components/common/StarRating';
+import { FALLBACK_POSTER } from '@/lib/images';
 
 export type { MediaItem };
 
@@ -23,7 +24,6 @@ interface MediaCardProps {
 // Poster card with hover overlay and status-colored outline glow.
 export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: MediaCardProps) {
   const t = useT();
-  const fallbackImage = 'https://via.placeholder.com/300x450?text=No+Cover';
   const statusStyle = getStatusColor(item.status);
   const title = mediaDisplayTitle(item);
   const showRewatchBadge = hasRewatch(item);
@@ -65,7 +65,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: Me
           }}
         >
           <Image
-            src={item.poster_path || fallbackImage}
+            src={item.poster_path || FALLBACK_POSTER}
             alt={title}
             fill
             sizes="(max-width: 600px) 50vw, (max-width: 900px) 33vw, 20vw"

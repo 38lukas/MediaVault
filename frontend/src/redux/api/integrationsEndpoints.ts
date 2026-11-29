@@ -6,7 +6,7 @@ import type {
   SteamSyncSettings,
   SyncApplyItem,
   SyncCounts,
-} from './types';
+} from '@/types/steam';
 
 // Everything a saved playtime change can affect.
 const LIBRARY_TAGS = ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan'] as const;

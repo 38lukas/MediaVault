@@ -1,6 +1,6 @@
 import type { UserSettings } from '@/types/media';
 import { mediaApi } from './baseApi';
-import type { UserSettingsUpdate } from './types';
+import type { UserSettingsUpdate } from '@/types/user';
 
 // Current-user settings and avatar endpoints.
 export const userEndpoints = mediaApi.injectEndpoints({

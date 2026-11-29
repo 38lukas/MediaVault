@@ -4,7 +4,7 @@ import type {
   RepairApplyItem,
   RepairApplyResponse,
   RepairPreviewItem,
-} from './types';
+} from '@/types/libraryCheck';
 
 // Library check: find entries with missing details, preview fetched details and fill empty fields.
 export const libraryEndpoints = mediaApi.injectEndpoints({

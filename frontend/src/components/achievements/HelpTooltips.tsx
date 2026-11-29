@@ -13,7 +13,7 @@ import { formatNumber, kindIcon, RARITY_POINTS, RARITY_STYLE, rankName } from '.
 // Compact, structured tooltip bodies for the achievement help icons.
 
 const STAR = '#ff9cf0';
-// XP rules; mirror the constants in backend app/services/achievements.py.
+// XP rules; mirror the constants in backend app/services/achievements/xp.py.
 const STAR_POINTS = 250;
 const FINISHED_XP = 10;
 const JOURNAL_DAY_XP = 5;

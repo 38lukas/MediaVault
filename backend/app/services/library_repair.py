@@ -9,7 +9,7 @@ from typing import Any, Callable, Literal
 import httpx
 
 from app.enums import MediaType
-from app.services import igdb, openlibrary, tmdb
+from app.services.external import igdb, openlibrary, tmdb
 
 Severity = Literal["missing", "incomplete", "minor"]
 

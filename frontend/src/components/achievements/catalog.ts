@@ -10,7 +10,7 @@ import {
 
 export type AchievementUnit = 'count' | 'hours' | 'days' | 'years';
 
-// Unit per kind (backend app/services/achievements.py); everything else is a plain count.
+// Unit per kind (backend app/services/achievements/catalog.py); everything else is a plain count.
 const UNITS: Record<string, AchievementUnit> = {
   hours_total: 'hours',
   hours_games: 'hours',

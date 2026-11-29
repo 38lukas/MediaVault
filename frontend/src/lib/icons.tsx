@@ -192,7 +192,7 @@ export const SORT_FIELD_ICONS: Record<SortField, ElementType> = {
   year: DateRangeOutlined,
 };
 
-// Achievement emblems by kind (backend app/services/achievements.py); unknown kinds get a medal.
+// Achievement emblems by kind (backend app/services/achievements/catalog.py); unknown kinds get a medal.
 export const ACHIEVEMENT_ICONS: Record<string, ElementType> = {
   games_logged: SportsEsportsRoundedIcon,
   movies_logged: MovieRoundedIcon,

@@ -1,7 +1,7 @@
 import type { Messages } from '../types';
 
 // Achievements: UI text, categories, ranks, and per kind a description plus one name per tier
-// ("achievement.<kind>.<tier index>"). Kinds and tiers: backend app/services/achievements.py.
+// ("achievement.<kind>.<tier index>"). Kinds and tiers: backend app/services/achievements/catalog.py.
 export const achievementsMessages = {
   'achievements.title': { en: 'Achievements', de: 'Erfolge' },
   'achievements.viewAll': { en: 'Show all achievements', de: 'Alle Erfolge anzeigen' },
@@ -143,7 +143,7 @@ export const achievementsMessages = {
   'achievementCategory.hidden': { en: 'Easter eggs', de: 'Easter Eggs' },
   'achievementCategory.seasons': { en: 'Seasons', de: 'Jahrgänge' },
 
-  // Collector ranks by level (see RANKS in components/profile/achievements/catalog.ts).
+  // Collector ranks by level (see RANK_LEVELS in components/achievements/catalog.ts).
   'achievementRank.0': { en: 'Rookie', de: 'Neuling' },
   'achievementRank.1': { en: 'Enthusiast', de: 'Enthusiast' },
   'achievementRank.2': { en: 'Connoisseur', de: 'Kenner' },

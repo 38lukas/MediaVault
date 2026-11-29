@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useEffect, useState } from 'react';
-import { PageLoader } from '@/components/common/PageLoader';
+import { PageLoader } from '@/components/layout/PageLoader';
 import { LibraryView } from '@/components/library/LibraryView';
 
 // Library page listing the user's media collection.

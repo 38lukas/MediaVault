@@ -15,7 +15,7 @@ import {
   Select,
   Stack,
 } from '@mui/material';
-import { LibraryCheckCard } from '@/components/settings/LibraryCheck';
+import { LibraryCheckCard } from '@/components/settings/libraryCheck/LibraryCheck';
 import { SORT_FIELD_ICONS } from '@/lib/icons';
 import { useAppSelector } from '@/redux/hooks';
 import {

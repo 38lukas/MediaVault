@@ -10,40 +10,41 @@ import './integrationsEndpoints';
 
 export { mediaApi, resolveApiBaseUrl } from './baseApi';
 export type { MediaEntryPayload } from '@/types/media';
+export type { Friend, FriendEntry } from '@/types/friends';
 export type {
-  AccountUpdate,
-  AddGamesMode,
-  AuthUser,
-  Friend,
-  FriendEntry,
-  IgnoredGame,
-  JournalMode,
-  IgdbGameLookup,
-  IgdbGameSearchResult,
   LibraryScanItem,
-  LinkedAccount,
-  OpenLibraryBookLookup,
-  OpenLibraryBookSearchResult,
-  PlaytimeProvider,
-  PlaytimeSyncResponse,
   RepairApplyItem,
   RepairApplyResponse,
   RepairFields,
   RepairPreviewItem,
   RepairSeverity,
+} from '@/types/libraryCheck';
+export type {
+  IgdbGameLookup,
+  IgdbGameSearchResult,
+  OpenLibraryBookLookup,
+  OpenLibraryBookSearchResult,
+  TmdbLookup,
+  TmdbMediaType,
+  TmdbSearchResult,
+  TmdbSeasonLookup,
+  TmdbSeasonSummary,
+} from '@/types/lookups';
+export type {
+  AddGamesMode,
+  IgnoredGame,
+  JournalMode,
+  LinkedAccount,
+  PlaytimeProvider,
+  PlaytimeSyncResponse,
   SteamSyncSettings,
   SyncApplyItem,
   SyncChange,
   SyncChangeKind,
   SyncCounts,
   SyncDecision,
-  TmdbLookup,
-  TmdbMediaType,
-  TmdbSearchResult,
-  TmdbSeasonLookup,
-  TmdbSeasonSummary,
-  UserSettingsUpdate,
-} from './types';
+} from '@/types/steam';
+export type { AccountUpdate, AuthUser, UserSettingsUpdate } from '@/types/user';
 
 export {
   useLoginMutation,

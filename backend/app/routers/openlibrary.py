@@ -3,7 +3,7 @@
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 
-from app.services import openlibrary as openlibrary_service
+from app.services.external import openlibrary as openlibrary_service
 
 router = APIRouter(prefix="/openlibrary", tags=["openlibrary"])
 

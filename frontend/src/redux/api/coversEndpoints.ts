@@ -8,7 +8,7 @@ import type {
   TmdbMediaType,
   TmdbSearchResult,
   TmdbSeasonLookup,
-} from './types';
+} from '@/types/lookups';
 
 // External cover lookup endpoints (IGDB / TMDB / OpenLibrary).
 export const coversEndpoints = mediaApi.injectEndpoints({

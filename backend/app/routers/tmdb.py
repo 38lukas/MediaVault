@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Query
 import httpx
 
-from app.services import tmdb as tmdb_service
+from app.services.external import tmdb as tmdb_service
 
 router = APIRouter(prefix="/tmdb", tags=["tmdb"])
 

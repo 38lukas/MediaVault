@@ -1,14 +1,43 @@
 # MediaVault
 
-A private media tracker for **movies, series, and anime**.
+A private media tracker for **games, movies, series, anime and books**, with a journal,
+custom lists, profile stats, achievements, a yearly recap, friends and Steam playtime sync.
+
+See [CHANGELOG.md](CHANGELOG.md) for the features of each version.
 
 ---
 
 ## Tech Stack
 
-* **Backend:** Python (FastAPI, SQLAlchemy, Pydantic)
-* **Database:** PostgreSQL (Hosted on Neon)
-* **Frontend:** Next.js (App Router, TypeScript + React, Material UI, TanStack Query, Redux Toolkit)
+* **Backend:** Python (FastAPI, SQLAlchemy 2, Pydantic 2, Alembic)
+* **Database:** PostgreSQL (hosted on Neon)
+* **Frontend:** Next.js 16 static export (App Router, React 19, TypeScript, Material UI, Tailwind, Redux Toolkit + RTK Query)
+* **Hosting:** Render (static site + web service), avatars on S3-compatible storage
+
+---
+
+## Project Structure
+
+```
+backend/
+  app/
+    core/        Database, auth dependencies, security, migrations runner
+    models/      SQLAlchemy tables
+    schemas/     Pydantic request/response models
+    routers/     One API router per area (mounted under /api)
+    services/    Domain logic; external/ = IGDB, TMDB, Open Library and Steam clients,
+                 achievements/ = achievement tracks, evaluation and XP/levels
+  migrations/    Alembic revisions
+  tests/         Mirrors app/
+frontend/src/
+  app/           Routes (pages)
+  components/    One folder per feature (library, lists, journal, profile, achievements, recap,
+                 settings, steam, media, ...), plus layout/, auth/ and common/ UI parts
+  redux/         RTK Query endpoints (api/) and UI state (slices/)
+  types/         Shared TypeScript types
+  i18n/          English + German texts
+  utils/, lib/   Pure helpers; theme, palette, icons and constants
+```
 
 ---
 

@@ -2,7 +2,7 @@
 
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { SectionDivider } from '@/components/common/SectionDivider';
-import { ActivityLogList } from '@/components/profile/ActivityLogList';
+import { ActivityLogList } from '@/components/profile/activity/ActivityLogList';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';

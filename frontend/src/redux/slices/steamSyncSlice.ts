@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { SyncChange } from '@/redux/api/types';
+import type { SyncChange } from '@/types/steam';
 import { clearUsername } from './authSlice';
 
 // 'review': changes wait for the user's decision; 'report': already saved, shown read-only.

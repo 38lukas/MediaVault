@@ -1,6 +1,6 @@
 import type { UserSettings } from '@/types/media';
 import { mediaApi } from './baseApi';
-import type { AccountUpdate, AuthUser } from './types';
+import type { AccountUpdate, AuthUser } from '@/types/user';
 
 // Auth login, sign-up and account update endpoints.
 export const authEndpoints = mediaApi.injectEndpoints({

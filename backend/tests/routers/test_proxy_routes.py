@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import igdb, openlibrary, tmdb
+from app.services.external import igdb, openlibrary, tmdb
 
 client = TestClient(app)
 
