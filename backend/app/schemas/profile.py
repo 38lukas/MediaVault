@@ -119,6 +119,8 @@ class ProfileStatsResponse(BaseModel):
     status_counts: dict[str, int] = {}
     # Profile elements this user hid; whoever opens the profile (a friend too) sees it as configured.
     hidden_sections: list[str] = []
+    # Owner's animated header background id, or None for none.
+    profile_background: str | None = None
 
 
 class ReplayCount(BaseModel):

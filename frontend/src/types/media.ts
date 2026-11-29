@@ -141,6 +141,8 @@ export interface UserSettings {
   library_loaded_statuses: string[] | null;
   // Profile page elements the user hid (ids from PROFILE_SECTIONS); null = nothing hidden.
   profile_hidden_sections: string[] | null;
+  // Animated profile header background id; null = none.
+  profile_background: string | null;
 }
 
 // Library type filter options

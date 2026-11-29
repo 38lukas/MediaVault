@@ -6,6 +6,7 @@ import { Achievements } from '@/components/profile/Achievements';
 import { FavoriteMedia } from '@/components/profile/FavoriteMedia';
 import { FinishedStats } from '@/components/profile/FinishedStats';
 import { Avatar } from '@/components/profile/Avatar';
+import { ProfileBackground } from '@/components/profile/backgrounds/ProfileBackground';
 import { ProfileHighlights } from '@/components/profile/ProfileHighlights';
 import { RatingDistributionChart } from '@/components/profile/RatingDistributionChart';
 import { RecentActivity } from '@/components/profile/RecentActivity';
@@ -78,8 +79,13 @@ export default function ProfilePage() {
                 borderRadius: 3,
                 border: `1px solid ${palette.border}`,
                 backgroundColor: palette.surface,
+                position: 'relative',
+                overflow: 'hidden',
+                // Content sits above the animated background.
+                '& > :not([data-profile-bg])': { position: 'relative', zIndex: 1 },
               }}
             >
+              <ProfileBackground id={data.profile_background} />
               {show('avatar') && (
                 <Box sx={{ gridArea: 'profile', display: 'flex', alignItems: 'flex-start', gap: 3, minWidth: 0 }}>
                   <Avatar username={displayName} readOnly={Boolean(viewingAs)} />

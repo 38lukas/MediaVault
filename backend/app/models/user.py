@@ -28,3 +28,5 @@ class User(Base):
     library_loaded_statuses = Column(ARRAY(String), nullable=True)
     # Profile page elements the user hid (ids like 'achievements'); NULL = nothing hidden.
     profile_hidden_sections = Column(ARRAY(String), nullable=True)
+    # Animated profile header background id (see schemas.user.ProfileBackground); NULL = none.
+    profile_background = Column(String, nullable=True)

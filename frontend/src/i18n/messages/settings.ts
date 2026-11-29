@@ -42,6 +42,18 @@ export const settingsMessages = {
     en: 'Choose which elements are shown on your profile page.',
     de: 'Wähle aus, welche Elemente auf deiner Profilseite angezeigt werden.',
   },
+  'settings.profile.backgroundTitle': { en: 'Header background', de: 'Hintergrund oben' },
+  'settings.profile.backgroundHint': {
+    en: 'Animated scene behind your avatar, ratings and achievements. Friends see it too.',
+    de: 'Animierte Szene hinter Avatar, Bewertungen und Erfolgen. Freunde sehen sie auch.',
+  },
+  'settings.profile.elementsTitle': { en: 'Visible elements', de: 'Sichtbare Elemente' },
+  'profileBackground.none': { en: 'None', de: 'Keiner' },
+  'profileBackground.forest': { en: 'Windy forest', de: 'Windiger Wald' },
+  'profileBackground.aurora': { en: 'Aurora night', de: 'Polarlicht' },
+  'profileBackground.synthwave': { en: 'Synthwave', de: 'Synthwave' },
+  'profileBackground.city': { en: 'Rainy city', de: 'Regennacht' },
+  'profileBackground.ocean': { en: 'Ocean sunset', de: 'Sonnenuntergang am Meer' },
   'settings.profile.hideAria': { en: 'Hide {label} on the profile', de: '{label} im Profil ausblenden' },
   'settings.profile.showAria': { en: 'Show {label} on the profile', de: '{label} im Profil anzeigen' },
 

@@ -6,6 +6,7 @@ export interface UserSettingsUpdate {
   default_type_filter?: TypeFilter;
   library_loaded_statuses?: string[];
   profile_hidden_sections?: string[];
+  profile_background?: string;
 }
 
 export interface AccountUpdate {

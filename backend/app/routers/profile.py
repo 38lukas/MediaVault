@@ -138,6 +138,7 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
         ),
         status_counts=dict(Counter(entry.status for entry in entries)),
         hidden_sections=hidden_sections,
+        profile_background=owner.profile_background if owner else None,
     )
 
 

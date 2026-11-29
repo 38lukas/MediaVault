@@ -119,3 +119,12 @@ def test_avatar_upload_stores_returned_url(client, db, monkeypatch):
     assert response.json()["avatar_path"] == "https://cdn/avatars/new.png"
     assert user.avatar_path == "https://cdn/avatars/new.png"
     assert calls == [("alice", "me.png", "https://cdn/avatars/old.png")]
+
+
+def test_profile_background_is_saved_validated_and_shown_on_profile(client, db):
+    add_user(db, "alice")
+    assert client.patch("/api/users/me/settings", json={"profile_background": "forest"}, headers=ALICE).json()[
+        "profile_background"
+    ] == "forest"
+    assert client.get("/api/profile/stats", headers=ALICE).json()["profile_background"] == "forest"
+    assert client.patch("/api/users/me/settings", json={"profile_background": "lava"}, headers=ALICE).status_code == 422

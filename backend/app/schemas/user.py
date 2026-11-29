@@ -16,6 +16,8 @@ ProfileSection = Literal[
     "avatar", "rating", "achievements", "finished_all_time", "finished_year", "favorites", "recent_activity",
     "replay", "statuses",
 ]
+# Animated profile header backgrounds (must match frontend PROFILE_BACKGROUNDS); 'none' = plain.
+ProfileBackground = Literal["none", "forest", "aurora", "synthwave", "city", "ocean"]
 # Unified status labels the library groups by (must match frontend UNIFIED_STATUS_FILTERS).
 UnifiedStatus = Literal["Active", "Finished", "Played", "Shelved", "Dropped", "Queue", "Wishlist"]
 
@@ -58,6 +60,7 @@ class UserSettingsResponse(BaseModel):
     avatar_path: Optional[str] = None
     library_loaded_statuses: Optional[list[UnifiedStatus]] = None  # None = all expanded.
     profile_hidden_sections: Optional[list[ProfileSection]] = None  # None = nothing hidden.
+    profile_background: Optional[ProfileBackground] = None  # None = no background.
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -78,6 +81,7 @@ class UserSettingsUpdate(BaseModel):
     default_type_filter: Optional[TypeFilter] = None
     library_loaded_statuses: Optional[list[UnifiedStatus]] = None  # [] = all collapsed.
     profile_hidden_sections: Optional[list[ProfileSection]] = None  # [] = nothing hidden.
+    profile_background: Optional[ProfileBackground] = None  # 'none' clears it.
 
 
 class UserAccountUpdate(BaseModel):

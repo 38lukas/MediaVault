@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Box, Button, Checkbox, CircularProgress, Stack, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Checkbox, CircularProgress, Stack, Typography } from '@mui/material';
+import { ProfileBackground } from '@/components/profile/backgrounds/ProfileBackground';
 import { VisibilityIcon, VisibilityOffIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery, useUpdateUserSettingsMutation } from '@/redux/api';
 import { useT } from '@/i18n';
-import { PROFILE_SECTIONS } from '@/types/profile';
+import { PROFILE_BACKGROUNDS, PROFILE_SECTIONS, type ProfileBackgroundId } from '@/types/profile';
 
 // One profile element as a card: title on the left, an eye checkbox on the right (open eye = shown).
 // Cards are separate so more per-element options can be added to each later.
@@ -56,30 +57,88 @@ function ProfileElementCard({
   );
 }
 
-// Profile settings: choose which elements of the profile page are shown. Changes are a draft until Apply.
+// Background choice: a live mini preview with its name; the selected one gets a primary border.
+function BackgroundOption({
+  id,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  id: ProfileBackgroundId;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  const t = useT();
+  return (
+    <ButtonBase
+      onClick={onSelect}
+      disabled={disabled}
+      aria-pressed={selected}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        width: 180,
+        borderRadius: 2,
+        overflow: 'hidden',
+        border: `2px solid ${selected ? palette.primary : palette.borderSubtle}`,
+        backgroundColor: palette.fieldBg,
+        transition: 'border-color 150ms',
+        '&:hover': { borderColor: selected ? palette.primary : palette.borderStrong },
+      }}
+    >
+      <Box sx={{ position: 'relative', height: 84, backgroundColor: palette.surface }}>
+        <ProfileBackground id={id} dimmed={false} />
+      </Box>
+      <Typography
+        variant="body2"
+        sx={{ py: 0.75, fontWeight: 600, color: selected ? palette.primary : 'text.primary' }}
+      >
+        {t(`profileBackground.${id}`)}
+      </Typography>
+    </ButtonBase>
+  );
+}
+
+// Profile settings: header background and visible elements. All changes are a draft until Apply.
 export function ProfileSection() {
   const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const { data: settings, isLoading } = useGetUserSettingsQuery(undefined, { skip: !username });
   const [updateUserSettings, updateState] = useUpdateUserSettingsMutation();
   const [draft, setDraft] = useState<string[] | null>(null);
+  const [backgroundDraft, setBackgroundDraft] = useState<ProfileBackgroundId | null>(null);
 
   const savedHidden = settings?.profile_hidden_sections ?? [];
   const hidden = draft ?? savedHidden;
-  const dirty =
+  const hiddenDirty =
     draft != null &&
     (draft.length !== savedHidden.length || draft.some((id) => !savedHidden.includes(id)));
+
+  const savedBackground = (settings?.profile_background ?? 'none') as ProfileBackgroundId;
+  const background = backgroundDraft ?? savedBackground;
+  const backgroundDirty = backgroundDraft != null && backgroundDraft !== savedBackground;
+  const dirty = hiddenDirty || backgroundDirty;
 
   const handleToggle = (id: string, visible: boolean) => {
     const without = hidden.filter((hiddenId) => hiddenId !== id);
     setDraft(visible ? without : [...without, id]);
   };
 
+  const handleDiscard = () => {
+    setDraft(null);
+    setBackgroundDraft(null);
+  };
+
   const handleApply = async () => {
-    if (!draft) return;
+    if (!dirty) return;
     try {
-      await updateUserSettings({ profile_hidden_sections: draft }).unwrap();
-      setDraft(null);
+      await updateUserSettings({
+        ...(hiddenDirty && draft ? { profile_hidden_sections: draft } : {}),
+        ...(backgroundDirty && backgroundDraft ? { profile_background: backgroundDraft } : {}),
+      }).unwrap();
+      handleDiscard();
     } catch {
       // Keep the draft so the user can try again.
     }
@@ -95,6 +154,23 @@ export function ProfileSection() {
 
   return (
     <Stack spacing={1.5} sx={{ flex: 1, minWidth: 0 }}>
+      <Typography sx={{ fontWeight: 700 }}>{t('settings.profile.backgroundTitle')}</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {t('settings.profile.backgroundHint')}
+      </Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, pb: 2 }}>
+        {PROFILE_BACKGROUNDS.map((id) => (
+          <BackgroundOption
+            key={id}
+            id={id}
+            selected={id === background}
+            disabled={updateState.isLoading}
+            onSelect={() => setBackgroundDraft(id)}
+          />
+        ))}
+      </Box>
+
+      <Typography sx={{ fontWeight: 700 }}>{t('settings.profile.elementsTitle')}</Typography>
       <Typography variant="body2" color="text.secondary">
         {t('settings.profile.hint')}
       </Typography>
@@ -117,7 +193,7 @@ export function ProfileSection() {
           {updateState.isLoading ? t('common.applying') : t('common.apply')}
         </Button>
         {dirty && !updateState.isLoading && (
-          <Button color="inherit" onClick={() => setDraft(null)} sx={{ color: 'text.secondary' }}>
+          <Button color="inherit" onClick={handleDiscard} sx={{ color: 'text.secondary' }}>
             {t('common.discard')}
           </Button>
         )}
