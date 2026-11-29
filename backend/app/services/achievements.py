@@ -2,8 +2,10 @@
 
 A track (e.g. "hours_total") has rising tiers, each with a rarity. Some tracks are endless:
 past the last tier every further `star_step` adds a star. Seasonal tracks repeat every year,
-so there is always something new to collect. Unlocked tiers and stars give points; points
-give the collector level.
+so there is always something new to collect.
+
+XP (points) comes from three simple sources: every finished title, every journal day and
+every unlocked tier or star. XP gives the collector level.
 """
 
 import re
@@ -18,8 +20,12 @@ from app.services.profile_stats import FINISHED_STATUSES, completion_year, consu
 
 B, S, G, P, M = "Bronze", "Silver", "Gold", "Platinum", "Mythic"
 
-RARITY_POINTS = {B: 10, S: 25, G: 50, P: 100, M: 250}
-STAR_POINTS = 100
+RARITY_POINTS = {B: 20, S: 50, G: 100, P: 200, M: 500}
+STAR_POINTS = 250  # Stars stay as hard to earn as before; they just pay out more.
+FINISHED_XP = 10  # Per finished title.
+JOURNAL_DAY_XP = 5  # Per day with at least one journal log.
+LEVEL_BASE = 100  # XP from level 1 to 2.
+LEVEL_STEP = 40  # Each further level costs this much more.
 
 # Media types that count for "every type" achievements (DLC belongs to games).
 CORE_TYPES = (
@@ -30,7 +36,6 @@ CORE_TYPES = (
     MediaType.BOOK.value,
 )
 GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
-WATCH_TYPES = {MediaType.SERIES.value, MediaType.ANIME.value}
 
 
 class Progress(NamedTuple):
@@ -146,23 +151,6 @@ def _hours(*kinds: str) -> Callable[[AchievementContext], Progress]:
         return Progress(sum(getattr(minutes, kind) for kind in kinds) // 60)
 
     return metric
-
-
-def _single_game(ctx: AchievementContext) -> Progress:
-    return Progress(max((e.playtime or 0 for e in ctx.entries if e.media_type in GAME_TYPES), default=0) // 60)
-
-
-def _long_show(ctx: AchievementContext) -> Progress:
-    return Progress(
-        max(
-            (
-                e.number_of_episodes or 0
-                for e in ctx.entries
-                if e.media_type in WATCH_TYPES and e.status == MediaStatus.WATCHED.value
-            ),
-            default=0,
-        )
-    )
 
 
 def _streak(ctx: AchievementContext) -> Progress:
@@ -357,7 +345,6 @@ TRACKS: tuple[Track, ...] = (
         "rewatches", "completion", ((5, B), (20, S), (50, G)),
         lambda ctx: Progress(sum(e.number_of_rewatches or 0 for e in ctx.entries)),
     ),
-    Track("dropped", "completion", ((5, B), (25, S)), _count(lambda e: e.status == MediaStatus.DROPPED.value)),
     # Time (hours)
     Track(
         "hours_total", "time", ((100, B), (500, S), (1500, G), (5000, P), (10000, M)),
@@ -368,8 +355,6 @@ TRACKS: tuple[Track, ...] = (
         "hours_watch", "time", ((50, B), (250, S), (1000, G), (2500, P), (5000, M)),
         _hours("movie", "series", "anime"),
     ),
-    Track("single_game", "time", ((25, B), (100, S), (250, G), (500, P), (1000, M)), _single_game),
-    Track("long_show", "time", ((50, B), (100, S), (200, G), (500, P), (1000, M)), _long_show),
     # Dedication (journal)
     Track("streak", "dedication", ((7, B), (30, S), (100, G), (200, P), (365, M)), _streak, star_step=365),
     Track(
@@ -541,19 +526,26 @@ def evaluate(ctx: AchievementContext) -> list[schemas.Achievement]:
 
 
 def level_start(level: int) -> int:
-    """Points needed to reach a level; each level costs 50 points more than the one before."""
-    return 25 * level * (level - 1)
+    """XP needed to reach a level: 100 for level 2, then each level costs 40 more (100, 140, 180...)."""
+    steps = level - 1
+    return LEVEL_BASE * steps + LEVEL_STEP * steps * (steps - 1) // 2
 
 
-def summarize(achievements: list[schemas.Achievement]) -> schemas.AchievementSummary:
-    """Points, collector level and unlock counts.
+def summarize(achievements: list[schemas.Achievement], ctx: AchievementContext) -> schemas.AchievementSummary:
+    """XP, collector level and unlock counts.
 
-    Every unlocked tier (seasons too) gives points. Completion counts (unlocked / total /
-    rarity_counts) leave out seasons: a new year adds new ones, so 100% would be unreachable.
+    XP: finished titles, journal days, unlocked tiers (seasons too) and stars. Completion counts
+    (unlocked / total / rarity_counts) leave out seasons: a new year adds new ones, so 100% would
+    be unreachable.
     """
-    tiers = [tier for a in achievements for tier in a.tiers]
-    points = sum(RARITY_POINTS[t.rarity] for t in tiers if t.unlocked)
-    points += STAR_POINTS * sum(a.stars for a in achievements)
+    stars = sum(a.stars for a in achievements)
+    xp_sources = {
+        "finished": FINISHED_XP * len(ctx.finished),
+        "journal": JOURNAL_DAY_XP * len(ctx.journal),
+        "tiers": sum(RARITY_POINTS[t.rarity] for a in achievements for t in a.tiers if t.unlocked),
+        "stars": STAR_POINTS * stars,
+    }
+    points = sum(xp_sources.values())
     level = 1
     while level_start(level + 1) <= points:
         level += 1
@@ -562,10 +554,11 @@ def summarize(achievements: list[schemas.Achievement]) -> schemas.AchievementSum
     return schemas.AchievementSummary(
         level=level,
         points=points,
+        xp_sources=xp_sources,
         level_start=level_start(level),
         level_end=level_start(level + 1),
         unlocked=sum(rarity_counts.values()),
         total=len(tiers),
-        stars=sum(a.stars for a in achievements),
+        stars=stars,
         rarity_counts={rarity: rarity_counts.get(rarity, 0) for rarity in RARITY_POINTS},
     )

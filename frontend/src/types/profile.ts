@@ -54,9 +54,14 @@ export interface Achievement {
   star_step: number | null;
 }
 
+export const XP_SOURCES = ['finished', 'journal', 'tiers', 'stars'] as const;
+export type XpSource = (typeof XP_SOURCES)[number];
+
 export interface AchievementSummary {
   level: number;
-  points: number;
+  points: number; // Total XP.
+  // XP per source: finished titles, journal days, unlocked tiers, bonus stars.
+  xp_sources: Record<XpSource, number>;
   level_start: number;
   level_end: number;
   unlocked: number;

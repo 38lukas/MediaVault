@@ -81,10 +81,11 @@ class Achievement(BaseModel):
 
 
 class AchievementSummary(BaseModel):
-    """Collector level from achievement points, plus unlock counts."""
+    """Collector level from XP, plus unlock counts."""
 
     level: int
-    points: int
+    points: int  # Total XP.
+    xp_sources: dict[str, int]  # finished / journal / tiers / stars -> XP from each.
     level_start: int  # Points where the current level began.
     level_end: int  # Points needed for the next level.
     unlocked: int  # Unlocked tiers, seasons left out (completion).

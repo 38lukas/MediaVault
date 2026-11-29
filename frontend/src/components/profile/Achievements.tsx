@@ -3,13 +3,13 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { Box, ButtonBase, Typography } from '@mui/material';
-import { useLocale, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { AppsOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import type { Achievement, AchievementSummary } from '@/types/profile';
 import { AchievementBadge } from '@/components/achievements/AchievementBadge';
 import { DarkTooltip, ProgressBar, TrackBadge, TrackTooltipBody } from '@/components/achievements/AchievementParts';
-import { formatNumber, latestUnlock, RARITY_STYLE, rankName, showcaseScore, trackState } from '@/components/achievements/catalog';
+import { latestUnlock, RARITY_STYLE, rankName, showcaseScore, trackState } from '@/components/achievements/catalog';
 import { XpHelp } from '@/components/achievements/HelpTooltips';
 import { levelRarity } from '@/components/achievements/level';
 
@@ -43,7 +43,6 @@ function showcase(achievements: Achievement[]): Achievement[] {
 
 export function Achievements({ achievements, summary }: AchievementsProps) {
   const t = useT();
-  const locale = useLocale();
   const visible = useMemo(() => showcase(achievements), [achievements]);
   const rarity = levelRarity(summary.level);
   const span = Math.max(1, summary.level_end - summary.level_start);
@@ -55,7 +54,7 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
           {t('achievements.title')}
         </Typography>
         <DarkTooltip
-          title={<XpHelp points={formatNumber(locale, summary.points)} />}
+          title={<XpHelp summary={summary} />}
         >
           <ButtonBase
             component={Link}

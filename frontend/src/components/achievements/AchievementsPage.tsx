@@ -327,7 +327,7 @@ function Hero({ summary, achievements }: { summary: AchievementSummary; achievem
               {t('achievements.level', { level: summary.level })} ·{' '}
               {t('achievements.xp', { points: formatNumber(locale, summary.points) })}
             </Typography>
-            <InfoHint content={<XpHelp />} label={t('achievements.help.xpTitle')} />
+            <InfoHint content={<XpHelp summary={summary} />} label={t('achievements.help.xpTitle')} />
           </Box>
           <ProgressBar ratio={(summary.points - summary.level_start) / span} rarity={rarity} height={10} />
           <Typography variant="caption" sx={{ display: 'block', mt: 0.75, color: 'rgba(255,255,255,0.5)' }}>

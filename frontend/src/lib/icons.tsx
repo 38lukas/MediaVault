@@ -16,12 +16,10 @@ import { default as CelebrationRoundedIcon } from '@mui/icons-material/Celebrati
 import { default as DevicesRoundedIcon } from '@mui/icons-material/DevicesRounded';
 import { default as EditCalendarRoundedIcon } from '@mui/icons-material/EditCalendarRounded';
 import { default as EditNoteRoundedIcon } from '@mui/icons-material/EditNoteRounded';
-import { default as EjectRoundedIcon } from '@mui/icons-material/EjectRounded';
 import { default as EqualizerRoundedIcon } from '@mui/icons-material/EqualizerRounded';
 import { default as EventAvailableRoundedIcon } from '@mui/icons-material/EventAvailableRounded';
 import { default as ExploreRoundedIcon } from '@mui/icons-material/ExploreRounded';
 import { default as FavoriteRoundedIcon } from '@mui/icons-material/FavoriteRounded';
-import { default as GamepadRoundedIcon } from '@mui/icons-material/GamepadRounded';
 import { default as HistoryRoundedIcon } from '@mui/icons-material/HistoryRounded';
 import { default as HourglassBottomRoundedIcon } from '@mui/icons-material/HourglassBottomRounded';
 import { default as HubRoundedIcon } from '@mui/icons-material/HubRounded';
@@ -39,7 +37,6 @@ import { default as NightsStayRoundedIcon } from '@mui/icons-material/NightsStay
 import { default as PaletteRoundedIcon } from '@mui/icons-material/PaletteRounded';
 import { default as ReplayRoundedIcon } from '@mui/icons-material/ReplayRounded';
 import { default as RestoreRoundedIcon } from '@mui/icons-material/RestoreRounded';
-import { default as SailingRoundedIcon } from '@mui/icons-material/SailingRounded';
 import { default as SportsEsportsRoundedIcon } from '@mui/icons-material/SportsEsportsRounded';
 import { default as SportsScoreRoundedIcon } from '@mui/icons-material/SportsScoreRounded';
 import { default as StarRoundedIcon } from '@mui/icons-material/StarRounded';
@@ -207,12 +204,9 @@ export const ACHIEVEMENT_ICONS: Record<string, ElementType> = {
   finished_total: SportsScoreRoundedIcon,
   all_rounder: PaletteRoundedIcon,
   rewatches: ReplayRoundedIcon,
-  dropped: EjectRoundedIcon,
   hours_total: HourglassBottomRoundedIcon,
   hours_games: VideogameAssetRoundedIcon,
   hours_watch: WeekendRoundedIcon,
-  single_game: GamepadRoundedIcon,
-  long_show: SailingRoundedIcon,
   streak: LocalFireDepartmentRoundedIcon,
   journal_days: EditCalendarRoundedIcon,
   devotion: AllInclusiveRoundedIcon,

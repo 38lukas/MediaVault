@@ -81,13 +81,28 @@ def test_season_tracks_per_year_including_the_current_one():
 
 def test_summary_levels_and_counts():
     finished = entry(rating=1, finished_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
-    achievements = evaluate(AchievementContext(entries=[finished], today=TODAY))
-    summary = summarize(achievements)
-    # harsh (10) counts everywhere; the 2026 season tiers give no completion, only points.
+    ctx = AchievementContext(entries=[finished], today=TODAY)
+    achievements = evaluate(ctx)
+    summary = summarize(achievements, ctx)
+    # harsh (Bronze) counts everywhere; the 2026 season tiers give no completion, only points.
     assert summary.unlocked == 1 and summary.rarity_counts["Bronze"] == 1
     assert summary.total == sum(len(a.tiers) for a in achievements if a.category != "seasons")
-    assert summary.points == 10
-    assert summary.level == 1 and summary.level_end == level_start(2) == 50
+    assert summary.xp_sources == {"finished": 10, "journal": 0, "tiers": 20, "stars": 0}
+    assert summary.points == 30
+    assert summary.level == 1 and summary.level_end == level_start(2) == 100
+
+
+def test_level_curve_grows_by_40_per_level():
+    assert [level_start(n) for n in range(1, 5)] == [0, 100, 240, 420]
+
+
+def test_finishes_and_journal_days_give_xp():
+    days = [date(2025, 3, 1), date(2025, 3, 3)]  # Two journal days, no streak or other tier.
+    entries = [entry(played_dates=days), entry(status="Backlog"), entry()]
+    ctx = AchievementContext(entries=entries, today=TODAY)
+    summary = summarize(evaluate(ctx), ctx)
+    assert summary.xp_sources["finished"] == 20  # The backlog title gives nothing.
+    assert summary.xp_sources["journal"] == 10
 
 
 def test_grand_finale_needs_every_type_finished_on_one_day():

@@ -2,19 +2,23 @@
 
 import { createElement, type ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
 import { richText } from '@/i18n/rich';
 import { QuestionMarkRoundedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
-import { ACHIEVEMENT_RARITIES, type AchievementRarity } from '@/types/profile';
+import { ACHIEVEMENT_RARITIES, XP_SOURCES, type AchievementRarity, type AchievementSummary } from '@/types/profile';
 import { AchievementBadge } from './AchievementBadge';
-import { kindIcon, RARITY_POINTS, RARITY_STYLE, rankName } from './catalog';
+import { formatNumber, kindIcon, RARITY_POINTS, RARITY_STYLE, rankName } from './catalog';
 
 // Compact, structured tooltip bodies for the achievement help icons.
 
 const STAR = '#ff9cf0';
-const STAR_POINTS = 100; // Mirrors STAR_POINTS in the backend.
-const LEVEL_STEP = 50; // Each level costs this much more (backend level_start).
+// XP rules; mirror the constants in backend app/services/achievements.py.
+const STAR_POINTS = 250;
+const FINISHED_XP = 10;
+const JOURNAL_DAY_XP = 5;
+const LEVEL_BASE = 100;
+const LEVEL_STEP = 40;
 const RANK_LEVELS = [1, 5, 10, 15, 20, 25, 30, 40]; // Mirrors catalog rankName.
 const METAL_LEVELS: [number, AchievementRarity][] = [
   [1, 'Bronze'],
@@ -63,35 +67,75 @@ function Divider() {
   return <Box sx={{ height: '1px', backgroundColor: palette.border }} />;
 }
 
-export function XpHelp({ points }: { points?: string }) {
+// XP rule line: label on the left, amount on the right.
+function XpLine({ icon, label, amount, color }: { icon: ReactNode; label: string; amount: string; color?: string }) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+      <Box sx={{ width: 14, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>{icon}</Box>
+      <Typography sx={{ fontSize: '0.78rem', color: color ?? 'rgba(255,255,255,0.85)', fontWeight: 700, flex: 1 }}>
+        {label}
+      </Typography>
+      <Typography sx={{ fontSize: '0.78rem', fontWeight: 800 }}>{amount}</Typography>
+    </Box>
+  );
+}
+
+function SubTitle({ children }: { children: ReactNode }) {
+  return <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)' }}>{children}</Typography>;
+}
+
+export function XpHelp({ summary }: { summary?: AchievementSummary }) {
   const t = useT();
+  const locale = useLocale();
   return (
     <HelpCard title={t('achievements.help.xpTitle')}>
-      {points && (
-        <Typography sx={{ fontSize: '1.1rem', fontWeight: 900, lineHeight: 1 }}>
-          {t('achievements.xp', { points })}
-        </Typography>
+      {summary && (
+        <>
+          <Typography sx={{ fontSize: '1.1rem', fontWeight: 900, lineHeight: 1 }}>
+            {t('achievements.xp', { points: formatNumber(locale, summary.points) })}
+          </Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 1.5, rowGap: 0.25 }}>
+            {XP_SOURCES.map((source) => (
+              <Box key={source} sx={{ display: 'flex', justifyContent: 'space-between', gap: 0.5 }}>
+                <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)' }}>
+                  {t(`achievements.help.xpSource.${source}`)}
+                </Typography>
+                <Typography sx={{ fontSize: '0.72rem', fontWeight: 800 }}>
+                  {formatNumber(locale, summary.xp_sources?.[source] ?? 0)}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+          <Divider />
+        </>
       )}
-      <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)' }}>{t('achievements.help.xpPerTier')}</Typography>
+      <SubTitle>{t('achievements.help.xpActivity')}</SubTitle>
+      <XpLine icon={<Dot />} label={t('achievements.help.xpFinished')} amount={`+${FINISHED_XP}`} />
+      <XpLine icon={<Dot />} label={t('achievements.help.xpJournal')} amount={`+${JOURNAL_DAY_XP}`} />
+      <SubTitle>{t('achievements.help.xpPerTier')}</SubTitle>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 1.5, rowGap: 0.5 }}>
         {ACHIEVEMENT_RARITIES.map((rarity) => (
-          <Box key={rarity} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <AchievementBadge rarity={rarity} size={14} animated={false} />
-            <Typography sx={{ fontSize: '0.78rem', color: RARITY_STYLE[rarity].ink, fontWeight: 700, flex: 1 }}>
-              {t(`rarity.${rarity}`)}
-            </Typography>
-            <Typography sx={{ fontSize: '0.78rem', fontWeight: 800 }}>+{RARITY_POINTS[rarity]}</Typography>
-          </Box>
+          <XpLine
+            key={rarity}
+            icon={<AchievementBadge rarity={rarity} size={14} animated={false} />}
+            label={t(`rarity.${rarity}`)}
+            amount={`+${RARITY_POINTS[rarity]}`}
+            color={RARITY_STYLE[rarity].ink}
+          />
         ))}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-          <Box component="span" sx={{ width: 14, textAlign: 'center', color: STAR, fontSize: '0.8rem' }}>★</Box>
-          <Typography sx={{ fontSize: '0.78rem', color: STAR, fontWeight: 700, flex: 1 }}>{t('achievements.help.star')}</Typography>
-          <Typography sx={{ fontSize: '0.78rem', fontWeight: 800 }}>+{STAR_POINTS}</Typography>
-        </Box>
+        <XpLine
+          icon={<Box component="span" sx={{ color: STAR, fontSize: '0.8rem' }}>★</Box>}
+          label={t('achievements.help.star')}
+          amount={`+${STAR_POINTS}`}
+          color={STAR}
+        />
       </Box>
       <Divider />
       <Row icon={<Dot />}>
-        {richText(t('achievements.help.levelCost'), { amount: <Hl>+{LEVEL_STEP} XP</Hl> })}
+        {richText(t('achievements.help.levelCost'), {
+          base: <Hl>{LEVEL_BASE} XP</Hl>,
+          amount: <Hl>+{LEVEL_STEP} XP</Hl>,
+        })}
       </Row>
     </HelpCard>
   );

@@ -133,7 +133,8 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
     owner = db.query(models.User).filter(models.User.username == username).first()
     hidden_sections = list(owner.profile_hidden_sections or []) if owner else []
     today = datetime.now(timezone.utc).date()
-    earned = achievements.evaluate(_achievement_context(db, username, entries, today))
+    context = _achievement_context(db, username, entries, today)
+    earned = achievements.evaluate(context)
 
     return schemas.ProfileStatsResponse(
         finished=finished,
@@ -143,7 +144,7 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
         unrated_count=unrated_count,
         recent_activity=[entry for _, entry in active_entries[:8]],
         achievements=earned,
-        achievement_summary=achievements.summarize(earned),
+        achievement_summary=achievements.summarize(earned, context),
         favorites=_favorite_groups(db, username),
         highlights=profile_stats.profile_highlights(
             entries, owner.joined_date if owner else None, today

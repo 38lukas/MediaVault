@@ -15,7 +15,6 @@ const UNITS: Record<string, AchievementUnit> = {
   hours_total: 'hours',
   hours_games: 'hours',
   hours_watch: 'hours',
-  single_game: 'hours',
   streak: 'days',
   journal_days: 'days',
   devotion: 'days',
@@ -73,13 +72,13 @@ export function rarityRank(rarity: AchievementRarity): number {
   return ACHIEVEMENT_RARITIES.indexOf(rarity);
 }
 
-// Points per unlocked tier; mirrors RARITY_POINTS in the backend (only used for display order).
+// XP per unlocked tier; mirrors RARITY_POINTS in the backend.
 export const RARITY_POINTS: Record<AchievementRarity, number> = {
-  Bronze: 10,
-  Silver: 25,
-  Gold: 50,
-  Platinum: 100,
-  Mythic: 250,
+  Bronze: 20,
+  Silver: 50,
+  Gold: 100,
+  Platinum: 200,
+  Mythic: 500,
 };
 
 // Collector rank by level: [min level, "achievementRank.<index>"].
