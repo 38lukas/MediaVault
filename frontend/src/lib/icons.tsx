@@ -28,6 +28,7 @@ export { default as ArrowForwardIcon } from '@mui/icons-material/ArrowForward';
 export { default as ArrowRightAltIcon } from '@mui/icons-material/ArrowRightAlt';
 export { default as ArrowUpwardIcon } from '@mui/icons-material/ArrowUpward';
 export { default as AutoAwesomeOutlinedIcon } from '@mui/icons-material/AutoAwesomeOutlined';
+export { default as CasinoOutlinedIcon } from '@mui/icons-material/CasinoOutlined';
 export { default as CalendarMonthOutlinedIcon } from '@mui/icons-material/CalendarMonthOutlined';
 export { default as CalendarTodayOutlinedIcon } from '@mui/icons-material/CalendarTodayOutlined';
 export { default as CheckCircleOutlineOutlinedIcon } from '@mui/icons-material/CheckCircleOutlineOutlined';
@@ -59,6 +60,7 @@ export { default as KeyboardArrowUpIcon } from '@mui/icons-material/KeyboardArro
 export { default as ListAltIcon } from '@mui/icons-material/ListAlt';
 export { default as MenuBookOutlinedIcon } from '@mui/icons-material/MenuBookOutlined';
 export { default as MovieOutlinedIcon } from '@mui/icons-material/MovieOutlined';
+export { default as NotesOutlinedIcon } from '@mui/icons-material/NotesOutlined';
 export { default as PaletteIcon } from '@mui/icons-material/Palette';
 export { default as PeopleOutlinedIcon } from '@mui/icons-material/PeopleOutlined';
 export { default as PersonAddOutlinedIcon } from '@mui/icons-material/PersonAddOutlined';

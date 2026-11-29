@@ -18,6 +18,7 @@ import { OverviewTab } from './overview/OverviewTab';
 import { DetailsTab } from './details/DetailsTab';
 import { JournalTab } from './journal/JournalTab';
 import { FriendsTab } from './friends/FriendsTab';
+import { NotesTab } from './notes/NotesTab';
 import { palette } from '@/lib/palette';
 import { formatMediaTitle, isGameType, supportsRewatches } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
@@ -139,6 +140,7 @@ export function MediaModal() {
       number_of_rewatches: supportsRewatches(form.mediaType) ? form.rewatchCount : null,
       is_favorite: form.isFavorite,
       hide_season_name: form.hideSeasonName,
+      notes: form.notes.trim() || null,
     };
 
     try {
@@ -259,6 +261,11 @@ export function MediaModal() {
                 <Box sx={{ gridArea: '1 / 1', display: activeTab === 'journal' ? 'block' : 'none', ...FADE_IN }}>
                   <JournalTab key={partKey} readOnly={readOnly} />
                 </Box>
+                {!readOnly && (
+                  <Box sx={partSx(activeTab, 'notes')}>
+                    <NotesTab />
+                  </Box>
+                )}
                 {activeTab === 'friends' && (
                   <Box sx={{ gridArea: '1 / 1', ...FADE_IN }}>
                     <FriendsTab />

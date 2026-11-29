@@ -37,7 +37,10 @@ export interface MediaItem {
   number_of_rewatches?: number | null;
   is_favorite?: boolean;
   hide_season_name?: boolean;
+  notes?: string | null; // Private notes / review; always null in friend view.
 }
+
+export const NOTES_MAX_LENGTH = 5000; // Mirrors backend NOTES_MAX_LENGTH.
 
 export function hasRewatch(item: MediaItem): boolean {
   return (item.rewatch_dates?.length ?? 0) > 0 || (item.number_of_rewatches ?? 0) > 0;

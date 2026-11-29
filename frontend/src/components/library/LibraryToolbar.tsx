@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useCallback } from 'react';
+import { startTransition, useCallback, useState } from 'react';
 import {
   Box,
   Button,
@@ -13,6 +13,7 @@ import {
 import {
   ArrowDownwardIcon,
   ArrowUpwardIcon,
+  CasinoOutlinedIcon,
   CloseIcon,
   FavoriteIcon,
   FilterListOffIcon,
@@ -24,12 +25,14 @@ import { StarRating } from '@/components/common/StarRating';
 import { OptionSelect } from '@/components/media/mediaModal/overview/OptionSelect';
 import { MultiFilterSelect } from '@/components/library/MultiFilterSelect';
 import { StatusMultiSelect } from '@/components/library/StatusMultiSelect';
+import { RandomPickDialog } from '@/components/library/RandomPickDialog';
 import { useT } from '@/i18n';
 import { sortFieldLabel, typeFilterLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { CONTROL_HEIGHT, OUTLINED_IDLE, OUTLINED_SELECTED, TAB_IDLE } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { openCreateMediaModal } from '@/redux/slices/mediaModalSlice';
+import { useGetMediaEntriesQuery } from '@/redux/api';
+import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import {
   setRatingFilter,
   setFavoritesOnly,
@@ -56,6 +59,9 @@ export function LibraryToolbar() {
   const dispatch = useAppDispatch();
   const t = useT();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
+  const username = useAppSelector((state) => state.auth.username);
+  const { data: items = [] } = useGetMediaEntriesQuery(undefined, { skip: !username });
+  const [pickerOpen, setPickerOpen] = useState(false);
   const {
     typeFilter,
     statusFilter,
@@ -136,6 +142,16 @@ export function LibraryToolbar() {
             },
           }}
         />
+
+        <Button
+          variant="outlined"
+          startIcon={<CasinoOutlinedIcon fontSize="small" />}
+          title={t('library.pickForMeTitle')}
+          onClick={() => setPickerOpen(true)}
+          sx={{ height: CONTROL_HEIGHT, ...OUTLINED_IDLE }}
+        >
+          {t('library.pickForMe')}
+        </Button>
 
         {!viewingAs && (
           <Button
@@ -274,6 +290,18 @@ export function LibraryToolbar() {
           )}
         </Box>
       </Box>
+      {pickerOpen && (
+        <RandomPickDialog
+          open
+          items={items}
+          initialTypeFilter={typeFilter}
+          onClose={() => setPickerOpen(false)}
+          onOpenItem={(item) => {
+            setPickerOpen(false);
+            dispatch(openEditMediaModal(item));
+          }}
+        />
+      )}
     </Box>
   );
 }

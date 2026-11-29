@@ -1,7 +1,13 @@
 'use client';
 
 import { Tab, Tabs } from '@mui/material';
-import { CalendarMonthOutlinedIcon, InfoOutlinedIcon, ListAltIcon, PeopleOutlinedIcon } from '@/lib/icons';
+import {
+  CalendarMonthOutlinedIcon,
+  InfoOutlinedIcon,
+  ListAltIcon,
+  NotesOutlinedIcon,
+  PeopleOutlinedIcon,
+} from '@/lib/icons';
 import { useT, type TranslationKey } from '@/i18n';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setMediaModalTab, type MediaModalTab } from '@/redux/slices/mediaModalSlice';
@@ -12,10 +18,11 @@ const TABS: { id: MediaModalTab; label: TranslationKey; icon: typeof InfoOutline
   { id: 'overview', label: 'modal.tab.overview', icon: InfoOutlinedIcon },
   { id: 'details', label: 'modal.tab.details', icon: ListAltIcon },
   { id: 'journal', label: 'modal.tab.journal', icon: CalendarMonthOutlinedIcon },
+  { id: 'notes', label: 'modal.tab.notes', icon: NotesOutlinedIcon },
   { id: 'friends', label: 'modal.tab.friends', icon: PeopleOutlinedIcon },
 ];
 
-// Overview / Details / Journal / Friends tab bar under the modal header; all tabs always visible.
+// Overview / Details / Journal / Notes / Friends tab bar under the modal header; all tabs always visible.
 export function MediaModalTabs() {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -27,9 +34,13 @@ export function MediaModalTabs() {
   const detailsAvailable = isEdit || lookupSelected;
   // Friend matches need a provider id; disabled in friend view since the list would be your friends, not theirs.
   const friendsAvailable = !viewingAs && isMatchableExternalId(externalId);
+  // Notes are private: the backend never sends a friend's notes.
+  const notesAvailable = !viewingAs;
 
   const isDisabled = (id: MediaModalTab) =>
-    (id === 'details' && !detailsAvailable) || (id === 'friends' && !friendsAvailable);
+    (id === 'details' && !detailsAvailable) ||
+    (id === 'notes' && !notesAvailable) ||
+    (id === 'friends' && !friendsAvailable);
 
   return (
     <Tabs

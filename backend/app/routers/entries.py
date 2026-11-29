@@ -96,6 +96,7 @@ def create_entry(
         number_of_rewatches=entry_in.number_of_rewatches,
         is_favorite=entry_in.is_favorite,
         hide_season_name=entry_in.hide_season_name,
+        notes=entry_in.notes,
     )
 
     db.add(db_entry)
@@ -157,6 +158,7 @@ def update_entry(
     entry.number_of_rewatches = entry_in.number_of_rewatches
     entry.is_favorite = entry_in.is_favorite
     entry.hide_season_name = entry_in.hide_season_name
+    entry.notes = entry_in.notes
 
     _commit_entry(db)
     db.refresh(entry)

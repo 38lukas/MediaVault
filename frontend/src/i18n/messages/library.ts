@@ -22,4 +22,17 @@ export const libraryMessages = {
   'library.rewatched': { en: 'Rewatched', de: 'Wiederholt' },
   'library.noDate': { en: 'No date', de: 'Kein Datum' },
   'library.noDateTitle': { en: 'No Date', de: 'Kein Datum' },
+  'library.pickForMe': { en: 'Pick for me', de: 'Zufallsauswahl' },
+  'library.pickForMeTitle': { en: 'Pick something random from your backlog', de: 'Etwas Zufälliges aus deinem Backlog wählen' },
+  // Random picker dialog.
+  'picker.title': { en: 'Pick something for me', de: 'Such mir was aus' },
+  'picker.genres': { en: 'Genres', de: 'Genres' },
+  'picker.includeWishlist': { en: 'Include wishlist', de: 'Wunschliste einbeziehen' },
+  'picker.candidates': { en: '{count} planned titles match', de: '{count} geplante Titel passen' },
+  'picker.candidates_one': { en: '1 planned title matches', de: '1 geplanter Titel passt' },
+  'picker.empty': { en: 'Nothing planned matches these filters.', de: 'Nichts Geplantes passt zu diesen Filtern.' },
+  'picker.pick': { en: 'Pick', de: 'Auswählen' },
+  'picker.again': { en: 'Pick again', de: 'Nochmal' },
+  'picker.open': { en: 'Open', de: 'Öffnen' },
+  'picker.close': { en: 'Close', de: 'Schließen' },
 } satisfies Messages;

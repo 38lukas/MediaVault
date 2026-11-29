@@ -75,3 +75,11 @@ def test_rewatch_dates_are_limited_to_played_dates():
     )
     assert entry.rewatch_dates == [date(2025, 1, 2)]
     assert make(played_dates=[date(2025, 1, 1)], rewatch_dates=[date(2025, 1, 9)]).rewatch_dates is None
+
+
+def test_notes_are_trimmed_and_capped():
+    assert make(notes="  great  ").notes == "great"
+    assert make(notes=" \n ").notes is None
+    assert make(notes="x" * 5000).notes == "x" * 5000
+    with pytest.raises(ValidationError):
+        make(notes="x" * 5001)

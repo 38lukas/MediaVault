@@ -8,6 +8,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -44,6 +45,7 @@ class MediaEntry(Base):
         ),
         CheckConstraint("season_number IS NULL OR season_number >= 1", name="ck_media_entries_season_number"),
         CheckConstraint("total_runtime IS NULL OR total_runtime >= 0", name="ck_media_entries_total_runtime"),
+        CheckConstraint("notes IS NULL OR char_length(notes) <= 5000", name="ck_media_entries_notes_length"),
         # One entry per user, title and season (two whole-show entries count as duplicates).
         Index(
             UNIQUE_ENTRY_INDEX,
@@ -96,6 +98,7 @@ class MediaEntry(Base):
     number_of_rewatches = Column(Integer, nullable=True)  # Rewatches (movie/series/anime) or replays (game/DLC).
     is_favorite = Column(Boolean, nullable=False, default=False, server_default="false")
     hide_season_name = Column(Boolean, nullable=False, default=False, server_default="false")
+    notes = Column(Text, nullable=True)  # Personal notes / review; private, never shown in friend view.
     # Set by the database; NULL for entries created before these columns existed.
     created_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now(), onupdate=func.now())

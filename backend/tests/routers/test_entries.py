@@ -117,3 +117,12 @@ def test_other_integrity_errors_are_not_hidden(client, db):
     db.commit_error = IntegrityError("INSERT", {}, Exception("violates check constraint"))
     with pytest.raises(IntegrityError):
         client.post("/api/entries", json=NEW_ENTRY, headers=headers("alice"))
+
+
+def test_notes_are_saved_and_cleared(client, db):
+    setup_users(db)
+    created = client.post("/api/entries", json={**NEW_ENTRY, "notes": "  Loved it  "}, headers=headers("alice"))
+    assert created.json()["notes"] == "Loved it"
+    entry = db.rows(models.MediaEntry)[0]
+    client.put(f"/api/entries/{entry.id}", json={**NEW_ENTRY, "notes": "   "}, headers=headers("alice"))
+    assert entry.notes is None

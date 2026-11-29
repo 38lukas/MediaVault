@@ -16,7 +16,7 @@ import type {
   TmdbSeasonLookup,
 } from '../api';
 
-export type MediaModalTab = 'overview' | 'details' | 'journal' | 'friends';
+export type MediaModalTab = 'overview' | 'details' | 'journal' | 'notes' | 'friends';
 
 // Default empty form for create/edit media dialogs.
 export const INITIAL_MEDIA_FORM = {
@@ -56,6 +56,7 @@ export const INITIAL_MEDIA_FORM = {
   rewatchCount: 0,
   isFavorite: false,
   hideSeasonName: false,
+  notes: '',
 };
 
 export type MediaForm = typeof INITIAL_MEDIA_FORM;
@@ -179,6 +180,7 @@ function formFromItem(item: MediaItem): MediaForm {
     rewatchCount: item.number_of_rewatches ?? 0,
     isFavorite: item.is_favorite ?? false,
     hideSeasonName: item.hide_season_name ?? false,
+    notes: item.notes ?? '',
   };
 }
 

@@ -158,3 +158,13 @@ def test_total_runtime_column_is_nullable_without_backfill(monkeypatch):
     assert not any(s.startswith("UPDATE") for s in sql)
     (check,) = [s for s in sql if "ADD CONSTRAINT" in s]
     assert check.startswith("DO $$") and "IF NOT EXISTS (SELECT 1 FROM PG_CONSTRAINT" in check
+
+
+def test_notes_column_is_nullable_without_backfill(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0007_entry_notes")
+    sql = run_upgrade(revision, monkeypatch)
+    (add,) = [s for s in sql if "ADD COLUMN" in s]
+    assert "IF NOT EXISTS NOTES TEXT" in add and "DEFAULT" not in add and "NOT NULL" not in add
+    assert not any(s.startswith("UPDATE") for s in sql)
+    (check,) = [s for s in sql if "ADD CONSTRAINT" in s]
+    assert check.startswith("DO $$") and "IF NOT EXISTS (SELECT 1 FROM PG_CONSTRAINT" in check

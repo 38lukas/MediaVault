@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.enums import ALLOWED_STATUSES, MediaStatus, MediaType
 
+NOTES_MAX_LENGTH = 5000  # Matches ck_media_entries_notes_length.
+
 
 class MediaEntryBase(BaseModel):
     """Base schema for media entries, shared by input and output models."""
@@ -45,12 +47,21 @@ class MediaEntryBase(BaseModel):
     number_of_rewatches: Optional[int] = Field(default=None, ge=0)  # Replays/rewatches; not for books.
     is_favorite: bool = False  # Heart toggle in the media modal.
     hide_season_name: bool = False  # Eye toggle: show only the show title, not "Show: Season".
+    notes: Optional[str] = Field(default=None, max_length=NOTES_MAX_LENGTH)  # Private notes / review.
 
     @field_validator("rating", mode="before")
     @classmethod
     def zero_rating_is_unrated(cls, value: object) -> object:
         """A rating of 0 means "no rating" and is stored as null."""
         return None if value == 0 and not isinstance(value, bool) else value
+
+    @field_validator("notes", mode="before")
+    @classmethod
+    def blank_notes_are_none(cls, value: object) -> object:
+        """Trim notes; empty or whitespace-only notes are stored as null."""
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
 
     @model_validator(mode="after")
     def validate_status_for_media_type(self):

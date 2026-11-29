@@ -16,6 +16,7 @@ export const modalMessages = {
   'modal.tab.overview': { en: 'Overview', de: 'Übersicht' },
   'modal.tab.details': { en: 'Details', de: 'Details' },
   'modal.tab.journal': { en: 'Journal', de: 'Tagebuch' },
+  'modal.tab.notes': { en: 'Notes', de: 'Notizen' },
   'modal.tab.friends': { en: 'Friends', de: 'Freunde' },
 
   'modal.title': { en: 'Title', de: 'Titel' },
@@ -44,6 +45,9 @@ export const modalMessages = {
   'modal.increaseRewatches': { en: 'Increase rewatches', de: 'Wiederholungen erhöhen' },
   'modal.startedAt': { en: 'Started at', de: 'Begonnen am' },
   'modal.finishedAt': { en: 'Finished at', de: 'Beendet am' },
+  'modal.notes': { en: 'Notes', de: 'Notizen' },
+  'modal.notesPlaceholder': { en: 'Thoughts, review, where you left off…', de: 'Gedanken, Rezension, wo du aufgehört hast…' },
+  'modal.notesPrivate': { en: 'Only visible to you', de: 'Nur für dich sichtbar' },
   'modal.datePlaceholder': { en: 'DD.MM.YYYY', de: 'TT.MM.JJJJ' },
   'modal.pickDate': { en: 'Pick {label} from calendar', de: '{label} im Kalender auswählen' },
 

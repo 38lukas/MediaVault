@@ -71,3 +71,17 @@ def test_friend_replay_respects_hidden_section(client, db):
     response = client.get("/api/friends/bob/profile/replay", headers=ALICE)
     assert response.status_code == 404
     assert response.json()["detail"] == "This user hid their year replay"
+
+
+def test_friend_view_hides_private_notes(client, db):
+    setup(db)
+    secret = add_entry(db, "bob", title="Secret", external_id="igdb_9", notes="private", played_dates=[date(2025, 1, 2)])
+    bobs_list = db.rows(models.MediaList)[0]
+    db.add(models.MediaListItem(list_id=bobs_list.id, entry_id=secret.id, position=0))
+    entries = client.get("/api/friends/bob/entries", headers=ALICE).json()
+    assert {e["title"]: e["notes"] for e in entries}["Secret"] is None
+    lists = client.get("/api/friends/bob/lists", headers=ALICE).json()
+    assert [item["entry"]["notes"] for item in lists[0]["items"]] == [None]
+    stats = client.get("/api/friends/bob/profile/stats", headers=ALICE).json()
+    assert [e["notes"] for e in stats["recent_activity"]] == [None]
+    assert secret.notes == "private"  # the stored entry is untouched

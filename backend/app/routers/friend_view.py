@@ -4,7 +4,10 @@ Only GET routes live here: viewing a friend can never change their data. Access 
 the friend to be in the logged-in user's friends list.
 """
 
+from typing import TypeVar
+
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -14,6 +17,24 @@ from app.routers.lists import load_lists
 from app.routers.profile import build_profile_stats, build_year_replay
 
 router = APIRouter(prefix="/friends/{friend_username}", tags=["friend view"])
+
+T = TypeVar("T")
+
+
+def without_notes(data: T) -> T:
+    """Blank the private notes of every entry nested anywhere in a response (in place)."""
+    if isinstance(data, schemas.MediaEntryResponse):
+        data.notes = None
+    elif isinstance(data, BaseModel):
+        for name in type(data).model_fields:
+            without_notes(getattr(data, name))
+    elif isinstance(data, (list, tuple)):
+        for item in data:
+            without_notes(item)
+    elif isinstance(data, dict):
+        for item in data.values():
+            without_notes(item)
+    return data
 
 
 def get_viewable_friend(
@@ -55,8 +76,9 @@ def get_friend_entries(
     friend: str = Depends(get_viewable_friend),
     db: Session = Depends(get_db),
 ):
-    """Return the friend's library entries."""
-    return db.query(models.MediaEntry).filter(models.MediaEntry.username == friend).all()
+    """Return the friend's library entries, without their private notes."""
+    entries = db.query(models.MediaEntry).filter(models.MediaEntry.username == friend).all()
+    return without_notes([schemas.MediaEntryResponse.model_validate(entry) for entry in entries])
 
 
 @router.get("/lists", response_model=list[schemas.MediaListResponse])
@@ -65,7 +87,7 @@ def get_friend_lists(
     db: Session = Depends(get_db),
 ):
     """Return the friend's lists, oldest first."""
-    return load_lists(db, friend)
+    return without_notes(load_lists(db, friend))
 
 
 @router.get("/profile/stats", response_model=schemas.ProfileStatsResponse)
@@ -74,7 +96,7 @@ def get_friend_profile_stats(
     db: Session = Depends(get_db),
 ):
     """Return the friend's profile stats, respecting the sections they chose to hide."""
-    return build_profile_stats(db, friend)
+    return without_notes(build_profile_stats(db, friend))
 
 
 @router.get("/profile/replay", response_model=schemas.YearReplayResponse)
@@ -90,4 +112,4 @@ def get_friend_year_replay(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="This user hid their year replay",
         )
-    return build_year_replay(db, friend, year)
+    return without_notes(build_year_replay(db, friend, year))
