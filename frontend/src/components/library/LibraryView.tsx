@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { Alert, Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, CircularProgress, Stack } from '@mui/material';
 import { MediaGrid } from '@/components/media/MediaGrid';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { LibraryToolbar } from '@/components/library/LibraryToolbar';
@@ -230,14 +230,8 @@ export function LibraryView() {
                           rating={section.rating}
                           statusStyle={hideStatus}
                           collapsed={collapsed}
+                          count={section.items.length}
                           onLabelClick={() => toggleSection(sectionId, collapsed)}
-                          endAction={
-                            hideStatus ? (
-                              <Typography variant="caption" color="text.secondary">
-                                {section.items.length}
-                              </Typography>
-                            ) : undefined
-                          }
                         />
                       ) : null}
                       {!collapsed && (

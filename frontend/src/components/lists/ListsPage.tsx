@@ -19,6 +19,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { SectionDivider } from '@/components/common/SectionDivider';
 import { AddIcon, CheckIcon, CloseIcon, DeleteOutlinedIcon, DragIndicatorIcon, EditOutlinedIcon, KeyboardArrowDownIcon, KeyboardArrowUpIcon, SearchIcon } from '@/lib/icons';
 import { StarRating } from '@/components/common/StarRating';
 import { MediaCard } from '@/components/media/MediaCard';
@@ -735,168 +736,161 @@ export function ListsPage() {
   };
 
   return (
-    <Stack spacing={2.5}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
-          flexWrap: 'wrap',
-        }}
-      >
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: palette.primary }}>
-          {t('lists.title')}
-        </Typography>
-        {!readOnly && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-            {t('lists.new')}
-          </Button>
-        )}
-      </Box>
-
-      {isError && (
-        <Alert severity="error">{getApiErrorMessage(error, t('lists.loadFailed'), t)}</Alert>
-      )}
-
-      {deleteState.isError && (
-        <Alert severity="error">
-          {getApiErrorMessage(deleteState.error, t('lists.deleteFailed'), t)}
-        </Alert>
-      )}
-
-      {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
-      )}
-
-      {!isLoading && !isError && (
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', md: 'row' },
-            gap: 2.5,
-            alignItems: 'stretch',
-          }}
-        >
-          <Box
-            sx={{
-              width: { xs: '100%', md: 280 },
-              flexShrink: 0,
-              border: `1px solid ${palette.border}`,
-              borderRadius: 2,
-              backgroundColor: palette.surface,
-              p: 1.25,
-              alignSelf: 'flex-start',
-            }}
-          >
-            {visibleLists.length === 0 && (
-              <Typography color="text.secondary" sx={{ px: 1, py: 1.5 }}>
-                {readOnly
-                  ? t('lists.noLists')
-                  : t('lists.noListsEditable')}
-              </Typography>
-            )}
-            <Stack spacing={0.5}>
-              {visibleLists.map((list) => {
-                const active = selected?.id === list.id;
-                return (
-                  <Button
-                    key={list.id}
-                    onClick={() => setSelectedId(list.id)}
-                    aria-current={active ? 'true' : undefined}
-                    sx={{
-                      justifyContent: 'flex-start',
-                      textAlign: 'left',
-                      px: 1.5,
-                      py: 1,
-                      color: active ? palette.primary : 'text.primary',
-                      backgroundColor: active ? palette.selectedBg : 'transparent',
-                      border: `1px solid ${active ? palette.primary : 'transparent'}`,
-                    }}
-                  >
-                    <Box sx={{ minWidth: 0, width: '100%' }}>
-                      <Typography noWrap sx={{ fontWeight: 600 }}>
-                        {list.name}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {titleCount(t, list.items.length)}
-                      </Typography>
-                    </Box>
-                  </Button>
-                );
-              })}
-            </Stack>
-          </Box>
-
-          <Box
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              border: `1px solid ${palette.border}`,
-              borderRadius: 2,
-              backgroundColor: palette.surface,
-              p: { xs: 2, sm: 2.5 },
-            }}
-          >
-            {selected ? (
-              <ListDetail
-                list={selected}
-                library={entriesQuery.data ?? []}
-                libraryLoading={entriesQuery.isLoading}
-                libraryError={libraryError}
-                readOnly={readOnly}
-                onDelete={() => setDeleteOpen(true)}
-              />
-            ) : (
-              <Typography color="text.secondary">
-                {selectedId == null
-                  ? t('lists.createHint')
-                  : t('lists.loadingList')}
-              </Typography>
-            )}
-          </Box>
-        </Box>
-      )}
-
-      <ListFormDialog
-        open={formMode !== null}
-        title={t('lists.new')}
-        submitLabel={t('lists.create')}
-        name={formName}
-        description={formDescription}
-        pending={saving}
-        error={formError}
-        onNameChange={setFormName}
-        onDescriptionChange={setFormDescription}
-        onClose={() => setFormMode(null)}
-        onSubmit={saveForm}
+    <>
+      <SectionDivider
+        label={t('lists.title')}
+        endAction={
+          !readOnly && (
+            <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={openCreate}>
+              {t('lists.new')}
+            </Button>
+          )
+        }
       />
+      <Stack spacing={2.5}>
+        {isError && (
+          <Alert severity="error">{getApiErrorMessage(error, t('lists.loadFailed'), t)}</Alert>
+        )}
 
-      <Dialog open={deleteOpen} onClose={deleteState.isLoading ? undefined : () => setDeleteOpen(false)}>
-        <DialogTitle>{t('lists.deleteTitle')}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {selected
-              ? t('lists.deleteConfirm', { name: selected.name })
-              : t('lists.deleteConfirmGeneric')}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDeleteOpen(false)} disabled={deleteState.isLoading}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={confirmDelete}
-            disabled={deleteState.isLoading}
+        {deleteState.isError && (
+          <Alert severity="error">
+            {getApiErrorMessage(deleteState.error, t('lists.deleteFailed'), t)}
+          </Alert>
+        )}
+
+        {isLoading && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+            <CircularProgress />
+          </Box>
+        )}
+
+        {!isLoading && !isError && (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              gap: 2.5,
+              alignItems: 'stretch',
+            }}
           >
-            {deleteState.isLoading ? t('lists.deleting') : t('common.delete')}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Stack>
+            <Box
+              sx={{
+                width: { xs: '100%', md: 280 },
+                flexShrink: 0,
+                border: `1px solid ${palette.border}`,
+                borderRadius: 2,
+                backgroundColor: palette.surface,
+                p: 1.25,
+                alignSelf: 'flex-start',
+              }}
+            >
+              {visibleLists.length === 0 && (
+                <Typography color="text.secondary" sx={{ px: 1, py: 1.5 }}>
+                  {readOnly
+                    ? t('lists.noLists')
+                    : t('lists.noListsEditable')}
+                </Typography>
+              )}
+              <Stack spacing={0.5}>
+                {visibleLists.map((list) => {
+                  const active = selected?.id === list.id;
+                  return (
+                    <Button
+                      key={list.id}
+                      onClick={() => setSelectedId(list.id)}
+                      aria-current={active ? 'true' : undefined}
+                      sx={{
+                        justifyContent: 'flex-start',
+                        textAlign: 'left',
+                        px: 1.5,
+                        py: 1,
+                        color: active ? palette.primary : 'text.primary',
+                        backgroundColor: active ? palette.selectedBg : 'transparent',
+                        border: `1px solid ${active ? palette.primary : 'transparent'}`,
+                      }}
+                    >
+                      <Box sx={{ minWidth: 0, width: '100%' }}>
+                        <Typography noWrap sx={{ fontWeight: 600 }}>
+                          {list.name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {titleCount(t, list.items.length)}
+                        </Typography>
+                      </Box>
+                    </Button>
+                  );
+                })}
+              </Stack>
+            </Box>
+
+            <Box
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                border: `1px solid ${palette.border}`,
+                borderRadius: 2,
+                backgroundColor: palette.surface,
+                p: { xs: 2, sm: 2.5 },
+              }}
+            >
+              {selected ? (
+                <ListDetail
+                  list={selected}
+                  library={entriesQuery.data ?? []}
+                  libraryLoading={entriesQuery.isLoading}
+                  libraryError={libraryError}
+                  readOnly={readOnly}
+                  onDelete={() => setDeleteOpen(true)}
+                />
+              ) : (
+                <Typography color="text.secondary">
+                  {selectedId == null
+                    ? t('lists.createHint')
+                    : t('lists.loadingList')}
+                </Typography>
+              )}
+            </Box>
+          </Box>
+        )}
+
+        <ListFormDialog
+          open={formMode !== null}
+          title={t('lists.new')}
+          submitLabel={t('lists.create')}
+          name={formName}
+          description={formDescription}
+          pending={saving}
+          error={formError}
+          onNameChange={setFormName}
+          onDescriptionChange={setFormDescription}
+          onClose={() => setFormMode(null)}
+          onSubmit={saveForm}
+        />
+
+        <Dialog open={deleteOpen} onClose={deleteState.isLoading ? undefined : () => setDeleteOpen(false)}>
+          <DialogTitle>{t('lists.deleteTitle')}</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              {selected
+                ? t('lists.deleteConfirm', { name: selected.name })
+                : t('lists.deleteConfirmGeneric')}
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setDeleteOpen(false)} disabled={deleteState.isLoading}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={confirmDelete}
+              disabled={deleteState.isLoading}
+            >
+              {deleteState.isLoading ? t('lists.deleting') : t('common.delete')}
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </Stack>
+    </>
   );
 }

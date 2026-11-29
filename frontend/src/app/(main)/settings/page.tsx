@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Box, Paper, Typography } from '@mui/material';
+import { Box, Paper } from '@mui/material';
+import { SectionDivider } from '@/components/common/SectionDivider';
 import { AccountSection } from '@/components/settings/AccountSection';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { GeneralSection } from '@/components/settings/GeneralSection';
@@ -29,13 +30,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <Typography
-        variant="h4"
-        component="h1"
-        sx={{ fontWeight: 'bold', color: palette.primary, mb: 4 }}
-      >
-        {t('settings.title')}
-      </Typography>
+      <SectionDivider label={t('settings.title')} />
       <Box
         sx={{
           display: 'flex',

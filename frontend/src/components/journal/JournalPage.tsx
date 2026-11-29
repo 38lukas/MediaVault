@@ -16,6 +16,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { SectionDivider } from '@/components/common/SectionDivider';
 import { AddIcon, ArrowBackIcon, ArrowForwardIcon, ReplayIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useLocale, useT, type TFunction } from '@/i18n';
@@ -140,176 +141,175 @@ export function JournalPage() {
   };
 
   return (
-    <Stack spacing={2}>
-      <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: palette.primary }}>
-        {t('journal.title')}
-      </Typography>
-
-      {isError && (
-        <Alert severity="error">{getApiErrorMessage(error, t('journal.loadFailed'), t)}</Alert>
-      )}
-
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-        <Select
-          size="small"
-          value={view.month}
-          onChange={(e) => setView((prev) => ({ ...prev, month: Number(e.target.value) }))}
-          sx={{ ...selectSx, minWidth: 160 }}
-        >
-          {MONTHS.map((name, month) => (
-            <MenuItem
-              key={name}
-              value={month}
-              disabled={view.year === today.getFullYear() && month > today.getMonth()}
-            >
-              {name}
-            </MenuItem>
-          ))}
-        </Select>
-        <Select
-          size="small"
-          value={view.year}
-          onChange={(e) => {
-            const year = Number(e.target.value);
-            const maxMonth = year === today.getFullYear() ? today.getMonth() : 11;
-            setView((prev) => ({ year, month: Math.min(prev.month, maxMonth) }));
-          }}
-          sx={{ ...selectSx, minWidth: 110 }}
-        >
-          {years.map((year) => (
-            <MenuItem key={year} value={year}>
-              {year}
-            </MenuItem>
-          ))}
-        </Select>
-        <Button
-          variant="contained"
-          onClick={() => setView({ year: today.getFullYear(), month: today.getMonth() })}
-          disabled={isCurrentMonth}
-        >
-          {t('journal.today')}
-        </Button>
-        <Box sx={{ flex: 1 }} />
-        <Button
-          variant="contained"
-          aria-label={t('calendar.previousMonth')}
-          onClick={() => shiftMonth(-1)}
-          sx={{ minWidth: 48 }}
-        >
-          <ArrowBackIcon fontSize="small" />
-        </Button>
-        <Button
-          variant="contained"
-          aria-label={t('calendar.nextMonth')}
-          onClick={() => shiftMonth(1)}
-          disabled={isCurrentMonth}
-          sx={{ minWidth: 48 }}
-        >
-          <ArrowForwardIcon fontSize="small" />
-        </Button>
-      </Stack>
-
-      <Box sx={{ position: 'relative', minHeight: isLoading ? 480 : undefined }}>
-        {isLoading && (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 1,
-            }}
-          >
-            <CircularProgress />
-          </Box>
+    <>
+      <SectionDivider label={t('journal.title')} />
+      <Stack spacing={2}>
+        {isError && (
+          <Alert severity="error">{getApiErrorMessage(error, t('journal.loadFailed'), t)}</Alert>
         )}
 
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-            border: `1px solid ${palette.borderMuted}`,
-            borderRadius: 2,
-            overflow: 'hidden',
-            opacity: isLoading ? 0.4 : 1,
-          }}
-        >
-          {WEEKDAYS.map((weekday, i) => (
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Select
+            size="small"
+            value={view.month}
+            onChange={(e) => setView((prev) => ({ ...prev, month: Number(e.target.value) }))}
+            sx={{ ...selectSx, minWidth: 160 }}
+          >
+            {MONTHS.map((name, month) => (
+              <MenuItem
+                key={name}
+                value={month}
+                disabled={view.year === today.getFullYear() && month > today.getMonth()}
+              >
+                {name}
+              </MenuItem>
+            ))}
+          </Select>
+          <Select
+            size="small"
+            value={view.year}
+            onChange={(e) => {
+              const year = Number(e.target.value);
+              const maxMonth = year === today.getFullYear() ? today.getMonth() : 11;
+              setView((prev) => ({ year, month: Math.min(prev.month, maxMonth) }));
+            }}
+            sx={{ ...selectSx, minWidth: 110 }}
+          >
+            {years.map((year) => (
+              <MenuItem key={year} value={year}>
+                {year}
+              </MenuItem>
+            ))}
+          </Select>
+          <Button
+            variant="contained"
+            onClick={() => setView({ year: today.getFullYear(), month: today.getMonth() })}
+            disabled={isCurrentMonth}
+          >
+            {t('journal.today')}
+          </Button>
+          <Box sx={{ flex: 1 }} />
+          <Button
+            variant="contained"
+            aria-label={t('calendar.previousMonth')}
+            onClick={() => shiftMonth(-1)}
+            sx={{ minWidth: 48 }}
+          >
+            <ArrowBackIcon fontSize="small" />
+          </Button>
+          <Button
+            variant="contained"
+            aria-label={t('calendar.nextMonth')}
+            onClick={() => shiftMonth(1)}
+            disabled={isCurrentMonth}
+            sx={{ minWidth: 48 }}
+          >
+            <ArrowForwardIcon fontSize="small" />
+          </Button>
+        </Stack>
+
+        <Box sx={{ position: 'relative', minHeight: isLoading ? 480 : undefined }}>
+          {isLoading && (
             <Box
-              key={weekday}
               sx={{
-                py: 1,
-                textAlign: 'center',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: 'text.secondary',
-                backgroundColor: palette.surfaceElevated,
-                borderBottom: `1px solid ${palette.borderMuted}`,
-                borderRight: i < 6 ? `1px solid ${palette.borderMuted}` : 'none',
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 1,
               }}
             >
-              {weekday}
+              <CircularProgress />
             </Box>
-          ))}
-          {buildMonthGrid(view.year, view.month).map((date, i) => {
-            const key = toDateKey(date);
-            const logs = byDate.get(key) ?? [];
-            const cell = (
-              <DayCell
-                key={key}
-                date={date}
-                inMonth={date.getMonth() === view.month}
-                isFuture={key > todayKey}
-                isToday={key === todayKey}
-                column={i % 7}
-                rowEnd={i >= 35}
-                logs={logs}
-                onOpen={openEntry}
-              />
-            );
-            if (logs.length === 0) return cell;
-            return (
-              <Tooltip
-                key={key}
-                arrow
-                placement="top"
-                enterDelay={200}
-                title={<DayTooltip logs={logs} />}
-                slotProps={{
-                  tooltip: {
-                    sx: {
-                      backgroundColor: palette.surfaceElevated,
-                      border: `1px solid ${palette.border}`,
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-                      maxWidth: 280,
-                    },
-                  },
-                  arrow: {
-                    sx: {
-                      color: palette.surfaceElevated,
-                      '&::before': {
-                        border: `1px solid ${palette.border}`,
-                        backgroundColor: palette.surfaceElevated,
-                        boxSizing: 'border-box',
-                      },
-                    },
-                  },
+          )}
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+              border: `1px solid ${palette.borderMuted}`,
+              borderRadius: 2,
+              overflow: 'hidden',
+              opacity: isLoading ? 0.4 : 1,
+            }}
+          >
+            {WEEKDAYS.map((weekday, i) => (
+              <Box
+                key={weekday}
+                sx={{
+                  py: 1,
+                  textAlign: 'center',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: 'text.secondary',
+                  backgroundColor: palette.surfaceElevated,
+                  borderBottom: `1px solid ${palette.borderMuted}`,
+                  borderRight: i < 6 ? `1px solid ${palette.borderMuted}` : 'none',
                 }}
               >
-                {cell}
-              </Tooltip>
-            );
-          })}
+                {weekday}
+              </Box>
+            ))}
+            {buildMonthGrid(view.year, view.month).map((date, i) => {
+              const key = toDateKey(date);
+              const logs = byDate.get(key) ?? [];
+              const cell = (
+                <DayCell
+                  key={key}
+                  date={date}
+                  inMonth={date.getMonth() === view.month}
+                  isFuture={key > todayKey}
+                  isToday={key === todayKey}
+                  column={i % 7}
+                  rowEnd={i >= 35}
+                  logs={logs}
+                  onOpen={openEntry}
+                />
+              );
+              if (logs.length === 0) return cell;
+              return (
+                <Tooltip
+                  key={key}
+                  arrow
+                  placement="top"
+                  enterDelay={200}
+                  title={<DayTooltip logs={logs} />}
+                  slotProps={{
+                    tooltip: {
+                      sx: {
+                        backgroundColor: palette.surfaceElevated,
+                        border: `1px solid ${palette.border}`,
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                        maxWidth: 280,
+                      },
+                    },
+                    arrow: {
+                      sx: {
+                        color: palette.surfaceElevated,
+                        '&::before': {
+                          border: `1px solid ${palette.border}`,
+                          backgroundColor: palette.surfaceElevated,
+                          boxSizing: 'border-box',
+                        },
+                      },
+                    },
+                  }}
+                >
+                  {cell}
+                </Tooltip>
+              );
+            })}
+          </Box>
         </Box>
-      </Box>
 
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {thisMonthLogs} {thisMonthLogs === 1 ? 'entry' : 'entries'} logged in {MONTHS[view.month]}
-        {' · '}
-        {thisMonthDays} {thisMonthDays === 1 ? 'day' : 'days'}
-      </Typography>
-    </Stack>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {thisMonthLogs} {thisMonthLogs === 1 ? 'entry' : 'entries'} logged in {MONTHS[view.month]}
+          {' · '}
+          {thisMonthDays} {thisMonthDays === 1 ? 'day' : 'days'}
+        </Typography>
+      </Stack>
+    </>
   );
 }
 
