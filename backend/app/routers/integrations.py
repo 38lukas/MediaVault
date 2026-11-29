@@ -168,7 +168,13 @@ def update_steam_settings(
 ):
     """Change Steam sync settings; only the fields sent are changed."""
     account = _steam_account(db, username)
-    for name, value in body.model_dump(exclude_none=True).items():
+    updates = body.model_dump(exclude_none=True)
+    if updates.get("journal_mode") == "all" and account.journal_mode != "all":
+        # Forget the last-played moments seen so far, so the next sync suggests the
+        # last-played day of games that are already linked too.
+        for row in _rows(db, username, STEAM):
+            row.last_played_at = None
+    for name, value in updates.items():
         setattr(account, name, value)
     db.commit()
     db.refresh(account)

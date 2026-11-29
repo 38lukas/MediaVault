@@ -59,7 +59,8 @@ def test_first_match_keeps_larger_manual_playtime_then_adds_only_differences():
     db = setup()
     entry = add_entry(db, "alice", playtime=500)
     result = run(db, [game(minutes=120)])
-    assert (entry.playtime, result.linked, result.updated) == (500, 1, 0)
+    # Playtime stays; the day played after connecting is still added.
+    assert (entry.playtime, result.linked, result.journal_days) == (500, 1, 1)
 
     run(db, [game(minutes=180)])
     assert entry.playtime == 560
@@ -216,3 +217,39 @@ def test_ignores_other_users_entries_and_shared_igdb_matches():
     run(db, [game("620", minutes=50), game("621", minutes=70)])  # Both map to igdb_1.
     assert (mine.playtime, theirs.playtime) == (50, 10)
     assert len(db.rows(models.PlaytimeSource)) == 1
+
+
+def test_journal_mode_all_adds_older_last_played_days():
+    db = setup()
+    higher = add_entry(db, "alice", playtime=999, external_id="igdb_1")  # No playtime gain on first match.
+    changes = plan(db, [game("1", last=BEFORE, igdb_id=1)], journal_mode="all")
+    (change,) = changes
+    assert (change.kind, change.journal_day, change.playtime_after) == ("playtime", BEFORE.date(), 999)
+    result = run(db, [game("1", last=BEFORE, igdb_id=1), game("2", last=BEFORE, igdb_id=2)],
+                 fetch=fetch_all, journal_mode="all", add_games="all")
+    assert higher.played_dates == [BEFORE.date()] and result.journal_days == 2
+    assert plan(db, [game("1", last=BEFORE, igdb_id=1)], journal_mode="all") == []  # Already there.
+
+
+def test_journal_mode_off_adds_no_days():
+    db = setup()
+    entry = add_entry(db, "alice")
+    run(db, [game(minutes=90)], journal_mode="off")
+    assert entry.playtime == 90 and entry.played_dates is None
+
+
+def test_skipped_journal_day_is_not_suggested_again():
+    db = setup()
+    add_entry(db, "alice", playtime=999)
+    run(db, [game(last=BEFORE)], decision="skip", journal_mode="all")
+    assert plan(db, [game(last=BEFORE)], journal_mode="all") == []
+
+
+def test_cleared_last_played_suggests_the_day_for_linked_games():
+    db = setup()
+    entry = add_entry(db, "alice", playtime=999)
+    run(db, [game(last=BEFORE)])  # Mode "new": linked, no day.
+    assert entry.played_dates is None
+    db.rows(models.PlaytimeSource)[0].last_played_at = None  # What switching to "all" does.
+    run(db, [game(last=BEFORE)], journal_mode="all")
+    assert entry.played_dates == [BEFORE.date()]

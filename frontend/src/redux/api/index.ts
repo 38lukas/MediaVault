@@ -17,6 +17,7 @@ export type {
   Friend,
   FriendEntry,
   IgnoredGame,
+  JournalMode,
   IgdbGameLookup,
   IgdbGameSearchResult,
   LibraryScanItem,

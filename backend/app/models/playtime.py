@@ -8,7 +8,8 @@ from app.enums import PlaytimeProvider
 # Same rules as migrations/versions/0008_playtime_sync.py and 0009_steam_sync_settings.py.
 _SOURCES = ", ".join(f"'{source.value}'" for source in PlaytimeProvider)
 MIN_MINUTES_MAX = 600
-ADD_GAMES_MODES = ("off", "new", "all")  # Same as migrations/versions/0010_steam_add_games_mode.py.
+# Same values for add_games (0010_steam_add_games_mode.py) and journal_mode (0011_steam_journal_mode.py).
+ADD_GAMES_MODES = ("off", "new", "all")
 _ADD_GAMES = ", ".join(f"'{mode}'" for mode in ADD_GAMES_MODES)
 
 
@@ -21,6 +22,7 @@ class LinkedAccount(Base):
         CheckConstraint(f"provider IN ({_SOURCES})", name="ck_linked_accounts_provider"),
         CheckConstraint(f"min_minutes BETWEEN 0 AND {MIN_MINUTES_MAX}", name="ck_linked_accounts_min_minutes"),
         CheckConstraint(f"add_games IN ({_ADD_GAMES})", name="ck_linked_accounts_add_games"),
+        CheckConstraint(f"journal_mode IN ({_ADD_GAMES})", name="ck_linked_accounts_journal_mode"),
     )
 
     id = Column(Integer, primary_key=True)
@@ -46,7 +48,10 @@ class LinkedAccount(Base):
     # 'off', 'new' (first played after connecting) or 'all' (also games played before).
     add_games = Column(String, nullable=False, default="new", server_default="new")
     update_status = Column(Boolean, nullable=False, default=True, server_default="true")  # Backlog → Playing.
+    # Legacy switch, replaced by journal_mode in 0011; no longer read. Drop in a later revision.
     add_journal_days = Column(Boolean, nullable=False, default=True, server_default="true")
+    # 'off', 'new' (only days played after connecting) or 'all' (also last-played days from before).
+    journal_mode = Column(String, nullable=False, default="new", server_default="new")
     adopt_steam_total = Column(Boolean, nullable=False, default=True, server_default="true")  # On first match.
     min_minutes = Column(Integer, nullable=False, default=15, server_default="15")  # New play needed to add / move.
 

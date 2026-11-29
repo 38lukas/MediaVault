@@ -9,6 +9,7 @@ from app.models.playtime import MIN_MINUTES_MAX
 
 MAX_APPLY_ITEMS = 500
 AddGamesMode = Literal["off", "new", "all"]  # See LinkedAccount.add_games.
+JournalMode = Literal["off", "new", "all"]  # See LinkedAccount.journal_mode.
 
 
 class SteamSyncSettings(BaseModel):
@@ -16,7 +17,7 @@ class SteamSyncSettings(BaseModel):
     auto_sync: bool = True
     add_games: AddGamesMode = "new"
     update_status: bool = True
-    add_journal_days: bool = True
+    journal_mode: JournalMode = "new"
     adopt_steam_total: bool = True
     min_minutes: int = Field(default=15, ge=0, le=MIN_MINUTES_MAX)
 
@@ -28,7 +29,7 @@ class SteamSyncSettingsUpdate(BaseModel):
     auto_sync: Optional[bool] = None
     add_games: Optional[AddGamesMode] = None
     update_status: Optional[bool] = None
-    add_journal_days: Optional[bool] = None
+    journal_mode: Optional[JournalMode] = None
     adopt_steam_total: Optional[bool] = None
     min_minutes: Optional[int] = Field(default=None, ge=0, le=MIN_MINUTES_MAX)
 

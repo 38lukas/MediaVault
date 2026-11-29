@@ -173,3 +173,16 @@ def test_missing_server_key_is_503(client, db, monkeypatch):
     monkeypatch.delenv("STEAM_API_KEY")
     response = client.put("/api/integrations/steam", json={"profile": STEAM_ID}, headers=headers("alice"))
     assert response.status_code == 503
+
+
+def test_switching_journal_mode_to_all_forgets_seen_last_played(client, db):
+    add_user(db, "alice")
+    account = link(db)
+    row = add_row(db)
+    row.last_played_at = NOW
+    response = client.patch("/api/integrations/steam/settings", json={"journal_mode": "all"}, headers=headers("alice"))
+    assert response.status_code == 200 and account.journal_mode == "all"
+    assert row.last_played_at is None
+    row.last_played_at = NOW
+    client.patch("/api/integrations/steam/settings", json={"journal_mode": "all"}, headers=headers("alice"))
+    assert row.last_played_at == NOW  # Only when it changes to "all".

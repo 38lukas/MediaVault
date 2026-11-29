@@ -201,3 +201,12 @@ def test_add_games_mode_copies_without_touching_the_old_column(monkeypatch):
     assert "IF NOT EXISTS ADD_GAMES" in add and "DEFAULT 'NEW'" in add
     (update,) = [s for s in sql if s.startswith("UPDATE")]
     assert "SET ADD_GAMES = 'OFF'" in update and "AUTO_ADD_GAMES =" not in update.split("WHERE")[0]
+
+
+def test_journal_mode_copies_without_touching_the_old_column(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0011_steam_journal_mode")
+    sql = run_upgrade(revision, monkeypatch)
+    (add,) = [s for s in sql if "ADD COLUMN" in s]
+    assert "IF NOT EXISTS JOURNAL_MODE" in add and "DEFAULT 'NEW'" in add
+    (update,) = [s for s in sql if s.startswith("UPDATE")]
+    assert "SET JOURNAL_MODE = 'OFF'" in update and "ADD_JOURNAL_DAYS =" not in update.split("WHERE")[0]

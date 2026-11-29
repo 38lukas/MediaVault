@@ -22,6 +22,8 @@ import {
   AddIcon,
   BlockIcon,
   BookshelfIcon,
+  CalendarTodayOutlinedIcon,
+  HistoryOutlinedIcon,
   LinkOffIcon,
   ReplayIcon,
   SportsEsportsOutlinedIcon,
@@ -38,6 +40,7 @@ import {
   useUnlinkSteamMutation,
   useUpdateSteamSettingsMutation,
   type AddGamesMode,
+  type JournalMode,
   type LinkedAccount,
   type PlaytimeSyncResponse,
   type SteamSyncSettings,
@@ -47,7 +50,7 @@ import { openSteamDialog } from '@/redux/slices/steamSyncSlice';
 import { formatMinutes } from '@/components/steam/steamSyncUtils';
 import { useSteamSync } from '@/components/steam/useSteamSync';
 
-type BoolSetting = Exclude<keyof SteamSyncSettings, 'min_minutes' | 'add_games'>;
+type BoolSetting = Exclude<keyof SteamSyncSettings, 'min_minutes' | 'add_games' | 'journal_mode'>;
 type SwitchSpec = { key: BoolSetting; title: TranslationKey; hint: TranslationKey };
 
 // Shown above the add-games choice.
@@ -58,35 +61,54 @@ const GENERAL_SWITCHES: SwitchSpec[] = [
 // What a sync may change on games.
 const CHANGE_SWITCHES: SwitchSpec[] = [
   { key: 'update_status', title: 'steam.settings.status', hint: 'steam.settings.statusHint' },
-  { key: 'add_journal_days', title: 'steam.settings.journal', hint: 'steam.settings.journalHint' },
   { key: 'adopt_steam_total', title: 'steam.settings.adopt', hint: 'steam.settings.adoptHint' },
 ];
 const MIN_MINUTES_OPTIONS = [0, 5, 15, 30, 60, 120];
 const MAX_NEW_PER_SYNC = 100; // Backend playtime_sync.MAX_NEW_ENTRIES_PER_SYNC.
 
-const ADD_GAMES_OPTIONS: { value: AddGamesMode; title: TranslationKey; hint: TranslationKey; icon: ElementType }[] = [
+type ModeOption<T extends string> = { value: T; title: TranslationKey; hint: TranslationKey; icon: ElementType };
+
+const ADD_GAMES_OPTIONS: ModeOption<AddGamesMode>[] = [
   { value: 'off', title: 'steam.settings.addGames.off', hint: 'steam.settings.addGames.offHint', icon: BlockIcon },
   { value: 'new', title: 'steam.settings.addGames.new', hint: 'steam.settings.addGames.newHint', icon: AddIcon },
   { value: 'all', title: 'steam.settings.addGames.all', hint: 'steam.settings.addGames.allHint', icon: BookshelfIcon },
 ];
 
-// Three selectable cards: which Steam games may be added to the library.
-function AddGamesPicker({ value, onChange }: { value: AddGamesMode; onChange: (value: AddGamesMode) => void }) {
+const JOURNAL_OPTIONS: ModeOption<JournalMode>[] = [
+  { value: 'off', title: 'steam.settings.journal.off', hint: 'steam.settings.journal.offHint', icon: BlockIcon },
+  { value: 'new', title: 'steam.settings.journal.new', hint: 'steam.settings.journal.newHint', icon: CalendarTodayOutlinedIcon },
+  { value: 'all', title: 'steam.settings.journal.all', hint: 'steam.settings.journal.allHint', icon: HistoryOutlinedIcon },
+];
+
+// A setting with three selectable cards (radio group).
+function ModePicker<T extends string>({
+  title: heading,
+  hint: description,
+  options,
+  value,
+  onChange,
+}: {
+  title: string;
+  hint: string;
+  options: ModeOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
   const t = useT();
   return (
     <Box sx={{ py: 1.5 }}>
       <Typography variant="body1" sx={{ fontWeight: 600 }}>
-        {t('steam.settings.addGames')}
+        {heading}
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
-        {t('steam.settings.addGamesHint')}
+        {description}
       </Typography>
       <Box
         role="radiogroup"
-        aria-label={t('steam.settings.addGames')}
+        aria-label={heading}
         sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.25 }}
       >
-        {ADD_GAMES_OPTIONS.map(({ value: option, title, hint, icon: Icon }) => {
+        {options.map(({ value: option, title, hint, icon: Icon }) => {
           const selected = option === value;
           return (
             <ButtonBase
@@ -435,7 +457,7 @@ function SettingsCard({ steam }: { steam: LinkedAccount }) {
     auto_sync: steam.auto_sync,
     add_games: steam.add_games,
     update_status: steam.update_status,
-    add_journal_days: steam.add_journal_days,
+    journal_mode: steam.journal_mode,
     adopt_steam_total: steam.adopt_steam_total,
     min_minutes: steam.min_minutes,
     ...draft,
@@ -478,13 +500,30 @@ function SettingsCard({ steam }: { steam: LinkedAccount }) {
       <Stack divider={<Divider flexItem sx={{ borderColor: palette.borderSubtle }} />}>
         {GENERAL_SWITCHES.map(renderSwitch)}
         <Box>
-          <AddGamesPicker
+          <ModePicker
+            title={t('steam.settings.addGames')}
+            hint={t('steam.settings.addGamesHint')}
+            options={ADD_GAMES_OPTIONS}
             value={current.add_games}
             onChange={(value) => setDraft((previous) => ({ ...previous, add_games: value }))}
           />
           {current.add_games === 'all' && steam.add_games !== 'all' && (
             <Alert severity="info" sx={{ mb: 1.5 }}>
               {t('steam.settings.addGames.allNotice', { count: MAX_NEW_PER_SYNC })}
+            </Alert>
+          )}
+        </Box>
+        <Box>
+          <ModePicker
+            title={t('steam.settings.journal')}
+            hint={t('steam.settings.journalHint')}
+            options={JOURNAL_OPTIONS}
+            value={current.journal_mode}
+            onChange={(value) => setDraft((previous) => ({ ...previous, journal_mode: value }))}
+          />
+          {current.journal_mode === 'all' && steam.journal_mode !== 'all' && (
+            <Alert severity="warning" sx={{ mb: 1.5 }}>
+              {t('steam.settings.journal.allNotice')}
             </Alert>
           )}
         </Box>

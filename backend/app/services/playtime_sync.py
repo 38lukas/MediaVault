@@ -34,6 +34,7 @@ RECENTLY_PLAYED = timedelta(days=14)
 ChangeKind = Literal["new_game", "playtime", "unmatched", "link"]
 Decision = Literal["apply", "skip", "ignore"]
 AddGamesMode = Literal["off", "new", "all"]  # new: first played after connecting; all: also before.
+JournalMode = Literal["off", "new", "all"]  # new: only days after connecting; all: also older last-played days.
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ class SourceGame:
 class SyncSettings:
     add_games: AddGamesMode = "new"
     update_status: bool = True
-    add_journal_days: bool = True
+    journal_mode: JournalMode = "new"
     adopt_steam_total: bool = True  # First match: take the source total if it's higher.
     min_minutes: int = 15  # New playtime needed before a game is added or moved to Playing.
 
@@ -60,7 +61,7 @@ class SyncSettings:
         return cls(
             add_games=account.add_games,
             update_status=account.update_status,
-            add_journal_days=account.add_journal_days,
+            journal_mode=account.journal_mode,
             adopt_steam_total=account.adopt_steam_total,
             min_minutes=account.min_minutes,
         )
@@ -100,6 +101,13 @@ class SyncResult:
 
 def _played_since(game: SourceGame, moment: datetime) -> bool:
     return game.last_played_at is not None and game.last_played_at > moment
+
+
+def _journal_allowed(settings: SyncSettings, game: SourceGame, played_since_link: bool) -> bool:
+    """Whether the game's last-played day may go into the journal."""
+    if game.last_played_at is None or settings.journal_mode == "off":
+        return False
+    return settings.journal_mode == "all" or played_since_link
 
 
 def plan(
@@ -172,8 +180,9 @@ def plan(
                     row=row,
                     playtime_after=game.minutes,
                     status_after=(MediaStatus.PLAYING if played_since_link or recent else MediaStatus.PLAYED).value,
-                    # Like for existing games: no days from before connecting (keeps past journals as they are).
-                    journal_day=game.last_played_at.date() if settings.add_journal_days and played_since_link else None,
+                    journal_day=(
+                        game.last_played_at.date() if _journal_allowed(settings, game, played_since_link) else None
+                    ),
                 )
             )
             continue
@@ -186,14 +195,18 @@ def plan(
         status_after = None
         if settings.update_status and played_since_link and entry.status in NOT_STARTED and gained >= min_gain:
             status_after = MediaStatus.PLAYING.value
+        # The last-played day, when it is new to this sync: more playtime, a first match, or a
+        # changed last-played moment (cleared when the journal mode is switched to "all").
+        last_played_changed = row is None or row.last_played_at != game.last_played_at
         journal_day = None
-        # Only play after linking: an old last-played day would rewrite past journals and recaps.
-        if settings.add_journal_days and after > before and played_since_link:
+        if _journal_allowed(settings, game, played_since_link) and (
+            after > before or first_match or last_played_changed
+        ):
             day = game.last_played_at.date()
             journal_day = None if day in (entry.played_dates or []) else day
 
-        visible = after > before or status_after is not None
-        if not visible and not first_match and row is not None and row.minutes == game.minutes:
+        visible = after > before or status_after is not None or journal_day is not None
+        if not visible and not first_match and not last_played_changed and row.minutes == game.minutes:
             continue  # Nothing at all to do.
         changes.append(
             Change(

@@ -166,6 +166,8 @@ export type PlaytimeProvider = 'steam';
 
 // off: never add games; new: games first played after connecting; all: also games played before.
 export type AddGamesMode = 'off' | 'new' | 'all';
+// off: no journal days; new: only days played after connecting; all: also older last-played days.
+export type JournalMode = 'off' | 'new' | 'all';
 
 // Settings → Steam Sync.
 export interface SteamSyncSettings {
@@ -173,7 +175,7 @@ export interface SteamSyncSettings {
   auto_sync: boolean; // Sync when MediaVault opens.
   add_games: AddGamesMode;
   update_status: boolean; // Backlog / Wishlist / Shelved → Playing.
-  add_journal_days: boolean;
+  journal_mode: JournalMode;
   adopt_steam_total: boolean; // First match: take Steam's total if higher.
   min_minutes: number; // New playtime needed before a game is added or moved.
 }

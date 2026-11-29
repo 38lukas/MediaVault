@@ -91,10 +91,29 @@ export const steamMessages = {
     en: 'Move games from Backlog, Wishlist or Shelved to Playing when you play them.',
     de: 'Spiele aus Backlog, Wunschliste oder Pausiert wechseln zu „Am Spielen“, sobald du sie spielst.',
   },
-  'steam.settings.journal': { en: 'Add journal days', de: 'Journal-Tage eintragen' },
+  'steam.settings.journal': { en: 'Journal days', de: 'Journal-Tage' },
   'steam.settings.journalHint': {
-    en: "Adds the day you last played to the game's journal.",
-    de: 'Trägt den Tag, an dem du zuletzt gespielt hast, ins Journal des Spiels ein.',
+    en: 'Steam reports the day you last played a game. That day can go into the game\'s journal, which also sets "Last played" in your library.',
+    de: 'Steam meldet den Tag, an dem du ein Spiel zuletzt gespielt hast. Dieser Tag kann ins Journal des Spiels, was auch „Zuletzt gespielt“ in deiner Bibliothek setzt.',
+  },
+  'steam.settings.journal.off': { en: 'Off', de: 'Aus' },
+  'steam.settings.journal.offHint': {
+    en: 'Steam never adds journal days.',
+    de: 'Steam trägt nie Journal-Tage ein.',
+  },
+  'steam.settings.journal.new': { en: 'From now on', de: 'Ab jetzt' },
+  'steam.settings.journal.newHint': {
+    en: 'Only days you play after connecting Steam. Past journals stay untouched.',
+    de: 'Nur Tage, an denen du nach dem Verbinden spielst. Frühere Journale bleiben unberührt.',
+  },
+  'steam.settings.journal.all': { en: 'Also older days', de: 'Auch ältere Tage' },
+  'steam.settings.journal.allHint': {
+    en: 'Also the last-played day from before you connected, so "Last played" is right for your whole library.',
+    de: 'Auch der zuletzt gespielte Tag aus der Zeit vor dem Verbinden, damit „Zuletzt gespielt“ für deine ganze Bibliothek stimmt.',
+  },
+  'steam.settings.journal.allNotice': {
+    en: 'The next sync suggests the last-played day for every Steam game in your library, also from past years. That changes past journals, active days, streaks and year recaps. Each game gets only that one day, as Steam reports no earlier days.',
+    de: 'Die nächste Synchronisierung schlägt für jedes Steam-Spiel in deiner Bibliothek den zuletzt gespielten Tag vor, auch aus früheren Jahren. Das verändert frühere Journale, aktive Tage, Serien und Jahresrückblicke. Jedes Spiel bekommt nur diesen einen Tag, weil Steam keine früheren Tage meldet.',
   },
   'steam.settings.adopt': { en: 'Use Steam total on first match', de: 'Steam-Gesamtzeit beim ersten Abgleich übernehmen' },
   'steam.settings.adoptHint': {
@@ -122,7 +141,7 @@ export const steamMessages = {
   'steam.report.title': { en: 'Changes from Steam', de: 'Änderungen von Steam' },
   'steam.review.subtitle': { en: '{count} change(s) · synced at {time}', de: '{count} Änderung(en) · synchronisiert um {time}' },
   'steam.review.group.new': { en: 'New games', de: 'Neue Spiele' },
-  'steam.review.group.playtime': { en: 'Playtime updates', de: 'Spielzeit-Updates' },
+  'steam.review.group.playtime': { en: 'Updates to your games', de: 'Änderungen an deinen Spielen' },
   'steam.review.group.unmatched': { en: 'Not found on IGDB', de: 'Nicht in IGDB gefunden' },
   'steam.review.unmatchedHint': {
     en: '{time} on Steam. Add it by hand, or ignore it.',
@@ -134,8 +153,8 @@ export const steamMessages = {
   'steam.review.stat.journalDays': { en: 'Journal days', de: 'Journal-Tage' },
   'steam.review.stat.statuses': { en: 'Status changes', de: 'Statusänderungen' },
   'steam.review.noJournalDays': {
-    en: 'No journal days: Steam only reports the day you last played, and days from before you connected Steam are not added, so past journals and recaps stay as they are.',
-    de: 'Keine Journal-Tage: Steam meldet nur den Tag, an dem du zuletzt gespielt hast, und Tage aus der Zeit vor dem Verbinden werden nicht eingetragen. So bleiben frühere Journale und Rückblicke unverändert.',
+    en: 'No journal days: days from before you connected Steam are only added with the journal setting "Also older days" (Settings → Steam Sync).',
+    de: 'Keine Journal-Tage: Tage aus der Zeit vor dem Verbinden werden nur mit der Journal-Einstellung „Auch ältere Tage“ eingetragen (Einstellungen → Steam-Sync).',
   },
   'steam.review.firstMatch': { en: 'First match', de: 'Erster Abgleich' },
   'steam.review.apply': { en: 'Apply', de: 'Übernehmen' },
