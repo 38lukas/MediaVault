@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Box, Button, Typography } from '@mui/material';
-import { BookshelfIcon, CalendarMonthOutlinedIcon, FormatListBulletedOutlinedIcon, PeopleOutlinedIcon, PersonOutlinedIcon, SettingsIcon } from '@/lib/icons';
+import { useRef } from 'react';
+import { BookshelfIcon, CalendarMonthOutlinedIcon, EmojiEventsOutlinedIcon, FormatListBulletedOutlinedIcon, PeopleOutlinedIcon, PersonOutlinedIcon, SettingsIcon } from '@/lib/icons';
+import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
@@ -52,6 +54,14 @@ const NAV_ITEMS = [
     hideWhileViewing: false,
   },
   {
+    id: 'achievements',
+    label: 'nav.achievements',
+    href: '/achievements',
+    icon: EmojiEventsOutlinedIcon,
+    isActive: (pathname: string) => pathname.startsWith('/achievements'),
+    hideWhileViewing: false,
+  },
+  {
     id: 'settings',
     label: 'nav.settings',
     href: '/settings',
@@ -78,6 +88,17 @@ export function AppHeader() {
     skip: !username,
   });
   const avatarSrc = settings?.avatar_path ?? null;
+  const unlockSecret = useUnlockSecret();
+  // Easter egg: seven quick clicks on the logo crack the vault.
+  const logoClicks = useRef<number[]>([]);
+  const onLogoClick = () => {
+    const now = Date.now();
+    logoClicks.current = [...logoClicks.current.filter((at) => now - at < 3000), now];
+    if (logoClicks.current.length >= 7) {
+      logoClicks.current = [];
+      unlockSecret('vault_cracker');
+    }
+  };
 
   return (
     <Box
@@ -95,6 +116,7 @@ export function AppHeader() {
         variant="h4"
         component={Link}
         href="/"
+        onClick={onLogoClick}
         sx={{
           fontWeight: 'bold',
           lineHeight: 1,

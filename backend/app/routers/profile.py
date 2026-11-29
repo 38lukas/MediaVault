@@ -160,7 +160,46 @@ def _achievement_context(
         .filter(models.LinkedAccount.username == username)
         .first()
         is not None,
+        ui_unlocks={
+            row.achievement_id: row.unlocked_at.date()
+            for row in db.query(models.AchievementUnlock)
+            .filter(models.AchievementUnlock.username == username)
+            .all()
+        },
     )
+
+
+@router.post("/secrets/{secret_id}", response_model=schemas.SecretUnlockResponse)
+def unlock_secret(
+    secret_id: str,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Record an easter egg found in the app. Unlocking twice is fine; new says whether it is new."""
+    if secret_id not in achievements.UI_SECRETS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown secret")
+    rarity = achievements.secret_rarity(secret_id)
+    existing = (
+        db.query(models.AchievementUnlock)
+        .filter(
+            models.AchievementUnlock.username == username,
+            models.AchievementUnlock.achievement_id == secret_id,
+        )
+        .first()
+    )
+    if existing is not None:
+        return schemas.SecretUnlockResponse(id=secret_id, new=False, rarity=rarity)
+    db.add(
+        models.AchievementUnlock(
+            username=username, achievement_id=secret_id, unlocked_at=datetime.now(timezone.utc)
+        )
+    )
+    try:
+        db.commit()
+    except IntegrityError:  # Same secret reported twice at once.
+        db.rollback()
+        return schemas.SecretUnlockResponse(id=secret_id, new=False, rarity=rarity)
+    return schemas.SecretUnlockResponse(id=secret_id, new=True, rarity=rarity)
 
 
 @router.put("/favorites/{slot}", response_model=list[schemas.FavoriteGroup])

@@ -1,4 +1,10 @@
-import type { FavoriteCategory, FavoriteGroup, ProfileStats, YearRecap } from '@/types/profile';
+import type {
+  AchievementRarity,
+  FavoriteCategory,
+  FavoriteGroup,
+  ProfileStats,
+  YearRecap,
+} from '@/types/profile';
 import { mediaApi } from './baseApi';
 
 export interface FavoriteSlotUpdate {
@@ -9,6 +15,13 @@ export interface FavoriteSlotUpdate {
   external_id: string | null;
   poster_path: string | null;
   is_number_one: boolean;
+}
+
+// Result of reporting an easter egg; new is false when it was already unlocked.
+export interface SecretUnlock {
+  id: string;
+  new: boolean;
+  rarity: AchievementRarity;
 }
 
 // Profile stats endpoint.
@@ -31,8 +44,17 @@ export const profileEndpoints = mediaApi.injectEndpoints({
       }),
       invalidatesTags: ['ProfileStats'],
     }),
+    // Easter egg found in the app; refetches the stats only when it is new.
+    unlockSecret: builder.mutation<SecretUnlock, string>({
+      query: (id) => ({ url: `/profile/secrets/${encodeURIComponent(id)}`, method: 'POST' }),
+      invalidatesTags: (result) => (result?.new ? ['ProfileStats'] : []),
+    }),
   }),
 });
 
-export const { useGetProfileStatsQuery, useGetYearRecapQuery, useUpdateFavoriteSlotMutation } =
-  profileEndpoints;
+export const {
+  useGetProfileStatsQuery,
+  useGetYearRecapQuery,
+  useUpdateFavoriteSlotMutation,
+  useUnlockSecretMutation,
+} = profileEndpoints;

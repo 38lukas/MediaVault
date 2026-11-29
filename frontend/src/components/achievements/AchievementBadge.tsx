@@ -1,10 +1,9 @@
 'use client';
 
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, type ElementType, type ReactNode } from 'react';
 import { keyframes } from '@emotion/react';
 import { Box, type BoxProps } from '@mui/material';
-import type { SvgIconComponent } from '@mui/icons-material';
-import QuestionMarkRoundedIcon from '@mui/icons-material/QuestionMarkRounded';
+import { QuestionMarkRoundedIcon } from '@/lib/icons';
 import type { AchievementRarity } from '@/types/profile';
 import { RARITY_STYLE } from './catalog';
 
@@ -66,7 +65,7 @@ const PARTICLES = [
 
 export interface AchievementBadgeProps extends Omit<BoxProps, 'children'> {
   rarity: AchievementRarity | null; // null = locked
-  icon?: SvgIconComponent;
+  icon?: ElementType;
   secret?: boolean; // locked secret: question mark instead of the emblem
   size?: number;
   progress?: number; // 0..1, ring around locked badges

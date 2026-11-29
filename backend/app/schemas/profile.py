@@ -12,7 +12,8 @@ FavoriteCategory = Literal["All", "Game", "Movie", "Series", "Anime", "Book"]
 
 AchievementRarity = Literal["Bronze", "Silver", "Gold", "Platinum", "Mythic"]
 AchievementCategory = Literal[
-    "collection", "completion", "time", "dedication", "critic", "explorer", "social", "secret", "seasons"
+    "collection", "completion", "time", "dedication", "critic", "explorer", "social", "secret", "hidden",
+    "seasons",
 ]
 
 class FinishedCounts(BaseModel):
@@ -289,3 +290,11 @@ class YearRecapResponse(BaseModel):
     eras: RecapEras | None = None
     friends: list[RecapFriend] = []  # Own recap only; empty in friend view.
     covers: list[str] = []  # Unique cover URLs of the year's titles, most logged first; for the intro cover wall.
+
+
+class SecretUnlockResponse(BaseModel):
+    """Result of reporting an easter egg; new is false when it was already unlocked."""
+
+    id: str
+    new: bool
+    rarity: AchievementRarity

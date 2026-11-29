@@ -182,3 +182,19 @@ def test_stats_achievements_count_only_own_friends_and_lists(client, db):
     assert by_id["friends"]["value"] == 0
     assert by_id["lists"]["value"] == 1 and by_id["lists"]["tiers"][0]["unlocked"]
     assert body["achievement_summary"]["unlocked"] >= 1
+
+
+def test_unlock_secret_is_idempotent_and_shows_in_stats(client, db):
+    add_user(db, "alice")
+    first = client.post("/api/profile/secrets/konami", headers=ALICE).json()
+    again = client.post("/api/profile/secrets/konami", headers=ALICE).json()
+    assert first == {"id": "konami", "new": True, "rarity": "Gold"} and again["new"] is False
+    assert len(db.rows(models.AchievementUnlock)) == 1
+    body = client.get("/api/profile/stats", headers=ALICE).json()
+    assert {a["id"]: a for a in body["achievements"]}["konami"]["tiers"][0]["unlocked"]
+
+
+def test_unlock_unknown_secret_is_404(client, db):
+    add_user(db, "alice")
+    assert client.post("/api/profile/secrets/free_xp", headers=ALICE).status_code == 404
+    assert client.post("/api/profile/secrets/konami").status_code == 401

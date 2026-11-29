@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   Box,
@@ -15,6 +15,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { CasinoOutlinedIcon, ImageOutlinedIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { MultiFilterSelect } from '@/components/library/MultiFilterSelect';
 import { useT } from '@/i18n';
@@ -53,7 +54,14 @@ export function RandomPickDialog({ open, items, initialTypeFilter, onClose, onOp
   );
   const picked = candidates.find((item) => item.id === pickedId) ?? null;
 
-  const roll = () => setPickedId(pickRandom(candidates, pickedId)?.id ?? null);
+  // Easter egg: ten rolls in one sitting.
+  const unlockSecret = useUnlockSecret();
+  const rolls = useRef(0);
+  const roll = () => {
+    setPickedId(pickRandom(candidates, pickedId)?.id ?? null);
+    rolls.current += 1;
+    if (rolls.current === 10) unlockSecret('fate');
+  };
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">

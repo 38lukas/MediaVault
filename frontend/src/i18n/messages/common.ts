@@ -22,6 +22,7 @@ export const commonMessages = {
   'nav.friends': { en: 'Friends', de: 'Freunde' },
   'nav.library': { en: 'Library', de: 'Bibliothek' },
   'nav.lists': { en: 'Lists', de: 'Listen' },
+  'nav.achievements': { en: 'Achievements', de: 'Erfolge' },
   'nav.journal': { en: 'Journal', de: 'Tagebuch' },
   'nav.settings': { en: 'Settings', de: 'Einstellungen' },
 

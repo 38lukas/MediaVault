@@ -3,7 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { keyframes } from '@emotion/react';
 import { Box, Tooltip, Typography } from '@mui/material';
-import { useLocale, useT } from '@/i18n';
+import { isTranslationKey, useLocale, useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import type { Achievement, AchievementRarity, AchievementTier } from '@/types/profile';
 import { AchievementBadge } from './AchievementBadge';
@@ -139,13 +139,14 @@ export function TrackTooltipBody({ achievement }: { achievement: Achievement }) 
   const state = trackState(achievement);
 
   if (!state.revealed) {
+    const hintKey = `achievement.${achievement.kind}.hint`;
     return (
       <Box sx={{ py: 0.25, px: 0.5, maxWidth: 240 }}>
         <Typography variant="body2" sx={{ fontWeight: 700, color: palette.textOnDark }}>
           {t('achievements.secretTitle')}
         </Typography>
         <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
-          {t('achievements.secretHint')}
+          {isTranslationKey(hintKey) ? t('achievements.hint', { hint: t(hintKey) }) : t('achievements.secretHint')}
         </Typography>
       </Box>
     );

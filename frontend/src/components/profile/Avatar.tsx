@@ -1,7 +1,8 @@
 'use client';
 
-import { ChangeEvent, useRef } from 'react';
+import { ChangeEvent, useEffect, useRef } from 'react';
 import { Box, CircularProgress } from '@mui/material';
+import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { EditOutlinedIcon } from '@/lib/icons';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
@@ -25,6 +26,20 @@ export function Avatar({ username, readOnly = false }: AvatarProps) {
 
   const imageSrc = settings?.avatar_path ?? null;
 
+  // Easter egg: admire your own avatar for eight seconds.
+  const unlockSecret = useUnlockSecret();
+  const admireTimer = useRef<number | null>(null);
+  const stopAdmiring = () => {
+    if (admireTimer.current !== null) window.clearTimeout(admireTimer.current);
+    admireTimer.current = null;
+  };
+  const startAdmiring = () => {
+    if (readOnly) return;
+    stopAdmiring();
+    admireTimer.current = window.setTimeout(() => unlockSecret('mirror'), 8000);
+  };
+  useEffect(() => stopAdmiring, []);
+
   const openPicker = () => {
     if (readOnly || uploadState.isLoading) return;
     inputRef.current?.click();
@@ -42,6 +57,8 @@ export function Avatar({ username, readOnly = false }: AvatarProps) {
   const content = (
     <>
       <Box
+        onMouseEnter={startAdmiring}
+        onMouseLeave={stopAdmiring}
         sx={{
           width: 160,
           height: 160,

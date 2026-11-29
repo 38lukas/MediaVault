@@ -1,16 +1,16 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import Link from 'next/link';
 import { Box, ButtonBase, Typography } from '@mui/material';
-import AppsRoundedIcon from '@mui/icons-material/AppsRounded';
 import { useT } from '@/i18n';
+import { AppsOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import type { Achievement, AchievementSummary } from '@/types/profile';
-import { AchievementBadge } from './achievements/AchievementBadge';
-import { AchievementsDialog } from './achievements/AchievementsDialog';
-import { DarkTooltip, ProgressBar, TrackBadge, TrackTooltipBody } from './achievements/AchievementParts';
-import { latestUnlock, RARITY_STYLE, rankName, showcaseScore, trackState } from './achievements/catalog';
-import { levelRarity } from './achievements/level';
+import { AchievementBadge } from '@/components/achievements/AchievementBadge';
+import { DarkTooltip, ProgressBar, TrackBadge, TrackTooltipBody } from '@/components/achievements/AchievementParts';
+import { latestUnlock, RARITY_STYLE, rankName, showcaseScore, trackState } from '@/components/achievements/catalog';
+import { levelRarity } from '@/components/achievements/level';
 
 interface AchievementsProps {
   achievements: Achievement[];
@@ -42,7 +42,6 @@ function showcase(achievements: Achievement[]): Achievement[] {
 
 export function Achievements({ achievements, summary }: AchievementsProps) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const visible = useMemo(() => showcase(achievements), [achievements]);
   const rarity = levelRarity(summary.level);
   const span = Math.max(1, summary.level_end - summary.level_start);
@@ -54,7 +53,8 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
           {t('achievements.title')}
         </Typography>
         <ButtonBase
-          onClick={() => setOpen(true)}
+          component={Link}
+          href="/achievements"
           aria-label={t('achievements.viewAll')}
           sx={{
             display: 'grid',
@@ -97,7 +97,8 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
         ))}
         <DarkTooltip title={t('achievements.viewAll')}>
           <ButtonBase
-            onClick={() => setOpen(true)}
+            component={Link}
+            href="/achievements"
             aria-label={t('achievements.viewAll')}
             sx={{
               width: ICON_SIZE,
@@ -118,7 +119,7 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
                   transition: 'color 0.15s ease',
                 }}
               >
-                <AppsRoundedIcon sx={{ fontSize: 20 }} />
+                <AppsOutlinedIcon sx={{ fontSize: 20 }} />
                 <Typography sx={{ fontSize: '0.62rem', fontWeight: 800, lineHeight: 1.1, color: 'inherit' }}>
                   {summary.unlocked}/{summary.total}
                 </Typography>
@@ -128,12 +129,6 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
         </DarkTooltip>
       </Box>
 
-      <AchievementsDialog
-        open={open}
-        onClose={() => setOpen(false)}
-        achievements={achievements}
-        summary={summary}
-      />
     </Box>
   );
 }

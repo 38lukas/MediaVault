@@ -88,3 +88,41 @@ def test_summary_levels_and_counts():
     assert summary.level == 1 and summary.level_end == level_start(2) == 50
     assert summary.rarity_counts["Bronze"] == 2
     assert summary.total == sum(len(a.tiers) for a in achievements)
+
+
+def test_funny_secrets():
+    entries = [
+        entry(status="Dropped", playtime=50 * 60),
+        entry(media_type="Movie", status="Watched", rating=3, number_of_rewatches=5),
+        entry(
+            started_at=datetime(2026, 3, 1, 10, tzinfo=timezone.utc),
+            finished_at=datetime(2026, 3, 1, 22, tzinfo=timezone.utc),
+        ),
+        entry(media_type="Movie", status="Watched", genres=["Horror"], played_dates=[date(2026, 11, 13)]),
+    ]
+    achievements = by_id(entries)
+    for secret in ("sunk_cost", "guilty_pleasure", "on_repeat", "speedrun", "friday_13th"):
+        assert achievements[secret].tiers[0].unlocked, secret
+    assert not achievements["pile_of_shame"].tiers[0].unlocked
+
+
+def test_the_answer_needs_exactly_42_in_a_closed_year():
+    def finishes(year, n):
+        return [entry(finished_at=datetime(year, 5, 1, tzinfo=timezone.utc)) for _ in range(n)]
+
+    assert by_id(finishes(2025, 42))["the_answer"].tiers[0].unlocked
+    assert not by_id(finishes(2025, 43))["the_answer"].tiers[0].unlocked
+    assert not by_id(finishes(2026, 42))["the_answer"].tiers[0].unlocked  # 2026 is still running
+
+
+def test_ui_secrets_come_from_recorded_unlocks():
+    achievements = by_id([], ui_unlocks={"konami": date(2026, 11, 2)})
+    assert achievements["konami"].category == "hidden"
+    assert achievements["konami"].tiers[0].unlocked_at == date(2026, 11, 2)
+    assert not achievements["mirror"].tiers[0].unlocked
+
+
+def test_every_ui_secret_has_a_track():
+    from app.services.achievements import UI_SECRETS, secret_rarity
+
+    assert all(secret_rarity(secret) for secret in UI_SECRETS)

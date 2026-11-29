@@ -68,6 +68,7 @@ export {
   useGetProfileStatsQuery,
   useGetYearRecapQuery,
   useUpdateFavoriteSlotMutation,
+  useUnlockSecretMutation,
 } from './profileEndpoints';
 
 export {

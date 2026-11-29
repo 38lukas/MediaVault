@@ -29,6 +29,7 @@ export const ACHIEVEMENT_CATEGORIES = [
   'explorer',
   'social',
   'secret',
+  'hidden',
   'seasons',
 ] as const;
 export type AchievementCategory = (typeof ACHIEVEMENT_CATEGORIES)[number];

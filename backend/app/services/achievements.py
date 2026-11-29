@@ -49,6 +49,7 @@ class AchievementContext:
     friends: int = 0
     lists: int = 0
     steam_linked: bool = False
+    ui_unlocks: dict[str, date] = field(default_factory=dict)  # UI easter eggs -> unlock day
     # Derived once; filled in __post_init__.
     finished: list[models.MediaEntry] = field(default_factory=list)
     journal: dict[date, set[str]] = field(default_factory=dict)  # day -> media types logged
@@ -114,8 +115,12 @@ def _names(values) -> set[str]:
     return {value.strip().casefold() for value in values or [] if value and value.strip()}
 
 
-def _has_genre(entry: models.MediaEntry, word: str) -> bool:
-    return any(word in genre for genre in _names(entry.genres))
+def _has_genre(entry: models.MediaEntry, words: tuple[str, ...]) -> bool:
+    return any(word in genre for genre in _names(entry.genres) for word in words)
+
+
+HORROR = ("horror",)
+ROMANCE = ("romance", "romanze", "liebes")
 
 
 def _max_group(groups: Counter) -> Progress:
@@ -245,7 +250,9 @@ def _platforms(ctx: AchievementContext) -> Progress:
     )
 
 
-def _on_days(month: int, days: range, genre: str | None = None) -> Callable[[AchievementContext], Progress]:
+def _on_days(
+    month: int, days: range, genre: tuple[str, ...] | None = None
+) -> Callable[[AchievementContext], Progress]:
     def metric(ctx: AchievementContext) -> Progress:
         return _first(
             day
@@ -271,6 +278,44 @@ def _count(predicate: Callable[[models.MediaEntry], bool]) -> Callable[[Achievem
     return lambda ctx: Progress(sum(1 for e in ctx.entries if predicate(e)))
 
 
+def _friday_13th(ctx: AchievementContext) -> Progress:
+    return _first(
+        day
+        for e in ctx.entries
+        if _has_genre(e, HORROR)
+        for day in e.played_dates or []
+        if day.day == 13 and day.weekday() == 4
+    )
+
+
+def _speedrun(ctx: AchievementContext) -> Progress:
+    """A game started and finished on the same day."""
+    return _first(
+        _day(e.finished_at)
+        for e in ctx.finished
+        if e.media_type in GAME_TYPES
+        and e.started_at
+        and e.finished_at
+        and _day(e.started_at) == _day(e.finished_at)
+    )
+
+
+def _the_answer(ctx: AchievementContext) -> Progress:
+    """Exactly 42 finishes in a year that is already over."""
+    per_year = Counter(completion_year(e.finished_at) for e in ctx.finished if e.finished_at)
+    return Progress(int(any(count == 42 and year < ctx.today.year for year, count in per_year.items())))
+
+
+def _ui(secret: str) -> Callable[[AchievementContext], Progress]:
+    return lambda ctx: Progress(1, [ctx.ui_unlocks[secret]]) if secret in ctx.ui_unlocks else Progress(0)
+
+
+PILE_STATUSES = {MediaStatus.BACKLOG.value, MediaStatus.WISHLIST.value, MediaStatus.WATCHLIST.value}
+
+# Easter eggs found in the app itself; the frontend reports them (POST /profile/secrets/{id}).
+UI_SECRETS = ("konami", "vault_cracker", "night_owl", "mirror", "curious", "easter_egg", "fate")
+
+
 # --- catalog ----------------------------------------------------------------------------
 
 COUNT_TIERS = ((10, B), (50, S), (100, G), (250, P), (500, M))
@@ -280,10 +325,16 @@ TRACKS: tuple[Track, ...] = (
     Track("games_logged", "collection", COUNT_TIERS, _logged(MediaType.GAME.value), star_step=250),
     Track("movies_logged", "collection", COUNT_TIERS, _logged(MediaType.MOVIE.value), star_step=250),
     Track("series_logged", "collection", COUNT_TIERS, _logged(MediaType.SERIES.value), star_step=250),
-    Track("anime_logged", "collection", COUNT_TIERS, _logged(MediaType.ANIME.value), star_step=250),
-    Track("books_logged", "collection", COUNT_TIERS, _logged(MediaType.BOOK.value), star_step=250),
     Track(
-        "library_size", "collection", ((100, B), (500, S), (1000, G), (2000, P), (5000, M)),
+        "anime_logged", "collection", ((10, B), (25, S), (50, G), (100, P), (250, M)),
+        _logged(MediaType.ANIME.value), star_step=100,
+    ),
+    Track(
+        "books_logged", "collection", ((5, B), (25, S), (50, G), (100, P), (250, M)),
+        _logged(MediaType.BOOK.value), star_step=100,
+    ),
+    Track(
+        "library_size", "collection", ((100, B), (250, S), (500, G), (1000, P), (2500, M)),
         lambda ctx: _dated([_created(e) for e in ctx.entries]), star_step=1000,
     ),
     Track("favorites", "collection", ((1, B), (10, S), (25, G)), _count(lambda e: bool(e.is_favorite))),
@@ -292,9 +343,9 @@ TRACKS: tuple[Track, ...] = (
         "finished_total", "completion", ((10, B), (100, S), (250, G), (500, P), (1000, M)),
         _finished_total, star_step=500,
     ),
-    Track("all_rounder", "completion", ((1, B), (10, S), (25, G), (50, P), (100, M)), _all_rounder),
+    Track("all_rounder", "completion", ((1, B), (5, S), (10, G), (25, P), (50, M)), _all_rounder),
     Track(
-        "rewatches", "completion", ((5, B), (25, S), (100, G)),
+        "rewatches", "completion", ((5, B), (20, S), (50, G)),
         lambda ctx: Progress(sum(e.number_of_rewatches or 0 for e in ctx.entries)),
     ),
     Track("dropped", "completion", ((5, B), (25, S)), _count(lambda e: e.status == MediaStatus.DROPPED.value)),
@@ -308,16 +359,16 @@ TRACKS: tuple[Track, ...] = (
         "hours_watch", "time", ((50, B), (250, S), (1000, G), (2500, P), (5000, M)),
         _hours("movie", "series", "anime"),
     ),
-    Track("single_game", "time", ((50, B), (100, S), (500, G), (1000, P), (2000, M)), _single_game),
-    Track("long_show", "time", ((50, B), (100, S), (250, G), (500, P), (1000, M)), _long_show),
+    Track("single_game", "time", ((25, B), (100, S), (250, G), (500, P), (1000, M)), _single_game),
+    Track("long_show", "time", ((50, B), (100, S), (200, G), (500, P), (1000, M)), _long_show),
     # Dedication (journal)
     Track("streak", "dedication", ((7, B), (30, S), (100, G), (200, P), (365, M)), _streak, star_step=365),
     Track(
         "journal_days", "dedication", ((30, B), (100, S), (250, G), (500, P), (1000, M)),
         _journal_days, star_step=500,
     ),
-    Track("devotion", "dedication", ((10, B), (30, S), (100, G), (365, P)), _devotion),
-    Track("busy_day", "dedication", ((3, B), (5, S), (8, G), (12, P)), _busy_day),
+    Track("devotion", "dedication", ((5, B), (10, S), (20, G), (40, P)), _devotion),
+    Track("busy_day", "dedication", ((3, B), (4, S), (5, G)), _busy_day),
     # Critic
     Track(
         "ratings", "critic", ((10, B), (100, S), (250, G), (500, P), (1000, M)),
@@ -328,32 +379,69 @@ TRACKS: tuple[Track, ...] = (
         lambda ctx: Progress(len(_rated(ctx, 10))),
     ),
     Track("full_scale", "critic", ((10, G),), _full_scale),
-    Track("notes", "critic", ((5, B), (25, S), (100, G)), _count(lambda e: bool((e.notes or "").strip()))),
+    Track("notes", "critic", ((5, B), (20, S), (50, G)), _count(lambda e: bool((e.notes or "").strip()))),
     # Explorer
-    Track("genres", "explorer", ((10, B), (25, S), (50, G), (100, P)), _genres),
-    Track("decades", "explorer", ((3, B), (5, S), (7, G), (9, P)), _decades),
-    Track("classics", "explorer", ((25, B), (40, S), (60, G), (80, P), (100, M)), _classics),
+    Track("genres", "explorer", ((10, B), (20, S), (35, G), (50, P)), _genres),
+    Track("decades", "explorer", ((3, B), (4, S), (5, G), (7, P)), _decades),
+    Track("classics", "explorer", ((20, B), (30, S), (40, G), (50, P), (75, M)), _classics),
     Track("fresh", "explorer", ((1, B), (10, S), (25, G), (50, P)), _fresh),
-    Track("franchise", "explorer", ((3, B), (5, S), (10, G), (20, P)), _same_group("franchises")),
+    Track("franchise", "explorer", ((3, B), (5, S), (8, G), (12, P)), _same_group("franchises")),
     Track(
-        "creator", "explorer", ((3, B), (5, S), (10, G), (20, P)),
+        "creator", "explorer", ((3, B), (5, S), (10, G), (15, P)),
         _same_group("directors", "creators", "developers", "authors"),
     ),
-    Track("platforms", "explorer", ((2, B), (4, S), (6, G), (10, P)), _platforms),
+    Track("platforms", "explorer", ((2, B), (3, S), (5, G), (7, P)), _platforms),
     # Social
-    Track("friends", "social", ((1, B), (3, S), (10, G)), lambda ctx: Progress(ctx.friends)),
-    Track("lists", "social", ((1, B), (5, S), (15, G)), lambda ctx: Progress(ctx.lists)),
+    Track("friends", "social", ((1, B), (3, S), (5, G)), lambda ctx: Progress(ctx.friends)),
+    Track("lists", "social", ((1, B), (3, S), (10, G)), lambda ctx: Progress(ctx.lists)),
     Track("steam", "social", ((1, B),), lambda ctx: Progress(int(ctx.steam_linked))),
-    # Secret: hidden until unlocked
+    # Secrets from the library and journal: hidden until unlocked.
     Track("harsh", "secret", ((1, B),), lambda ctx: Progress(len(_rated(ctx, 1))), secret=True),
+    Track("pile_of_shame", "secret", ((100, B),), _count(lambda e: e.status in PILE_STATUSES), secret=True),
     Track("new_year", "secret", ((1, S),), _on_days(1, range(1, 2)), secret=True),
     Track("holidays", "secret", ((1, S),), _on_days(12, range(24, 27)), secret=True),
     Track("comeback", "secret", ((1, S),), _comeback, secret=True),
-    Track("halloween", "secret", ((1, G),), _on_days(10, range(31, 32), "horror"), secret=True),
-    Track("valentine", "secret", ((1, G),), _on_days(2, range(14, 15), "romance"), secret=True),
+    Track(
+        "sunk_cost", "secret", ((1, S),),
+        _count(
+            lambda e: e.media_type in GAME_TYPES
+            and e.status == MediaStatus.DROPPED.value
+            and (e.playtime or 0) >= 50 * 60
+        ),
+        secret=True,
+    ),
+    Track(
+        "guilty_pleasure", "secret", ((1, S),),
+        _count(lambda e: (e.number_of_rewatches or 0) >= 1 and bool(e.rating) and e.rating <= 4),
+        secret=True,
+    ),
+    Track(
+        "on_repeat", "secret", ((5, S),),
+        lambda ctx: Progress(max((e.number_of_rewatches or 0 for e in ctx.entries), default=0)),
+        secret=True,
+    ),
+    Track("speedrun", "secret", ((1, S),), _speedrun, secret=True),
+    Track("the_answer", "secret", ((1, G),), _the_answer, secret=True),
+    Track("halloween", "secret", ((1, G),), _on_days(10, range(31, 32), HORROR), secret=True),
+    Track("valentine", "secret", ((1, G),), _on_days(2, range(14, 15), ROMANCE), secret=True),
+    Track("friday_13th", "secret", ((1, G),), _friday_13th, secret=True),
     Track("media_mix", "secret", ((4, G),), _media_mix, secret=True),
     Track("leap_day", "secret", ((1, P),), _on_days(2, range(29, 30)), secret=True),
+    # Easter eggs hidden in the app itself.
+    Track("night_owl", "hidden", ((1, B),), _ui("night_owl"), secret=True),
+    Track("mirror", "hidden", ((1, B),), _ui("mirror"), secret=True),
+    Track("curious", "hidden", ((1, B),), _ui("curious"), secret=True),
+    Track("fate", "hidden", ((1, S),), _ui("fate"), secret=True),
+    Track("vault_cracker", "hidden", ((1, S),), _ui("vault_cracker"), secret=True),
+    Track("easter_egg", "hidden", ((1, G),), _ui("easter_egg"), secret=True),
+    Track("konami", "hidden", ((1, G),), _ui("konami"), secret=True),
 )
+
+
+def secret_rarity(secret_id: str) -> str:
+    """Rarity of a single-tier secret track."""
+    return next(track.tiers[0][1] for track in TRACKS if track.id == secret_id)
+
 
 YEAR_FINISHED_TIERS = ((12, B), (26, S), (52, G), (100, P), (200, M))
 YEAR_DAYS_TIERS = ((30, B), (100, S), (200, G), (300, P), (365, M))
