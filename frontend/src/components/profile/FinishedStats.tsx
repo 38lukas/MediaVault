@@ -22,42 +22,45 @@ interface FinishedStatsProps {
   finished: FinishedCounts;
 }
 
+// Shared height so the total and per-type chips line up in one row.
+const CHIP_HEIGHT = 40;
+
 // Finished counts: total plus per media type.
 export function FinishedStats({ label, finished }: FinishedStatsProps) {
   const t = useT();
   return (
-    <Box sx={{ flex: '1 1 28rem', minWidth: 0 }}>
+    <Box sx={{ minWidth: 0 }}>
       <SectionDivider label={label} />
 
       <Box
         sx={{
           display: 'flex',
           flexWrap: 'wrap',
-          alignItems: 'center',
+          alignItems: 'stretch',
           gap: 1,
         }}
       >
         <Box
           sx={{
             display: 'inline-flex',
-            alignItems: 'baseline',
-            gap: 1,
-            px: 2,
-            py: 1.25,
+            alignItems: 'center',
+            gap: 0.75,
+            px: 1.75,
+            height: CHIP_HEIGHT,
             borderRadius: 1.5,
-            border: `1px solid ${palette.border}`,
+            border: `1px solid ${palette.primary}`,
             backgroundColor: palette.surface,
           }}
         >
           <Typography
-            variant="h5"
+            variant="h6"
             component="span"
             sx={{ fontWeight: 700, color: palette.primary, lineHeight: 1.2 }}
           >
             {finished.total}
           </Typography>
           <Typography
-            variant="h5"
+            variant="h6"
             component="span"
             sx={{ fontWeight: 400, color: palette.primary, lineHeight: 1.2 }}
           >
@@ -70,10 +73,10 @@ export function FinishedStats({ label, finished }: FinishedStatsProps) {
             key={key}
             sx={{
               display: 'inline-flex',
-              alignItems: 'baseline',
+              alignItems: 'center',
               gap: 0.6,
-              px: 1.1,
-              py: 0.65,
+              px: 1.25,
+              height: CHIP_HEIGHT,
               borderRadius: 1.5,
               border: `1px solid ${palette.borderSubtle}`,
               backgroundColor: palette.fieldBg,

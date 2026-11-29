@@ -56,47 +56,47 @@ export default function ProfilePage() {
             <Box
               sx={{
                 display: 'flex',
-                alignItems: 'center',
-                gap: 5,
                 flexWrap: 'wrap',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                columnGap: 6,
+                rowGap: 4,
+                p: { xs: 2.5, md: 3.5 },
+                borderRadius: 3,
+                border: `1px solid ${palette.border}`,
+                backgroundColor: palette.surface,
               }}
             >
-              {show('avatar') && <Avatar username={displayName} readOnly={Boolean(viewingAs)} />}
-              {show('avatar') && displayName && (
-                <Typography
-                  variant="h3"
-                  component="h1"
-                  sx={{
-                    fontWeight: 700,
-                    color: palette.primary,
-                    lineHeight: 1.15,
-                  }}
-                >
-                  {displayName}
-                </Typography>
+              {show('avatar') && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0, alignSelf: 'center' }}>
+                  <Avatar username={displayName} readOnly={Boolean(viewingAs)} />
+                  {displayName && (
+                    <Typography
+                      variant="h3"
+                      component="h1"
+                      sx={{
+                        fontWeight: 700,
+                        color: palette.primary,
+                        lineHeight: 1.15,
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {displayName}
+                    </Typography>
+                  )}
+                </Box>
               )}
               {show('rating') && (
-                <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.25 }}>
                   <RatingDistributionChart
                     distribution={data.rating_distribution}
                     unratedCount={data.unrated_count}
                   />
                   {averageRating != null && (
                     <Typography
-                      variant="h6"
+                      variant="body1"
                       component="p"
-                      sx={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        mt: 1,
-                        mb: 0,
-                        fontWeight: 500,
-                        lineHeight: 1.2,
-                        color: palette.primary,
-                        whiteSpace: 'nowrap',
-                      }}
+                      sx={{ fontWeight: 600, color: palette.primary, whiteSpace: 'nowrap' }}
                     >
                       {t('profile.averageRating', {
                         value: averageRating.toLocaleString(locale, {
@@ -114,10 +114,10 @@ export default function ProfilePage() {
           {(show('finished_all_time') || show('finished_year')) && (
             <Box
               sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'flex-start',
-                gap: 4,
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' },
+                columnGap: 5,
+                rowGap: 3,
               }}
             >
               {show('finished_all_time') && (

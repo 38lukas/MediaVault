@@ -97,7 +97,7 @@ export function Achievements({ achievements }: AchievementsProps) {
       <Typography
         variant="subtitle2"
         component="h2"
-        sx={{ fontWeight: 700, letterSpacing: 0.4, mb: 1.5 }}
+        sx={{ fontWeight: 700, letterSpacing: 0.4, mb: 0.5 }}
       >
         {t('achievements.title')}
       </Typography>

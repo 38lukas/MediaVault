@@ -151,29 +151,40 @@ export function RatingDistributionChart({
   const maxCount = Math.max(ratedMax, showUnrated ? unratedCount : 0);
 
   return (
-    <Box sx={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-      {hasUnrated && (
-        <Typography
-          component="button"
-          type="button"
-          variant="caption"
-          onClick={() => setShowUnrated((visible) => !visible)}
-          sx={{
-            mb: 0.75,
-            ml: 0.5,
-            p: 0,
-            border: 'none',
-            background: 'none',
-            cursor: 'pointer',
-            color: 'text.secondary',
-            textDecoration: 'none',
-            font: 'inherit',
-            '&:hover': { color: 'text.primary' },
-          }}
-        >
-          {showUnrated ? t('ratingChart.hideUnrated') : t('ratingChart.showUnrated')}
+    <Box sx={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: 2,
+          mb: 1.5,
+        }}
+      >
+        <Typography variant="subtitle2" component="h2" sx={{ fontWeight: 700, letterSpacing: 0.4 }}>
+          {t('ratingChart.title')}
         </Typography>
-      )}
+        {hasUnrated && (
+          <Typography
+            component="button"
+            type="button"
+            variant="caption"
+            onClick={() => setShowUnrated((visible) => !visible)}
+            sx={{
+              p: 0,
+              border: 'none',
+              background: 'none',
+              cursor: 'pointer',
+              color: 'text.secondary',
+              font: 'inherit',
+              fontSize: '0.75rem',
+              '&:hover': { color: 'text.primary' },
+            }}
+          >
+            {showUnrated ? t('ratingChart.hideUnrated') : t('ratingChart.showUnrated')}
+          </Typography>
+        )}
+      </Box>
 
       <Box
         sx={{

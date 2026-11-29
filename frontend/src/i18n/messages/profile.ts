@@ -35,6 +35,8 @@ export const profileMessages = {
   'activity.watched': { en: 'Watched', de: 'Geschaut' },
   'activity.favorite': { en: 'Favorite', de: 'Favorit' },
 
+  'ratingChart.title': { en: 'Ratings', de: 'Bewertungen' },
+
   'ratingChart.empty': { en: 'No ratings yet.', de: 'Noch keine Bewertungen.' },
   'ratingChart.showUnrated': { en: 'show unrated', de: 'unbewertete anzeigen' },
   'ratingChart.hideUnrated': { en: 'hide unrated', de: 'unbewertete ausblenden' },
