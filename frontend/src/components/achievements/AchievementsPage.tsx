@@ -732,21 +732,22 @@ function CategorySection({
   grouped: boolean;
 }) {
   const t = useT();
+  const [collapsed, setCollapsed] = useState(false);
   const header = (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.5 }}>
-      {createElement(categoryIcon(category), { sx: { fontSize: 22, color: palette.primary } })}
-      <Typography variant="h6" component="h2" sx={{ fontWeight: 900 }}>
-        {t(`achievementCategory.${category}`)}
-      </Typography>
-      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', fontWeight: 700 }}>
-        {counts.unlocked}/{counts.total}
-      </Typography>
-      {category === 'seasons' && (
-        <InfoHint content={<SeasonsHelp />} label={t('achievementCategory.seasons')} />
-      )}
-      <Box sx={{ flex: 1, height: '1px', background: `linear-gradient(90deg, ${palette.borderStrong}, transparent)` }} />
-    </Box>
+    <SectionDivider
+      label={t(`achievementCategory.${category}`)}
+      count={`${counts.unlocked}/${counts.total}`}
+      collapsed={collapsed}
+      onLabelClick={() => setCollapsed((value) => !value)}
+      endAction={
+        category === 'seasons' ? <InfoHint content={<SeasonsHelp />} label={t('achievementCategory.seasons')} /> : undefined
+      }
+    />
   );
+
+  if (collapsed) {
+    return <Box component="section">{header}</Box>;
+  }
 
   if (category === 'seasons' && grouped) {
     const years = [...new Set(list.map((a) => a.year ?? 0))].sort((a, b) => b - a);

@@ -12,8 +12,8 @@ import { getStatusColor } from '@/utils/mediaStatus';
 interface SectionDividerProps {
   label: string;
   rating?: number | null;
-  // Entry count shown as a small chip right after the label.
-  count?: number;
+  // Count shown as a small chip right after the label (a number, or text like "3/10").
+  count?: number | string;
   statusStyle?: boolean;
   collapsed?: boolean;
   onLabelClick?: () => void;
