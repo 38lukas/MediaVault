@@ -24,6 +24,10 @@ export const achievementsMessages = {
   'achievements.next': { en: 'Next: {name}', de: 'Als Nächstes: {name}' },
   'achievements.maxed': { en: 'Every tier complete', de: 'Alle Stufen geschafft' },
   'achievements.secretTitle': { en: 'Secret achievement', de: 'Geheimer Erfolg' },
+  'achievements.foundByFriend': {
+    en: 'Found – find it yourself to see the solution',
+    de: 'Gefunden – finde ihn selbst, um die Lösung zu sehen',
+  },
   'achievements.secretHint': {
     en: 'Keep exploring to reveal it.',
     de: 'Entdecke weiter, um ihn zu enthüllen.',
@@ -49,45 +53,59 @@ export const achievementsMessages = {
   'achievements.hint': { en: 'Hint: {hint}', de: 'Hinweis: {hint}' },
   'achievements.secretUnlocked': { en: 'Secret achievement unlocked!', de: 'Geheimer Erfolg freigeschaltet!' },
   'achievements.endless': { en: 'Endless', de: 'Endlos' },
-  'achievements.help.xp': {
-    en: 'Every unlocked tier gives XP: Bronze 10, Silver 25, Gold 50, Platinum 100, Mythic 250. Each bonus star adds 100 XP. Every level costs 50 XP more than the one before.',
-    de: 'Jede freigeschaltete Stufe bringt XP: Bronze 10, Silber 25, Gold 50, Platin 100, Mythisch 250. Jeder Bonusstern bringt 100 XP. Jedes Level kostet 50 XP mehr als das vorige.',
+  // Help tooltips; {placeholders} are highlighted in the UI.
+  'achievements.help.xpTitle': { en: 'How you earn XP', de: 'So sammelst du XP' },
+  'achievements.help.xpPerTier': { en: 'Per unlocked tier', de: 'Pro freigeschalteter Stufe' },
+  'achievements.help.star': { en: 'Bonus star', de: 'Bonusstern' },
+  'achievements.help.levelCost': {
+    en: 'Each level costs {amount} more than the one before.',
+    de: 'Jedes Level kostet {amount} mehr als das vorige.',
   },
-  'achievements.help.rank': {
-    en: 'Your rank goes up at levels 5, 10, 15, 20, 25, 30 and 40. The medallion gets a new metal every 10 levels.',
-    de: 'Dein Rang steigt bei Level 5, 10, 15, 20, 25, 30 und 40. Das Medaillon bekommt alle 10 Level ein neues Metall.',
+  'achievements.help.rankTitle': { en: 'Ranks', de: 'Ränge' },
+  'achievements.help.rankMetal': { en: 'Medallion metal', de: 'Medaillon-Metall' },
+  'achievements.help.starsEndless': {
+    en: 'Achievements marked {endless} never run out.',
+    de: 'Mit {endless} markierte Erfolge gehen nie aus.',
   },
-  'achievements.help.stars': {
-    en: 'Achievements marked ∞ are endless: after their last tier, every further step (e.g. +5,000 hours) earns a bonus star worth 100 XP.',
-    de: 'Mit ∞ markierte Erfolge sind endlos: Nach der letzten Stufe bringt jeder weitere Schritt (z. B. +5.000 Std.) einen Bonusstern für 100 XP.',
+  'achievements.help.starsStep': {
+    en: 'After their last tier, every further step earns {star}.',
+    de: 'Nach der letzten Stufe bringt jeder weitere Schritt {star}.',
   },
-  'achievements.help.endless': {
-    en: 'After the last tier, every +{step} earns a bonus star worth 100 XP.',
-    de: 'Nach der letzten Stufe bringt jedes +{step} einen Bonusstern für 100 XP.',
+  'achievements.help.endlessAfter': {
+    en: 'After the last tier, keep going for bonus stars:',
+    de: 'Nach der letzten Stufe gibt es Bonussterne:',
   },
-  'achievements.help.completion': {
-    en: 'Share of all achievement tiers you have unlocked. Seasons are left out, because every new year adds more; they still give XP.',
-    de: 'Anteil aller Erfolgsstufen, die du freigeschaltet hast. Jahrgänge zählen nicht mit, weil jedes Jahr neue dazukommen; XP bringen sie trotzdem.',
+  'achievements.help.completionTitle': { en: 'Completion', de: 'Fortschritt' },
+  'achievements.help.completionCounts': {
+    en: 'Counts every tier of every achievement.',
+    de: 'Zählt jede Stufe jedes Erfolgs.',
   },
-  'achievements.help.secrets': {
-    en: 'Secrets stay hidden until you unlock them; each shows a small hint. Easter eggs are hidden in the app itself.',
-    de: 'Geheimnisse bleiben verborgen, bis du sie freischaltest; jedes zeigt einen kleinen Hinweis. Easter Eggs verstecken sich in der App selbst.',
+  'achievements.help.completionSeasons': {
+    en: '{seasons} are left out, since every year adds new ones.',
+    de: '{seasons} zählen nicht mit, da jedes Jahr neue dazukommen.',
   },
-  'achievements.help.rarity': {
-    en: 'Unlocked tiers per rarity, without seasons.',
-    de: 'Freigeschaltete Stufen je Seltenheit, ohne Jahrgänge.',
+  'achievements.help.stillXp': { en: 'They still give {xp}.', de: 'Sie bringen trotzdem {xp}.' },
+  'achievements.help.secretsData': {
+    en: '{name} hide in your library and journal. Each shows a small hint.',
+    de: '{name} verstecken sich in Bibliothek und Tagebuch. Jedes zeigt einen kleinen Hinweis.',
   },
-  'achievements.help.seasons': {
-    en: 'Fresh challenges every year. They give XP but do not count toward completion.',
-    de: 'Jedes Jahr neue Herausforderungen. Sie bringen XP, zählen aber nicht zum Fortschritt.',
+  'achievements.help.secretsEggs': {
+    en: '{name} are hidden somewhere in the app itself.',
+    de: '{name} verstecken sich irgendwo in der App selbst.',
+  },
+  'achievements.help.rarer': { en: 'rarer', de: 'seltener' },
+  'achievements.help.rarityCounts': {
+    en: 'Unlocked tiers per rarity, without {seasons}.',
+    de: 'Freigeschaltete Stufen je Seltenheit, ohne {seasons}.',
+  },
+  'achievements.help.seasonsNew': { en: 'Fresh challenges every year.', de: 'Jedes Jahr neue Herausforderungen.' },
+  'achievements.help.seasonsNotCounted': {
+    en: 'They do not count toward {completion}.',
+    de: 'Sie zählen nicht zum {completion}.',
   },
   'achievements.help.almost': {
     en: 'The achievements closest to their next tier.',
     de: 'Die Erfolge, die ihrer nächsten Stufe am nächsten sind.',
-  },
-  'achievements.help.tiers': {
-    en: 'Each medallion is one tier. Hover it to see its goal.',
-    de: 'Jedes Medaillon ist eine Stufe. Fahre darüber, um ihr Ziel zu sehen.',
   },
   'achievements.secretsFound': { en: '{found} of {total} secrets found', de: '{found} von {total} Geheimnissen gefunden' },
   'achievements.seasonRunning': { en: 'Running', de: 'Läuft' },

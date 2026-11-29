@@ -10,6 +10,7 @@ import type { Achievement, AchievementSummary } from '@/types/profile';
 import { AchievementBadge } from '@/components/achievements/AchievementBadge';
 import { DarkTooltip, ProgressBar, TrackBadge, TrackTooltipBody } from '@/components/achievements/AchievementParts';
 import { formatNumber, latestUnlock, RARITY_STYLE, rankName, showcaseScore, trackState } from '@/components/achievements/catalog';
+import { XpHelp } from '@/components/achievements/HelpTooltips';
 import { levelRarity } from '@/components/achievements/level';
 
 interface AchievementsProps {
@@ -54,11 +55,7 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
           {t('achievements.title')}
         </Typography>
         <DarkTooltip
-          title={
-            <Typography variant="body2" sx={{ maxWidth: 280, p: 0.25 }}>
-              {t('achievements.xp', { points: formatNumber(locale, summary.points) })} · {t('achievements.help.xp')}
-            </Typography>
-          }
+          title={<XpHelp points={formatNumber(locale, summary.points)} />}
         >
           <ButtonBase
             component={Link}

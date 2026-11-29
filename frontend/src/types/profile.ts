@@ -48,6 +48,7 @@ export interface Achievement {
   value: number;
   tiers: AchievementTier[];
   secret: boolean;
+  masked?: boolean; // Friend view: a secret the viewer hasn't found; show only its hint.
   year: number | null; // Seasonal tracks only.
   stars: number; // Endless tracks: repeats past the last tier.
   star_step: number | null;

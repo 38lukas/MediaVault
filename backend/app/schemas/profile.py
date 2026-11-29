@@ -74,6 +74,7 @@ class Achievement(BaseModel):
     value: int  # Current progress in the track's unit (count, hours, days, years).
     tiers: list[AchievementTier]
     secret: bool = False  # Hidden in the UI until a tier is unlocked.
+    masked: bool = False  # Friend view: a secret the viewer has not found; show only its hint.
     year: int | None = None  # Seasonal tracks only.
     stars: int = 0  # Endless tracks: extra repeats past the last tier.
     star_step: int | None = None

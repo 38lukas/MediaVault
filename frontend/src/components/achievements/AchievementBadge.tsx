@@ -66,7 +66,7 @@ const PARTICLES = [
 export interface AchievementBadgeProps extends Omit<BoxProps, 'children'> {
   rarity: AchievementRarity | null; // null = locked
   icon?: ElementType;
-  secret?: boolean; // locked secret: question mark instead of the emblem
+  secret?: boolean; // unrevealed secret: question mark instead of the emblem
   size?: number;
   progress?: number; // 0..1, ring around locked badges
   progressRarity?: AchievementRarity; // color of the ring (the tier being worked on)
@@ -95,7 +95,7 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
   const style = rarity ? RARITY_STYLE[rarity] : null;
   const motion = animated && size >= 36;
   const rimWidth = Math.max(2, Math.round(size * 0.075));
-  const Emblem = secret && !rarity ? QuestionMarkRoundedIcon : Icon;
+  const Emblem = secret ? QuestionMarkRoundedIcon : Icon;
   const mythic = rarity === 'Mythic';
   const shiny = rarity === 'Gold' || rarity === 'Platinum' || mythic;
   const ringColor = progressRarity ? RARITY_STYLE[progressRarity].ink : 'rgba(255,255,255,0.6)';

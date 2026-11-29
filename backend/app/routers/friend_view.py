@@ -14,7 +14,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app import models, schemas
 from app.routers.lists import load_lists
-from app.routers.profile import build_profile_stats, build_year_recap
+from app.routers.profile import build_profile_stats, build_year_recap, unlocked_secret_ids
 
 router = APIRouter(prefix="/friends/{friend_username}", tags=["friend view"])
 
@@ -94,9 +94,17 @@ def get_friend_lists(
 def get_friend_profile_stats(
     friend: str = Depends(get_viewable_friend),
     db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
 ):
-    """Return the friend's profile stats, respecting the sections they chose to hide."""
-    return without_notes(build_profile_stats(db, friend))
+    """Return the friend's profile stats, respecting the sections they chose to hide.
+
+    Secrets the viewer has not found yet come back masked, so the frontend shows only their hint.
+    """
+    stats = without_notes(build_profile_stats(db, friend))
+    found = unlocked_secret_ids(db, username)
+    for achievement in stats.achievements:
+        achievement.masked = achievement.secret and achievement.id not in found
+    return stats
 
 
 @router.get("/profile/recap", response_model=schemas.YearRecapResponse)

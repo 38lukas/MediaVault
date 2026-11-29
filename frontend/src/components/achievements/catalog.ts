@@ -102,7 +102,7 @@ export interface TrackState {
   next: AchievementTier | null; // next tier to work on
   nextIndex: number;
   ratio: number; // 0..1 progress from the previous threshold to the next one
-  revealed: boolean; // false for secrets that are still locked
+  revealed: boolean; // false for locked secrets, and for masked ones in friend view
 }
 
 export function trackState(achievement: Achievement): TrackState {
@@ -122,7 +122,7 @@ export function trackState(achievement: Achievement): TrackState {
     next,
     nextIndex,
     ratio,
-    revealed: !achievement.secret || currentIndex >= 0,
+    revealed: !achievement.secret || (currentIndex >= 0 && !achievement.masked),
   };
 }
 

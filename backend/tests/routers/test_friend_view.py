@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
@@ -85,3 +85,17 @@ def test_friend_view_hides_private_notes(client, db):
     stats = client.get("/api/friends/bob/profile/stats", headers=ALICE).json()
     assert [e["notes"] for e in stats["recent_activity"]] == [None]
     assert secret.notes == "private"  # the stored entry is untouched
+
+
+def test_friend_secrets_stay_masked_until_the_viewer_finds_them(client, db):
+    setup(db)
+    for secret in ("konami", "mirror"):
+        db.add(models.AchievementUnlock(username="bob", achievement_id=secret, unlocked_at=datetime(2026, 11, 1)))
+    db.add(models.AchievementUnlock(username="alice", achievement_id="mirror", unlocked_at=datetime(2026, 11, 2)))
+    body = client.get("/api/friends/bob/profile/stats", headers=ALICE).json()
+    by_id = {a["id"]: a for a in body["achievements"]}
+    assert by_id["konami"]["masked"] and by_id["konami"]["tiers"][0]["unlocked"]
+    assert not by_id["mirror"]["masked"]  # alice found it herself
+    assert not by_id["streak"]["masked"]  # only secrets are masked
+    own = client.get("/api/profile/stats", headers=ALICE).json()
+    assert not any(a["masked"] for a in own["achievements"])

@@ -89,6 +89,14 @@ def _recap_friend_entries(db: Session, username: str) -> dict[str, list[models.M
     return grouped
 
 
+def unlocked_secret_ids(db: Session, username: str) -> set[str]:
+    """Ids of the secret achievements this user has unlocked."""
+    entries = db.query(models.MediaEntry).filter(models.MediaEntry.username == username).all()
+    today = datetime.now(timezone.utc).date()
+    earned = achievements.evaluate(_achievement_context(db, username, entries, today))
+    return {a.id for a in earned if a.secret and any(tier.unlocked for tier in a.tiers)}
+
+
 def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsResponse:
     """Profile stats for one user (the logged-in user, or a friend in friend view)."""
     # get all entries for the current user

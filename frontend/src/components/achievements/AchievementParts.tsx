@@ -146,9 +146,14 @@ export function TrackTooltipBody({ achievement }: { achievement: Achievement }) 
         <Typography variant="body2" sx={{ fontWeight: 700, color: palette.textOnDark }}>
           {t('achievements.secretTitle')}
         </Typography>
-        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+        <Typography variant="caption" sx={{ display: 'block', color: 'rgba(255,255,255,0.7)' }}>
           {isTranslationKey(hintKey) ? t('achievements.hint', { hint: t(hintKey) }) : t('achievements.secretHint')}
         </Typography>
+        {state.current && (
+          <Typography variant="caption" sx={{ display: 'block', mt: 0.5, fontWeight: 700, color: RARITY_STYLE[state.current.rarity].ink }}>
+            {t('achievements.foundByFriend')}
+          </Typography>
+        )}
       </Box>
     );
   }
@@ -300,14 +305,14 @@ export function TierPips({ achievement }: { achievement: Achievement }) {
   );
 }
 
-// Small "i" with an explanation on hover or keyboard focus.
-export function InfoHint({ text, size = 15 }: { text: string; size?: number }) {
+// Small "i" that shows a help card (HelpTooltips.tsx) on hover or keyboard focus.
+export function InfoHint({ content, label, size = 15 }: { content: ReactNode; label: string; size?: number }) {
   return (
-    <DarkTooltip title={<Typography variant="body2" sx={{ maxWidth: 280, p: 0.25 }}>{text}</Typography>}>
+    <DarkTooltip title={content}>
       <Box
         component="span"
         tabIndex={0}
-        aria-label={text}
+        aria-label={label}
         sx={{
           display: 'inline-flex',
           verticalAlign: 'middle',
