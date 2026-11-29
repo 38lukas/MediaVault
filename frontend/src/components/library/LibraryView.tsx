@@ -93,7 +93,6 @@ export function LibraryView() {
       }
       if (deferredFavoritesOnly && !item.is_favorite) return false;
       if (matchesQuery && matchesQuery(mediaDisplayTitle(item)) === 0) return false;
-      if ((deferredSortField === 'months' || deferredSortField === 'year') && !item.finished_at) return false;
       return true;
     });
 

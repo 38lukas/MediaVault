@@ -48,81 +48,59 @@ export function getStatusRank(status: string): number {
   return STATUS_RANK[status] ?? 99;
 }
 
-// Sort media items by the active field and direction
+// Within a divider group: most recently played first, undated last, then title
+function compareRecentlyPlayed(a: MediaItem, b: MediaItem): number {
+  const aDate = lastPlayedValue(a);
+  const bDate = lastPlayedValue(b);
+  if (aDate !== null && bDate !== null && aDate !== bDate) return bDate - aDate;
+  if (aDate === null && bDate !== null) return 1;
+  if (aDate !== null && bDate === null) return -1;
+  return compareTitles(a, b);
+}
+
+// Compare nullable numbers; missing values always sort last regardless of direction
+function compareNullable(a: number | null, b: number | null, direction: SortDirection): number {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return direction === 'asc' ? a - b : b - a;
+}
+
+// Sort media items by the active field and direction.
+// Fields with dividers (status, rating, months, year) break ties by last played, newest first.
 export function sortMediaItems(
   a: MediaItem,
   b: MediaItem,
   field: SortField,
   direction: SortDirection
 ): number {
-  let result = 0;
-
-  if (field === 'title') {
-    result = compareTitles(a, b);
-  }
-
-  else if (field === 'status') {
-    result = getStatusRank(a.status) - getStatusRank(b.status);
-    if (result !== 0) {
+  switch (field) {
+    case 'title': {
+      const result = compareTitles(a, b);
       return direction === 'asc' ? result : -result;
     }
-
-    const aDate = dateValue(a.finished_at) ?? dateValue(a.started_at);
-    const bDate = dateValue(b.finished_at) ?? dateValue(b.started_at);
-    if (aDate === null && bDate === null) {
-      return compareTitles(a, b);
+    case 'status': {
+      const result = getStatusRank(a.status) - getStatusRank(b.status);
+      if (result !== 0) return direction === 'asc' ? result : -result;
+      return compareRecentlyPlayed(a, b);
     }
-    if (aDate === null) return 1;
-    if (bDate === null) return -1;
-    return bDate - aDate;
+    case 'rating':
+      return (
+        compareNullable(a.rating ?? null, b.rating ?? null, direction) || compareRecentlyPlayed(a, b)
+      );
+    case 'months':
+    case 'year':
+      return (
+        compareNullable(dateValue(a.finished_at), dateValue(b.finished_at), direction) ||
+        compareRecentlyPlayed(a, b)
+      );
+    case 'last_played':
+      return (
+        compareNullable(lastPlayedValue(a), lastPlayedValue(b), direction) || compareTitles(a, b)
+      );
+    case 'started_at':
+      return compareNullable(dateValue(a.started_at), dateValue(b.started_at), direction);
+    case 'finished_at':
+      return compareNullable(dateValue(a.finished_at), dateValue(b.finished_at), direction);
   }
-
-  else if (field === 'rating') {
-    const aRating = a.rating ?? null;
-    const bRating = b.rating ?? null;
-    if (aRating === null && bRating === null) {
-      return compareTitles(a, b);
-    }
-    if (aRating === null) return 1;
-    if (bRating === null) return -1;
-    result = aRating - bRating;
-    if (result === 0) {
-      return compareTitles(a, b);
-    }
-  }
-
-  else if (field === 'months' || field === 'year') {
-    const aDate = dateValue(a.finished_at);
-    const bDate = dateValue(b.finished_at);
-    if (aDate === null && bDate === null) return 0;
-    if (aDate === null) return 1;
-    if (bDate === null) return -1;
-    result = aDate - bDate;
-  }
-
-  else if (field === 'last_played') {
-    const aDate = lastPlayedValue(a);
-    const bDate = lastPlayedValue(b);
-    if (aDate === null && bDate === null) {
-      return compareTitles(a, b);
-    }
-    if (aDate === null) return 1;
-    if (bDate === null) return -1;
-    result = aDate - bDate;
-    if (result === 0) {
-      return compareTitles(a, b);
-    }
-  }
-
-  else {
-    const aDate = dateValue(field === 'started_at' ? a.started_at : a.finished_at);
-    const bDate = dateValue(field === 'started_at' ? b.started_at : b.finished_at);
-
-    if (aDate === null && bDate === null) return 0;
-    if (aDate === null) return 1;
-    if (bDate === null) return -1;
-    result = aDate - bDate;
-  }
-
-  return direction === 'asc' ? result : -result;
 }
