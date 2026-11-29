@@ -5,7 +5,7 @@ import { Box, Tooltip } from '@mui/material';
 import {
   EventAvailableOutlinedIcon,
   LocalFireDepartmentOutlinedIcon,
-  SportsEsportsOutlinedIcon,
+  ScheduleOutlinedIcon,
   WhatshotOutlinedIcon,
 } from '@/lib/icons';
 import { useLocale, useT } from '@/i18n';
@@ -46,12 +46,25 @@ function HighlightChip({ icon, label, title, accent = false }: {
   return title ? <Tooltip title={title}>{chip}</Tooltip> : chip;
 }
 
-// Headline numbers under the profile name: joined, streaks, hours played.
+const CONSUMED_TYPES = [
+  { key: 'game', label: 'profile.hours.games' },
+  { key: 'movie', label: 'profile.hours.movies' },
+  { key: 'series', label: 'profile.hours.series' },
+  { key: 'anime', label: 'profile.hours.anime' },
+] as const;
+
+// Headline numbers under the profile name: joined, streaks, hours consumed (all timed media types).
 export function ProfileHighlights({ highlights }: { highlights: Highlights }) {
   const t = useT();
   const locale = useLocale();
-  const { joined_date, current_streak, longest_streak, playtime_minutes } = highlights;
-  const hours = Math.round(playtime_minutes / 60);
+  const { joined_date, current_streak, longest_streak, consumed } = highlights;
+  const hours = Math.round(consumed.total / 60);
+  // Per-type breakdown for the tooltip, e.g. "Games: 120 h · Movies: 45 h".
+  const breakdown = CONSUMED_TYPES.filter(({ key }) => consumed[key] >= 60)
+    .map(({ key, label }) =>
+      t(label, { count: Math.round(consumed[key] / 60).toLocaleString(locale) }),
+    )
+    .join(' · ');
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.75 }}>
@@ -82,8 +95,9 @@ export function ProfileHighlights({ highlights }: { highlights: Highlights }) {
       )}
       {hours > 0 && (
         <HighlightChip
-          icon={<SportsEsportsOutlinedIcon />}
-          label={t('profile.hoursPlayed', { count: hours.toLocaleString(locale) })}
+          icon={<ScheduleOutlinedIcon />}
+          label={t('profile.hoursConsumed', { count: hours.toLocaleString(locale) })}
+          title={breakdown || undefined}
         />
       )}
     </Box>

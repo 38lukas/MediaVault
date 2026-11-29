@@ -8,6 +8,7 @@ from app.services.profile_stats import (
     journal_streaks,
     last_activity,
     log_achievements,
+    consumed_minutes,
     profile_highlights,
 )
 
@@ -79,3 +80,19 @@ def test_profile_highlights_dedupes_days_and_sums_playtime():
     assert highlights.joined_date == date(2024, 5, 6)
     assert (highlights.active_days, highlights.current_streak, highlights.longest_streak) == (2, 2, 2)
     assert highlights.playtime_minutes == 90
+
+
+def test_consumed_minutes_counts_finished_watches_and_rewatches():
+    entries = [
+        entry(playtime=90),
+        entry(media_type="DLC", playtime=30),
+        entry(media_type="Movie", status="Watched", runtime=100, number_of_rewatches=1),
+        entry(media_type="Movie", status="Watchlist", runtime=500),
+        entry(media_type="Series", status="Watched", total_runtime=600),
+        entry(media_type="Series", status="Watching", total_runtime=999),
+        entry(media_type="Anime", status="Watched", total_runtime=300, number_of_rewatches=2),
+        entry(media_type="Book", status="Read"),
+    ]
+    consumed = consumed_minutes(entries)
+    assert (consumed.game, consumed.movie, consumed.series, consumed.anime) == (120, 200, 600, 900)
+    assert consumed.total == 1820

@@ -20,6 +20,7 @@ from app.schemas.lists import (
 from app.schemas.media import MediaEntryBase, MediaEntryCreate, MediaEntryResponse
 from app.schemas.profile import (
     Achievement,
+    ConsumedMinutes,
     FavoriteGroup,
     FavoriteSlot,
     FavoriteSlotUpdate,
@@ -55,6 +56,7 @@ from app.schemas.user import (
 __all__ = [
     "AccountUpdateResponse",
     "Achievement",
+    "ConsumedMinutes",
     "FavoriteGroup",
     "FavoriteSlot",
     "FavoriteSlotUpdate",

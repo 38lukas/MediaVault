@@ -327,6 +327,11 @@ def build_replay(
         for entry in active_entries
         if entry.media_type == MediaType.MOVIE.value
     )
+    # Like playtime: a show's (or season's) total runtime counts in the year it was finished.
+    show_minutes: Counter[str] = Counter()
+    for entry in entries:
+        if entry.media_type in (MediaType.SERIES.value, MediaType.ANIME.value) and finish_day(entry, year) is not None:
+            show_minutes[entry.media_type] += entry.total_runtime or 0
 
     return schemas.YearReplayResponse(
         year=year,
@@ -377,6 +382,8 @@ def build_replay(
         rewatch_days=rewatch_days,
         playtime_minutes=playtime,
         movie_minutes=movie_minutes,
+        series_minutes=show_minutes[MediaType.SERIES.value],
+        anime_minutes=show_minutes[MediaType.ANIME.value],
         previous_year=year_summary(entries, year - 1),
         eras=release_eras(active_entries, year),
         friends=shared_with_friends(entries, friend_entries or {}, year),

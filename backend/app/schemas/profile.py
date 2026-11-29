@@ -24,6 +24,16 @@ class FinishedCounts(BaseModel):
     book: int
 
 
+class ConsumedMinutes(BaseModel):
+    """Lifetime minutes per media type (games include DLC); books have no length data."""
+
+    total: int
+    game: int
+    movie: int
+    series: int
+    anime: int
+
+
 class ProfileHighlights(BaseModel):
     """Small headline numbers shown under the profile name."""
 
@@ -32,6 +42,7 @@ class ProfileHighlights(BaseModel):
     current_streak: int  # consecutive journal days ending today or yesterday
     longest_streak: int
     playtime_minutes: int  # summed game/DLC playtime
+    consumed: ConsumedMinutes
 
 
 class RatingBucket(BaseModel):
@@ -243,6 +254,8 @@ class YearReplayResponse(BaseModel):
     rewatch_days: int
     playtime_minutes: int  # Stored playtime of games/DLC active in the year.
     movie_minutes: int
+    series_minutes: int = 0  # Total runtime of series finished in the year.
+    anime_minutes: int = 0
     previous_year: ReplayComparison | None = None  # Only when the previous year had activity.
     eras: ReplayEras | None = None
     friends: list[ReplayFriend] = []  # Own replay only; empty in friend view.

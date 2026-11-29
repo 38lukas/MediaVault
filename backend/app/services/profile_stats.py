@@ -166,10 +166,37 @@ def journal_streaks(days: set[date], today: date) -> tuple[int, int]:
     return current, longest
 
 
+def _times_watched(entry: models.MediaEntry) -> int:
+    """Full watches of a finished movie/show: the first one plus rewatches; 0 if not finished."""
+    if entry.status != MediaStatus.WATCHED.value:
+        return 0
+    return 1 + (entry.number_of_rewatches or 0)
+
+
+def consumed_minutes(entries: list[models.MediaEntry]) -> schemas.ConsumedMinutes:
+    """Logged game playtime plus the runtime of every finished movie, series and anime watch."""
+    minutes: Counter[str] = Counter()
+    for entry in entries:
+        kind = entry.media_type
+        if kind in (MediaType.GAME.value, MediaType.DLC.value):
+            minutes["game"] += entry.playtime or 0
+        elif kind == MediaType.MOVIE.value:
+            minutes["movie"] += (entry.runtime or 0) * _times_watched(entry)
+        elif kind in (MediaType.SERIES.value, MediaType.ANIME.value):
+            minutes[kind.lower()] += (entry.total_runtime or 0) * _times_watched(entry)
+    return schemas.ConsumedMinutes(
+        total=sum(minutes.values()),
+        game=minutes["game"],
+        movie=minutes["movie"],
+        series=minutes["series"],
+        anime=minutes["anime"],
+    )
+
+
 def profile_highlights(
     entries: list[models.MediaEntry], joined: datetime | None, today: date
 ) -> schemas.ProfileHighlights:
-    """Joined date, active journal days, streaks and summed game playtime."""
+    """Joined date, active journal days, streaks, game playtime and total time consumed."""
     days = {day for entry in entries for day in (entry.played_dates or [])}
     current, longest = journal_streaks(days, today)
     return schemas.ProfileHighlights(
@@ -178,4 +205,5 @@ def profile_highlights(
         current_streak=current,
         longest_streak=longest,
         playtime_minutes=sum(entry.playtime or 0 for entry in entries),
+        consumed=consumed_minutes(entries),
     )

@@ -67,6 +67,7 @@ export { default as PersonOutlinedIcon } from '@mui/icons-material/PersonOutline
 export { default as PlayCircleOutlineOutlinedIcon } from '@mui/icons-material/PlayCircleOutlineOutlined';
 export { default as RemoveIcon } from '@mui/icons-material/Remove';
 export { default as ReplayIcon } from '@mui/icons-material/Replay';
+export { default as ScheduleOutlinedIcon } from '@mui/icons-material/ScheduleOutlined';
 export { default as SearchIcon } from '@mui/icons-material/Search';
 export { default as SettingsIcon } from '@mui/icons-material/Settings';
 export { default as SortByAlphaIcon } from '@mui/icons-material/SortByAlpha';

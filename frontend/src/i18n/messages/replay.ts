@@ -179,11 +179,13 @@ export const replayMessages = {
   'replay.time.eyebrow': { en: 'Time well spent', de: 'Gut investierte Zeit' },
   'replay.time.title': { en: 'Hours on the clock', de: 'Stunden auf der Uhr' },
   'replay.time.subtitle': {
-    en: 'Playtime of the games finished this year and the runtime of every movie watch.',
-    de: 'Spielzeit der dieses Jahr abgeschlossenen Spiele und Laufzeit jedes geschauten Films.',
+    en: 'Playtime of the games, runtime of the series and anime finished this year, and every movie watch.',
+    de: 'Spielzeit der Spiele, Laufzeit der dieses Jahr beendeten Serien und Anime und jedes geschauten Films.',
   },
   'replay.time.games': { en: 'hours in finished games', de: 'Stunden in abgeschlossenen Spielen' },
   'replay.time.movies': { en: 'hours of movies', de: 'Stunden Filme' },
+  'replay.time.series': { en: 'hours of series', de: 'Stunden Serien' },
+  'replay.time.anime': { en: 'hours of anime', de: 'Stunden Anime' },
   'replay.time.rewatches': { en: 'rewatches & replays', de: 'Wiederholungen' },
 
   'replay.ratings.label': { en: 'Top rated', de: 'Bestbewertet' },

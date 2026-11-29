@@ -128,6 +128,15 @@ def test_playtime_only_counts_in_the_finish_year():
     assert replay.playtime_minutes == 120
 
 
+def test_show_runtime_counts_in_the_finish_year():
+    finished = entry(1, media_type="Series", status="Watched", finished_at=utc(2025, 3, 1), total_runtime=500)
+    season = entry(2, media_type="Anime", status="Watched", finished_at=utc(2025, 5, 1), total_runtime=240)
+    watching = entry(3, media_type="Series", status="Watching", total_runtime=900, played_dates=[date(2025, 2, 1)])
+    last_year = entry(4, media_type="Anime", status="Watched", finished_at=utc(2024, 5, 1), total_runtime=100)
+    replay = build_replay([finished, season, watching, last_year], 2025, TODAY)
+    assert (replay.series_minutes, replay.anime_minutes) == (500, 240)
+
+
 def test_year_is_revealed_on_1_january_german_time():
     assert not is_revealed(2026, date(2026, 12, 31))
     assert is_revealed(2026, date(2027, 1, 1))

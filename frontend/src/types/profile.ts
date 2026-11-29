@@ -50,6 +50,16 @@ export interface ProfileHighlights {
   current_streak: number;
   longest_streak: number;
   playtime_minutes: number;
+  consumed: ConsumedMinutes;
+}
+
+// Lifetime minutes per type (games include DLC); books have no length data.
+export interface ConsumedMinutes {
+  total: number;
+  game: number;
+  movie: number;
+  series: number;
+  anime: number;
 }
 
 export interface ProfileStats {
@@ -145,6 +155,8 @@ export interface YearReplay {
   rewatch_days: number;
   playtime_minutes: number;
   movie_minutes: number;
+  series_minutes: number;
+  anime_minutes: number;
   previous_year: ReplayComparison | null; // Only when the previous year had activity.
   eras: ReplayEras | null;
   friends: ReplayFriend[]; // Own replay only; empty in friend view.

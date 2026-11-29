@@ -903,7 +903,13 @@ export function buildReplaySlides(
     });
   }
 
-  if (replay.playtime_minutes > 0 || replay.movie_minutes > 0 || replay.rewatch_days > 0) {
+  if (
+    replay.playtime_minutes > 0 ||
+    replay.movie_minutes > 0 ||
+    replay.series_minutes > 0 ||
+    replay.anime_minutes > 0 ||
+    replay.rewatch_days > 0
+  ) {
     slides.push({
       id: 'time',
       label: t('replay.time.label'),
@@ -920,6 +926,12 @@ export function buildReplaySlides(
             )}
             {replay.movie_minutes > 0 && (
               <BigStat value={formatHours(replay.movie_minutes, locale)} label={t('replay.time.movies')} />
+            )}
+            {replay.series_minutes > 0 && (
+              <BigStat value={formatHours(replay.series_minutes, locale)} label={t('replay.time.series')} />
+            )}
+            {replay.anime_minutes > 0 && (
+              <BigStat value={formatHours(replay.anime_minutes, locale)} label={t('replay.time.anime')} />
             )}
             {replay.rewatch_days > 0 && (
               <BigStat value={replay.rewatch_days} label={t('replay.time.rewatches')} />
