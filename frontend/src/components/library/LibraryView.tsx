@@ -18,6 +18,7 @@ import {
   statusSectionKey,
 } from '@/utils/mediaGrouping';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { createFuzzyMatcher } from '@/utils/fuzzySearch';
 import { useLocale, useT } from '@/i18n';
 import { sortMediaItems } from '@/utils/mediaSort';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -78,7 +79,7 @@ export function LibraryView() {
     deferredSearchQuery !== searchQuery;
 
   const visibleItems = useMemo(() => {
-    const query = deferredSearchQuery.trim().toLowerCase();
+    const matchesQuery = deferredSearchQuery.trim() ? createFuzzyMatcher(deferredSearchQuery) : null;
     const filtered = items.filter((item) => {
       if (!matchesTypeFilter(item.media_type, deferredTypeFilter)) return false;
       if (!matchesStatusFilters(item.status, deferredStatusFilter)) return false;
@@ -91,7 +92,7 @@ export function LibraryView() {
         return false;
       }
       if (deferredFavoritesOnly && !item.is_favorite) return false;
-      if (query && !mediaDisplayTitle(item).toLowerCase().includes(query)) return false;
+      if (matchesQuery && matchesQuery(mediaDisplayTitle(item)) === 0) return false;
       if ((deferredSortField === 'months' || deferredSortField === 'year') && !item.finished_at) return false;
       return true;
     });

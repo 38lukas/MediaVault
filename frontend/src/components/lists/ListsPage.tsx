@@ -38,6 +38,7 @@ import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import type { MediaList, MediaListItem } from '@/types/lists';
 import { mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { fuzzyFilter } from '@/utils/fuzzySearch';
 import { useT, type TFunction } from '@/i18n';
 import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { getStatusColor } from '@/utils/mediaStatus';
@@ -384,6 +385,7 @@ function ListDetail({
           }}
           getOptionKey={(item) => item.id}
           getOptionLabel={(item) => mediaDisplayTitle(item)}
+          filterOptions={(options, state) => fuzzyFilter(options, state.inputValue, mediaDisplayTitle)}
           isOptionEqualToValue={(option, value) => option.id === value.id}
           disabled={addState.isLoading}
           autoHighlight
