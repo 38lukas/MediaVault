@@ -82,7 +82,9 @@ export function SectionDivider({
           letterSpacing: 0.3,
           whiteSpace: 'nowrap',
           fontFamily: 'inherit',
-          color: 'inherit',
+          color: colors?.color ?? 'inherit',
+          // Keyboard focus ring only; a mouse click shouldn't leave an outline.
+          '&:focus:not(:focus-visible)': { outline: 'none' },
           background: 'none',
           border: 'none',
           p: 0,
