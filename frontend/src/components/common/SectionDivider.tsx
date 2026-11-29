@@ -15,10 +15,11 @@ interface SectionDividerProps {
   statusStyle?: boolean;
   collapsed?: boolean;
   onLabelClick?: () => void;
+  startAction?: ReactNode;
   endAction?: ReactNode;
 }
 
-// Section title row with optional rating stars and a horizontal rule.
+// Section title row: accent bar, label (or rating stars / status pill) and a fading rule; optional start/end actions.
 // With statusStyle, label is a status value: it picks the colors and is shown translated.
 export function SectionDivider({
   label,
@@ -26,6 +27,7 @@ export function SectionDivider({
   statusStyle = false,
   collapsed = false,
   onLabelClick,
+  startAction,
   endAction,
 }: SectionDividerProps) {
   const t = useT();
@@ -49,6 +51,13 @@ export function SectionDivider({
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: collapsed ? 0 : 2, mt: 1 }}>
+      {startAction}
+      {!colors && rating == null && (
+        <Box
+          aria-hidden
+          sx={{ width: 3, height: '1.1em', borderRadius: 2, backgroundColor: palette.primary, flexShrink: 0 }}
+        />
+      )}
       {rating != null && <StarRating value={rating} readOnly size="small" />}
       {colors ? (
         <Box
@@ -90,7 +99,8 @@ export function SectionDivider({
             alignItems: 'center',
             gap: 0.25,
             fontWeight: 700,
-            letterSpacing: 0.4,
+            fontSize: '0.95rem',
+            letterSpacing: 0.3,
             whiteSpace: 'nowrap',
             fontFamily: 'inherit',
             color: 'inherit',
@@ -103,7 +113,13 @@ export function SectionDivider({
           {labelBody}
         </Typography>
       )}
-      <Box sx={{ flex: 1, height: '1px', backgroundColor: palette.borderStrong }} />
+      <Box
+        sx={{
+          flex: 1,
+          height: '1px',
+          background: `linear-gradient(to right, ${palette.borderStrong}, transparent)`,
+        }}
+      />
       {endAction}
     </Box>
   );

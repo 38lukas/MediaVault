@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
+import { SectionDivider } from '@/components/common/SectionDivider';
 import { ReplayYearSelect } from '@/components/replay/ReplayYearSelect';
 import { PlayCircleOutlineOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
@@ -45,18 +46,10 @@ export function YearReplaySection() {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, mt: 1 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>
-          {t('replay.title')}
-        </Typography>
-        <ReplayYearSelect
-          id="profile-replay-year"
-          year={year}
-          years={data?.available_years}
-          onChange={setYear}
-        />
-        <Box sx={{ flex: 1, height: '1px', backgroundColor: palette.borderStrong }} />
-      </Box>
+      <SectionDivider
+        label={t('replay.title')}
+        endAction={<ReplayYearSelect year={year} years={data?.available_years} onChange={setYear} />}
+      />
 
       {isError && (
         <Alert severity="error">{getApiErrorMessage(error, t('replay.loadFailed'), t)}</Alert>

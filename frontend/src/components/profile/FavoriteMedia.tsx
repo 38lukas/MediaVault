@@ -11,17 +11,15 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
   Grid,
   IconButton,
-  InputLabel,
-  MenuItem,
-  Select,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { palette } from "@/lib/palette";
+import { PillSelect } from "@/components/common/PillSelect";
+import { SectionDivider } from "@/components/common/SectionDivider";
 import { useT, type TranslationKey } from "@/i18n";
 import { mediaTypeLabel } from "@/i18n/labels";
 import {
@@ -199,34 +197,17 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
 
   return (
     <Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2, mt: 1 }}>
-        <Typography
-          variant="subtitle2"
-          sx={{ fontWeight: 700, letterSpacing: 0.4, whiteSpace: "nowrap" }}
-        >
-          {t("favorites.title")}
-        </Typography>
-        <FormControl size="small" sx={{ minWidth: 160 }}>
-          <InputLabel id="favorite-list-label">{t("favorites.list")}</InputLabel>
-          <Select
-            labelId="favorite-list-label"
-            label={t("favorites.list")}
+      <SectionDivider
+        label={t("favorites.title")}
+        endAction={
+          <PillSelect
             value={category}
-            onChange={(event) =>
-              setCategory(event.target.value as FavoriteCategory)
-            }
-          >
-            {LIST_OPTIONS.map((option) => (
-              <MenuItem key={option.value} value={option.value}>
-                {t(option.label)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <Box
-          sx={{ flex: 1, height: "1px", backgroundColor: palette.borderStrong }}
-        />
-      </Box>
+            options={LIST_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))}
+            onChange={setCategory}
+            ariaLabel={t("favorites.list")}
+          />
+        }
+      />
 
       {error && activeSlot == null && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>

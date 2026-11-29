@@ -7,6 +7,7 @@ import { keyframes } from '@emotion/react';
 import { Alert, Box, IconButton, Typography } from '@mui/material';
 import { PageLoader } from '@/components/common/PageLoader';
 import { buildReplaySlides } from '@/components/replay/ReplaySlides';
+import { SectionDivider } from '@/components/common/SectionDivider';
 import { ReplayYearSelect } from '@/components/replay/ReplayYearSelect';
 import { ArrowBackIcon, ChevronLeftIcon, ChevronRightIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
@@ -105,21 +106,21 @@ export function YearReplay() {
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, mt: 1 }}>
-        <IconButton component={Link} href="/" size="small" aria-label={t('replay.backToProfile')} sx={{ p: 0.5 }}>
-          <ArrowBackIcon fontSize="small" />
-        </IconButton>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>
-          {t('replay.title')}
-        </Typography>
-        <ReplayYearSelect
-          id="replay-page-year"
-          year={year}
-          years={data?.available_years}
-          onChange={(next) => router.replace(`/replay?year=${next}`)}
-        />
-        <Box sx={{ flex: 1, height: '1px', backgroundColor: palette.borderStrong }} />
-      </Box>
+      <SectionDivider
+        label={t('replay.title')}
+        startAction={
+          <IconButton component={Link} href="/" size="small" aria-label={t('replay.backToProfile')} sx={{ p: 0.5 }}>
+            <ArrowBackIcon fontSize="small" />
+          </IconButton>
+        }
+        endAction={
+          <ReplayYearSelect
+            year={year}
+            years={data?.available_years}
+            onChange={(next) => router.replace(`/replay?year=${next}`)}
+          />
+        }
+      />
 
       {isError && <Alert severity="error">{getApiErrorMessage(error, t('replay.loadFailed'), t)}</Alert>}
       {!isError && !replay && isFetching && <PageLoader />}
