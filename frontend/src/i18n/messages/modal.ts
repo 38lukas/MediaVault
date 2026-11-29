@@ -76,6 +76,8 @@ export const modalMessages = {
   'details.productionCompanies': { en: 'Production companies', de: 'Produktionsfirmen' },
   'details.runtime': { en: 'Runtime', de: 'Laufzeit' },
   'details.runtimeValue': { en: '{minutes} min', de: '{minutes} Min.' },
+  'details.runtimeHours': { en: '{hours} h {minutes} min', de: '{hours} Std. {minutes} Min.' },
+  'details.totalRuntime': { en: 'Total runtime', de: 'Gesamtlaufzeit' },
   'details.originalTitle': { en: 'Original title', de: 'Originaltitel' },
   'details.firstAired': { en: 'First aired', de: 'Erstausstrahlung' },
   'details.lastAired': { en: 'Last aired', de: 'Letzte Ausstrahlung' },

@@ -1,4 +1,15 @@
 from app.schemas.friends import FriendAddRequest, FriendEntryResponse, FriendResponse
+from app.schemas.library import (
+    LibraryScanItem,
+    RepairApplyItem,
+    RepairApplyRequest,
+    RepairApplyResponse,
+    RepairFields,
+    RepairMatch,
+    RepairPreviewItem,
+    RepairPreviewRequest,
+    RepairSkipped,
+)
 from app.schemas.lists import (
     MediaListItemCreate,
     MediaListItemResponse,
@@ -52,6 +63,7 @@ __all__ = [
     "FriendAddRequest",
     "FriendEntryResponse",
     "FriendResponse",
+    "LibraryScanItem",
     "LoginRequest",
     "MediaEntryBase",
     "MediaEntryCreate",
@@ -64,6 +76,14 @@ __all__ = [
     "ProfileStatsResponse",
     "RatingBucket",
     "RegisterRequest",
+    "RepairApplyItem",
+    "RepairApplyRequest",
+    "RepairApplyResponse",
+    "RepairFields",
+    "RepairMatch",
+    "RepairPreviewItem",
+    "RepairPreviewRequest",
+    "RepairSkipped",
     "ReplayBusiestDay",
     "ReplayComparison",
     "ReplayCount",

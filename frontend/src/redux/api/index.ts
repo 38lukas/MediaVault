@@ -5,6 +5,7 @@ import './profileEndpoints';
 import './friendsEndpoints';
 import './listsEndpoints';
 import './coversEndpoints';
+import './libraryEndpoints';
 
 export { mediaApi, resolveApiBaseUrl } from './baseApi';
 export type { MediaEntryPayload } from '@/types/media';
@@ -15,8 +16,14 @@ export type {
   FriendEntry,
   IgdbGameLookup,
   IgdbGameSearchResult,
+  LibraryScanItem,
   OpenLibraryBookLookup,
   OpenLibraryBookSearchResult,
+  RepairApplyItem,
+  RepairApplyResponse,
+  RepairFields,
+  RepairPreviewItem,
+  RepairSeverity,
   TmdbLookup,
   TmdbMediaType,
   TmdbSearchResult,
@@ -80,3 +87,9 @@ export {
   useLazySearchOpenLibraryBooksQuery,
   useLazyFetchOpenLibraryBookQuery,
 } from './coversEndpoints';
+
+export {
+  useScanLibraryQuery,
+  usePreviewLibraryRepairMutation,
+  useApplyLibraryRepairMutation,
+} from './libraryEndpoints';

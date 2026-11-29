@@ -16,6 +16,14 @@ function formatCount(value: number | null): string {
   return value == null ? '' : `${value}`;
 }
 
+// "12 h 30 min" for long totals, plain minutes below an hour.
+function formatRuntime(minutes: number, t: TFunction): string {
+  const hours = Math.floor(minutes / 60);
+  return hours === 0
+    ? t('details.runtimeValue', { minutes })
+    : t('details.runtimeHours', { hours, minutes: minutes % 60 });
+}
+
 // Rows shown for the form's media type (TMDB for movies / shows, Open Library for books, IGDB otherwise).
 function metadataRows(form: MediaForm, t: TFunction, locale: string): MetadataRow[] {
   const date = (value: string) => formatDisplayDate(value, locale);
@@ -46,6 +54,10 @@ function metadataRows(form: MediaForm, t: TFunction, locale: string): MetadataRo
         ? { label: t('details.season'), value: form.seasonName }
         : { label: t('details.seasons'), value: formatCount(form.numberOfSeasons) },
       { label: t('details.episodes'), value: formatCount(form.numberOfEpisodes) },
+      {
+        label: t('details.totalRuntime'),
+        value: form.totalRuntime == null ? '' : formatRuntime(form.totalRuntime, t),
+      },
     ];
   }
   if (form.mediaType === 'Book') {

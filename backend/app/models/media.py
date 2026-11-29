@@ -43,6 +43,7 @@ class MediaEntry(Base):
             name="ck_media_entries_non_negative",
         ),
         CheckConstraint("season_number IS NULL OR season_number >= 1", name="ck_media_entries_season_number"),
+        CheckConstraint("total_runtime IS NULL OR total_runtime >= 0", name="ck_media_entries_total_runtime"),
         # One entry per user, title and season (two whole-show entries count as duplicates).
         Index(
             UNIQUE_ENTRY_INDEX,
@@ -74,7 +75,8 @@ class MediaEntry(Base):
     directors = Column(ARRAY(String), nullable=True)
     creators = Column(ARRAY(String), nullable=True)
     production_companies = Column(ARRAY(String), nullable=True)
-    runtime = Column(Integer, nullable=True)
+    runtime = Column(Integer, nullable=True)  # Movie minutes.
+    total_runtime = Column(Integer, nullable=True)  # Series/anime: summed episode minutes of the show or season.
     last_air_date = Column(DateTime(timezone=True), nullable=True)
     number_of_seasons = Column(Integer, nullable=True)
     number_of_episodes = Column(Integer, nullable=True)

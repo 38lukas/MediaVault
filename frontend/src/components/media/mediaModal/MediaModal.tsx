@@ -124,6 +124,7 @@ export function MediaModal() {
       creators: isTv ? form.creators : null,
       production_companies: usesTmdb ? form.productionCompanies : null,
       runtime: isMovie ? form.runtime : null,
+      total_runtime: isTv ? form.totalRuntime : null,
       last_air_date: isTv ? form.lastAirDate || null : null,
       number_of_seasons: isTv ? form.numberOfSeasons : null,
       number_of_episodes: isTv ? form.numberOfEpisodes : null,

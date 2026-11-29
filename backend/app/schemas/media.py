@@ -24,7 +24,8 @@ class MediaEntryBase(BaseModel):
     directors: Optional[list[str]] = None
     creators: Optional[list[str]] = None
     production_companies: Optional[list[str]] = None
-    runtime: Optional[int] = Field(default=None, ge=0)  # Minutes.
+    runtime: Optional[int] = Field(default=None, ge=0)  # Movie minutes.
+    total_runtime: Optional[int] = Field(default=None, ge=0)  # Series/anime: summed episode minutes.
     last_air_date: Optional[datetime] = None
     number_of_seasons: Optional[int] = Field(default=None, ge=0)
     number_of_episodes: Optional[int] = Field(default=None, ge=0)

@@ -16,7 +16,8 @@ export interface MediaItem {
   directors?: string[] | null;
   creators?: string[] | null;
   production_companies?: string[] | null;
-  runtime?: number | null;
+  runtime?: number | null; // Movie minutes.
+  total_runtime?: number | null; // Series/anime: summed episode minutes of the show or season.
   last_air_date?: string | null;
   number_of_seasons?: number | null;
   number_of_episodes?: number | null;

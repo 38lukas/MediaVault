@@ -76,6 +76,7 @@ def create_entry(
         creators=entry_in.creators,
         production_companies=entry_in.production_companies,
         runtime=entry_in.runtime,
+        total_runtime=entry_in.total_runtime,
         last_air_date=entry_in.last_air_date,
         number_of_seasons=entry_in.number_of_seasons,
         number_of_episodes=entry_in.number_of_episodes,
@@ -136,6 +137,7 @@ def update_entry(
     entry.creators = entry_in.creators
     entry.production_companies = entry_in.production_companies
     entry.runtime = entry_in.runtime
+    entry.total_runtime = entry_in.total_runtime
     entry.last_air_date = entry_in.last_air_date
     entry.number_of_seasons = entry_in.number_of_seasons
     entry.number_of_episodes = entry_in.number_of_episodes

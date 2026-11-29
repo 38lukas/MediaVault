@@ -132,3 +132,31 @@ def test_missing_token(monkeypatch):
     monkeypatch.delenv("TMDB_ACCESS_TOKEN")
     with pytest.raises(ValueError, match="TMDB_ACCESS_TOKEN"):
         tmdb._require_access_token()
+
+
+def test_show_runtime_sums_seasons_in_chunks_of_twenty(tmdb_api):
+    responses, calls = tmdb_api
+
+    def details(params):
+        appended = params.get("append_to_response")
+        base = {"id": 9, "name": "Long", "seasons": [{"season_number": n} for n in range(0, 23)]}
+        if not appended:
+            return base
+        # Every season has one 30-minute episode and one without a runtime.
+        return {key: {"episodes": [{"runtime": 30}, {"runtime": None}]} for key in appended.split(",")}
+
+    responses[tmdb.TMDB_TV_DETAILS_URL.format(tmdb_id=9)] = details
+    show = tmdb.fetch_title_by_id(9, "Series")
+    assert show["total_runtime"] == 22 * 30
+    chunks = [p["append_to_response"].split(",") for _, p in calls if p.get("append_to_response")]
+    assert [len(c) for c in chunks] == [20, 2] and "season/0" not in chunks[0]
+
+
+def test_season_total_runtime(tmdb_api):
+    responses, _ = tmdb_api
+    responses[tmdb.TMDB_TV_SEASON_URL.format(tmdb_id=5, season_number=1)] = {
+        "episodes": [{"runtime": 24}, {"runtime": 25}, {}],
+    }
+    assert tmdb.fetch_season(5, 1)["total_runtime"] == 49
+    responses[tmdb.TMDB_TV_SEASON_URL.format(tmdb_id=5, season_number=2)] = {"episodes": [{}]}
+    assert tmdb.fetch_season(5, 2)["total_runtime"] is None

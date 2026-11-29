@@ -14,6 +14,8 @@ TMDB_MOVIE_DETAILS_URL = "https://api.themoviedb.org/3/movie/{tmdb_id}"
 TMDB_TV_DETAILS_URL = "https://api.themoviedb.org/3/tv/{tmdb_id}"
 TMDB_TV_SEASON_URL = "https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season_number}"
 POSTER_URL_TEMPLATE = "https://image.tmdb.org/t/p/w500{poster_path}"
+# TMDB allows at most 20 appended sub-requests (e.g. "season/1") per details call.
+APPEND_LIMIT = 20
 # TMDB search returns 20 hits per page. Five pages cover the autocomplete cap.
 TMDB_PAGE_SIZE = 20
 SEARCH_RESULT_LIMIT = 100
@@ -76,9 +78,32 @@ def _movie_details(tmdb_id: int) -> dict[str, Any]:
     }
 
 
+def _episodes_runtime(episodes: list[dict[str, Any]] | None) -> int | None:
+    """Sum the episode runtimes in minutes; None when TMDB lists none."""
+    minutes = [ep["runtime"] for ep in episodes or [] if isinstance(ep.get("runtime"), int) and ep["runtime"] > 0]
+    return sum(minutes) if minutes else None
+
+
+def _show_runtime(tmdb_id: int, season_numbers: list[int]) -> int | None:
+    """Total minutes of a show's regular seasons, loaded 20 seasons per request."""
+    total: int | None = None
+    for start in range(0, len(season_numbers), APPEND_LIMIT):
+        chunk = season_numbers[start:start + APPEND_LIMIT]
+        data = _get_tmdb(
+            TMDB_TV_DETAILS_URL.format(tmdb_id=tmdb_id),
+            {"append_to_response": ",".join(f"season/{n}" for n in chunk)},
+        )
+        for number in chunk:
+            minutes = _episodes_runtime((data.get(f"season/{number}") or {}).get("episodes"))
+            if minutes is not None:
+                total = (total or 0) + minutes
+    return total
+
+
 def _tv_details(tmdb_id: int, include_original_title: bool) -> dict[str, Any]:
     """Return display-ready metadata for a TMDB TV show."""
     data = _get_tmdb(TMDB_TV_DETAILS_URL.format(tmdb_id=tmdb_id), {})
+    seasons = _season_summaries(data.get("seasons"))
     details = {
         "name": data.get("name") or f"TMDB show {tmdb_id}",
         "external_id": f"tmdb_tv_{data['id']}",
@@ -90,7 +115,8 @@ def _tv_details(tmdb_id: int, include_original_title: bool) -> dict[str, Any]:
         "production_companies": _names(data.get("production_companies")),
         "number_of_seasons": data.get("number_of_seasons"),
         "number_of_episodes": data.get("number_of_episodes"),
-        "seasons": _season_summaries(data.get("seasons")),
+        "seasons": seasons,
+        "total_runtime": _show_runtime(data["id"], [s["season_number"] for s in seasons]),
     }
     if include_original_title:
         details["original_title"] = data.get("original_name") or None
@@ -143,6 +169,7 @@ def fetch_season(tmdb_id: int, season_number: int) -> dict[str, Any]:
         "air_date": data.get("air_date") or (min(episode_dates) if episode_dates else None),
         "last_air_date": max(episode_dates) if episode_dates else None,
         "episode_count": len(episodes),
+        "total_runtime": _episodes_runtime(episodes),
     }
 
 

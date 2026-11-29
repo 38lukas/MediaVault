@@ -6,6 +6,7 @@ import {
   Button,
   Checkbox,
   CircularProgress,
+  Divider,
   FormControl,
   FormHelperText,
   InputLabel,
@@ -14,6 +15,7 @@ import {
   Select,
   Stack,
 } from '@mui/material';
+import { LibraryCheckCard } from '@/components/settings/LibraryCheck';
 import { SORT_FIELD_ICONS } from '@/lib/icons';
 import { useAppSelector } from '@/redux/hooks';
 import {
@@ -208,6 +210,9 @@ export function GeneralSection() {
           </Button>
         )}
       </Box>
+
+      <Divider sx={{ borderColor: 'divider' }} />
+      <LibraryCheckCard />
     </Stack>
   );
 }
