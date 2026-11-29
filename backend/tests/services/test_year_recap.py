@@ -10,6 +10,7 @@ from app.services.year_recap import (
     longest_streak,
     months_elapsed,
     movie_watches,
+    year_covers,
     release_eras,
     release_year,
     reveal_today,
@@ -217,3 +218,14 @@ def test_title_key_skips_manual_ids_and_folds_seasons():
            entry(4, external_id="123", played_dates=[date(2025, 2, 1)])]
     shared = shared_with_friends(mine, {"bob": bob}, 2025)
     assert [e.title for e in shared[0].titles] == ["Show"]
+
+
+def test_covers_are_unique_most_logged_first_and_capped():
+    days = lambda n: {date(2025, 1, d) for d in range(1, n + 1)}
+    a = entry(1, title="A", poster_path="a.jpg")
+    b = entry(2, title="B", poster_path="b.jpg")
+    same = entry(3, title="C", poster_path="a.jpg")  # e.g. two seasons sharing one cover
+    bare = entry(4, title="D", poster_path=None)
+    active = [(a, days(1)), (b, days(3)), (same, days(2)), (bare, days(5))]
+    assert year_covers(active) == ["b.jpg", "a.jpg"]
+    assert year_covers(active, limit=1) == ["b.jpg"]

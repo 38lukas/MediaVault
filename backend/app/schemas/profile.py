@@ -259,3 +259,4 @@ class YearRecapResponse(BaseModel):
     previous_year: RecapComparison | None = None  # Only when the previous year had activity.
     eras: RecapEras | None = None
     friends: list[RecapFriend] = []  # Own recap only; empty in friend view.
+    covers: list[str] = []  # Unique cover URLs of the year's titles, most logged first; for the intro cover wall.

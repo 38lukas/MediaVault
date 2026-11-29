@@ -24,7 +24,12 @@ export const recapMessages = {
   'recap.nextSlide': { en: 'Next slide', de: 'Nächste Folie' },
   'recap.slideAria': { en: '{current} of {total}: {label}', de: '{current} von {total}: {label}' },
   'recap.goToSlide': { en: 'Go to slide {number}: {label}', de: 'Zu Folie {number}: {label}' },
-  'recap.navHint': { en: 'use ← → to navigate', de: 'mit ← → blättern' },
+  'recap.navHint': {
+    en: 'tap left or right, or use ← →, to navigate · hold to pause',
+    de: 'links oder rechts tippen oder ← → zum Blättern · gedrückt halten pausiert',
+  },
+  'recap.pause': { en: 'Pause autoplay', de: 'Automatisches Weiterblättern pausieren' },
+  'recap.play': { en: 'Resume autoplay', de: 'Automatisches Weiterblättern fortsetzen' },
 
   // Counted nouns (German dative forms where a preposition needs them).
   'recap.n.title': { en: '{count} titles', de: '{count} Titel' },
@@ -91,6 +96,7 @@ export const recapMessages = {
   'recap.compare.activeDays': { en: 'Active days', de: 'Aktive Tage' },
   'recap.compare.logs': { en: 'Logs', de: 'Einträge' },
   'recap.compare.before': { en: '{value} in {year}', de: '{value} in {year}' },
+  'recap.compare.beat': { en: 'Beat {year}!', de: '{year} geschlagen!' },
 
   'recap.types.label': { en: 'Media types', de: 'Medientypen' },
   'recap.types.eyebrow': { en: 'What filled your year', de: 'Was dein Jahr gefüllt hat' },
@@ -187,6 +193,100 @@ export const recapMessages = {
   'recap.time.series': { en: 'hours of series', de: 'Stunden Serien' },
   'recap.time.anime': { en: 'hours of anime', de: 'Stunden Anime' },
   'recap.time.rewatches': { en: 'rewatches & replays', de: 'Wiederholungen' },
+
+  // Fun equivalents of the year's hours; {count} is the highlighted number.
+  'recap.fun.heading': { en: 'In that time you could also have…', de: 'In der Zeit hättest du auch …' },
+  'recap.fun.shuffle': { en: 'Give me another', de: 'Noch einen' },
+  'recap.fun.sydney': {
+    en: 'flown from Berlin to Sydney {count} times',
+    de: '{count}-mal von Berlin nach Sydney fliegen können',
+  },
+  'recap.fun.walk': { en: 'walked {count} km', de: '{count} km zu Fuß gehen können' },
+  'recap.fun.ice': {
+    en: 'taken the ICE from Hamburg to Munich {count} times (if it runs on time)',
+    de: '{count}-mal mit dem ICE von Hamburg nach München fahren können (wenn er pünktlich ist)',
+  },
+  'recap.fun.lotr': {
+    en: 'watched the extended Lord of the Rings trilogy {count} times',
+    de: '{count}-mal die Extended-Edition der Herr-der-Ringe-Trilogie schauen können',
+  },
+  'recap.fun.tatort': { en: 'solved {count} Tatort cases', de: '{count} Tatort-Fälle lösen können' },
+  'recap.fun.friends': {
+    en: 'binged every single episode of Friends {count} times',
+    de: '{count}-mal jede einzelne Folge Friends bingen können',
+  },
+  'recap.fun.starWars': {
+    en: 'watched all nine Star Wars saga films {count} times',
+    de: '{count}-mal alle neun Star-Wars-Saga-Filme schauen können',
+  },
+  'recap.fun.potter': {
+    en: 'watched all eight Harry Potter films {count} times',
+    de: '{count}-mal alle acht Harry-Potter-Filme schauen können',
+  },
+  'recap.fun.titanic': {
+    en: 'watched Titanic {count} times (there was room on that door)',
+    de: '{count}-mal Titanic schauen können (auf der Tür war Platz)',
+  },
+  'recap.fun.eggs': {
+    en: 'hard-boiled {count} eggs, one after another',
+    de: '{count} Eier hart kochen können, eins nach dem anderen',
+  },
+  'recap.fun.popcorn': { en: 'microwaved {count} bags of popcorn', de: '{count} Tüten Mikrowellen-Popcorn machen können' },
+  'recap.fun.sourdough': {
+    en: 'baked {count} sourdough loaves from scratch',
+    de: '{count} Sauerteigbrote von Grund auf backen können',
+  },
+  'recap.fun.pizza': { en: 'waited for {count} pizza deliveries', de: 'auf {count} Pizzalieferungen warten können' },
+  'recap.fun.coffee': { en: 'brewed {count} pots of filter coffee', de: '{count} Kannen Filterkaffee kochen können' },
+  'recap.fun.iss': { en: 'orbited Earth {count} times on the ISS', de: '{count}-mal mit der ISS die Erde umrunden können' },
+  'recap.fun.moon': {
+    en: 'flown to the Moon {count} times at Apollo 11 speed',
+    de: '{count}-mal im Apollo-11-Tempo zum Mond fliegen können',
+  },
+  'recap.fun.sunlight': {
+    en: 'sent a beam of light to the Sun and back {count} times',
+    de: '{count}-mal einen Lichtstrahl zur Sonne und zurück schicken können',
+  },
+  'recap.fun.naps': { en: 'taken {count} perfect power naps', de: '{count} perfekte Powernaps machen können' },
+  'recap.fun.marathon': {
+    en: 'run {count} marathons at a very relaxed pace',
+    de: '{count} Marathons in sehr gemütlichem Tempo laufen können',
+  },
+  'recap.fun.teeth': {
+    en: 'brushed your teeth {count} times, dentist-approved',
+    de: 'dir {count}-mal zahnarztkonform die Zähne putzen können',
+  },
+  'recap.fun.nights': { en: 'slept through {count} full nights', de: '{count} Nächte komplett durchschlafen können' },
+  'recap.fun.tour': {
+    en: 'ridden the entire Tour de France {count} times at winner pace',
+    de: '{count}-mal die komplette Tour de France im Siegertempo fahren können',
+  },
+  'recap.fun.bohemian': {
+    en: 'listened to Bohemian Rhapsody {count} times. Galileo!',
+    de: '{count}-mal Bohemian Rhapsody hören können. Galileo!',
+  },
+  'recap.fun.snail': {
+    en: 'watched a snail crawl {count} km',
+    de: 'einer Schnecke {count} km beim Kriechen zusehen können',
+  },
+  'recap.fun.sloth': {
+    en: 'followed a sloth for {count} km (at full sloth speed)',
+    de: 'einem Faultier {count} km hinterherlaufen können (bei Faultier-Höchstgeschwindigkeit)',
+  },
+  'recap.fun.minecraft': { en: 'survived {count} Minecraft days', de: '{count} Minecraft-Tage überleben können' },
+  'recap.fun.warAndPeace': { en: 'read War and Peace {count} times', de: '{count}-mal Krieg und Frieden lesen können' },
+  'recap.fun.rubik': {
+    en: "solved {count} Rubik's cubes at beginner speed",
+    de: '{count} Zauberwürfel im Anfängertempo lösen können',
+  },
+  'recap.fun.everest': {
+    en: 'climbed Mount Everest {count} times, base camp included',
+    de: '{count}-mal den Mount Everest besteigen können, Basislager inklusive',
+  },
+  'recap.fun.rickroll': {
+    en: 'been rickrolled {count} times in a row',
+    de: 'dich {count}-mal hintereinander rickrollen lassen können',
+  },
 
   'recap.ratings.label': { en: 'Top rated', de: 'Bestbewertet' },
   'recap.ratings.eyebrow': { en: 'Best of the year', de: 'Das Beste des Jahres' },

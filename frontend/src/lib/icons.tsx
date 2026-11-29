@@ -62,6 +62,8 @@ export { default as MenuBookOutlinedIcon } from '@mui/icons-material/MenuBookOut
 export { default as MovieOutlinedIcon } from '@mui/icons-material/MovieOutlined';
 export { default as NotesOutlinedIcon } from '@mui/icons-material/NotesOutlined';
 export { default as PaletteIcon } from '@mui/icons-material/Palette';
+export { default as PauseIcon } from '@mui/icons-material/Pause';
+export { default as PlayArrowIcon } from '@mui/icons-material/PlayArrow';
 export { default as PeopleOutlinedIcon } from '@mui/icons-material/PeopleOutlined';
 export { default as PersonAddOutlinedIcon } from '@mui/icons-material/PersonAddOutlined';
 export { default as PersonIcon } from '@mui/icons-material/Person';

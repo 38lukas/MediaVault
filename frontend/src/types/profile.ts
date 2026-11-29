@@ -160,6 +160,7 @@ export interface YearRecap {
   previous_year: RecapComparison | null; // Only when the previous year had activity.
   eras: RecapEras | null;
   friends: RecapFriend[]; // Own recap only; empty in friend view.
+  covers?: string[]; // Unique cover URLs of the year's titles, most logged first.
 }
 
 export interface RecapComparison {

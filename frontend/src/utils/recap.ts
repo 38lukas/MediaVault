@@ -23,3 +23,8 @@ export function percentChange(current: number, previous: number): string | null 
   if (change === 0) return '±0%';
   return change > 0 ? `+${change}%` : `−${Math.abs(change)}%`;
 }
+
+// True when the user asked the OS for less motion (no count-ups, confetti or autoplay).
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}

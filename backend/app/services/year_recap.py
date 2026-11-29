@@ -11,6 +11,7 @@ from app.services.profile_stats import FINISHED_STATUSES, finished_counts
 GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
 SCREEN_TYPES = {MediaType.MOVIE.value, MediaType.SERIES.value, MediaType.ANIME.value}
 TOP_LIMIT = 5
+COVER_LIMIT = 48  # Covers on the intro wall.
 # A year's recap unlocks at midnight on 1 January of the next year, German time
 # (always CET = UTC+1 on 1 January, no daylight saving).
 REVEAL_TZ = timezone(timedelta(hours=1))
@@ -242,6 +243,17 @@ def shared_with_friends(
     return friends
 
 
+def year_covers(active: list[tuple[models.MediaEntry, set[date]]], limit: int = COVER_LIMIT) -> list[str]:
+    """Unique cover URLs of the active entries, most logged first (ties by title)."""
+    covers: list[str] = []
+    for entry, _ in sorted(active, key=lambda pair: (-len(pair[1]), pair[0].title.lower())):
+        if entry.poster_path and entry.poster_path not in covers:
+            covers.append(entry.poster_path)
+            if len(covers) == limit:
+                break
+    return covers
+
+
 def build_recap(
     entries: list[models.MediaEntry],
     year: int,
@@ -387,4 +399,5 @@ def build_recap(
         previous_year=year_summary(entries, year - 1),
         eras=release_eras(active_entries, year),
         friends=shared_with_friends(entries, friend_entries or {}, year),
+        covers=year_covers(active),
     )

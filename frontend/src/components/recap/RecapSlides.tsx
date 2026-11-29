@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { Box, Button, Chip, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
 import { RecapShareButton } from '@/components/recap/RecapShareCard';
+import { CountUp } from '@/components/recap/CountUp';
+import { CoverWall } from '@/components/recap/CoverWall';
+import { FunEquivalents } from '@/components/recap/FunEquivalents';
 import { ReplayIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import {
@@ -61,6 +64,8 @@ export interface RecapSlide {
   id: string;
   label: string;
   content: ReactNode;
+  background?: ReactNode; // Fills the whole slideshow box behind the content.
+  celebrate?: boolean; // Fire confetti when the slide is shown.
 }
 
 // "March 4" / "4. März" for a YYYY-MM-DD day; UTC so the day never shifts with the browser's time zone.
@@ -369,6 +374,7 @@ function DragScroll({ children }: { children: ReactNode }) {
   return (
     <Box
       ref={ref}
+      data-no-tap={scrollable || undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -530,6 +536,13 @@ export function buildRecapSlides(
   const { year } = recap;
   const slides: RecapSlide[] = [];
   const num = (value: number) => value.toLocaleString(locale);
+  // Counting numbers (whole values / hours from minutes).
+  const count = (value: number, delayMs = 0) => (
+    <CountUp value={value} format={(v) => num(Math.round(v))} delayMs={delayMs} />
+  );
+  const hours = (minutes: number, delayMs = 0) => (
+    <CountUp value={minutes} format={(v) => formatHours(v, locale)} delayMs={delayMs} />
+  );
 
   if (recap.active_total === 0) {
     return [
@@ -550,6 +563,7 @@ export function buildRecapSlides(
   slides.push({
     id: 'intro',
     label: t('recap.intro.label'),
+    background: recap.covers?.length ? <CoverWall covers={recap.covers} /> : undefined,
     content: (
       <>
         <SlideHeading
@@ -586,6 +600,7 @@ export function buildRecapSlides(
     slides.push({
       id: 'compare',
       label: t('recap.compare.label'),
+      celebrate: rows.some(({ now, before }) => now > before),
       content: (
         <>
           <SlideHeading
@@ -607,12 +622,13 @@ export function buildRecapSlides(
             }
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: '100%' }}>
-            {rows.map(({ label, now, before }) => {
+            {rows.map(({ label, now, before }, rowIndex) => {
               const change = percentChange(now, before);
               return (
                 <Box
                   key={label}
                   sx={{
+                    position: 'relative',
                     flex: '1 1 10rem',
                     maxWidth: 220,
                     px: 2,
@@ -626,8 +642,29 @@ export function buildRecapSlides(
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {label}
                   </Typography>
+                  {now > before && (
+                    <Box
+                      component="span"
+                      sx={{
+                        position: 'absolute',
+                        top: -11,
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        px: 1,
+                        py: 0.25,
+                        borderRadius: 999,
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        whiteSpace: 'nowrap',
+                        color: palette.primaryContrast,
+                        backgroundColor: palette.primary,
+                      }}
+                    >
+                      {t('recap.compare.beat', { year: previous.year })}
+                    </Box>
+                  )}
                   <Typography sx={{ fontWeight: 800, fontSize: '2.2rem', lineHeight: 1.15, color: palette.primary }}>
-                    {num(now)}
+                    {count(now, rowIndex * 150)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {t('recap.compare.before', { value: num(before), year: previous.year })}
@@ -689,10 +726,10 @@ export function buildRecapSlides(
           title={
             recap.finished.total > 0
               ? richText(t('recap.totals.finished', { count: recap.finished.total }), {
-                  value: <Highlight>{num(recap.finished.total)}</Highlight>,
+                  value: <Highlight>{count(recap.finished.total)}</Highlight>,
                 })
               : richText(t('recap.totals.onTheGo'), {
-                  value: <Highlight>{num(recap.active_total)}</Highlight>,
+                  value: <Highlight>{count(recap.active_total)}</Highlight>,
                 })
           }
           subtitle={t('recap.totals.subtitle', {
@@ -702,9 +739,9 @@ export function buildRecapSlides(
           })}
         />
         <StatRow>
-          <BigStat value={recap.active_total} label={t('recap.titlesLogged')} />
-          <BigStat value={recap.finished.total} label={t('recap.finished')} />
-          <BigStat value={recap.logged_days} label={t('recap.activeDays')} />
+          <BigStat value={count(recap.active_total, 300)} label={t('recap.titlesLogged')} />
+          <BigStat value={count(recap.finished.total, 450)} label={t('recap.finished')} />
+          <BigStat value={count(recap.logged_days, 600)} label={t('recap.activeDays')} />
         </StatRow>
         {finishedRows.length > 0 && (
           <Box sx={{ mt: 4 }}>
@@ -800,7 +837,11 @@ export function buildRecapSlides(
             </FactCard>
             {streak && (
               <FactCard caption={t('recap.rhythm.longestStreak')}>
-                {t('recap.n.day', { count: streak.days })}
+                <CountUp
+                  value={streak.days}
+                  format={(v) => t('recap.n.day', { count: Math.round(v) })}
+                  delayMs={400}
+                />
                 {streak.days > 1 &&
                   ` · ${formatDay(streak.start, locale)} – ${formatDay(streak.end, locale)}`}
               </FactCard>
@@ -874,8 +915,8 @@ export function buildRecapSlides(
             }
           />
           <StatRow>
-            <BigStat value={eras.new_count} label={t('recap.eras.releasedSince', { year })} />
-            <BigStat value={eras.dated_count - eras.new_count} label={t('recap.eras.older')} />
+            <BigStat value={count(eras.new_count)} label={t('recap.eras.releasedSince', { year })} />
+            <BigStat value={count(eras.dated_count - eras.new_count, 150)} label={t('recap.eras.older')} />
             <BigStat value={eras.average_year} label={t('recap.eras.averageYear')} />
           </StatRow>
           <Box
@@ -922,21 +963,25 @@ export function buildRecapSlides(
           />
           <StatRow>
             {recap.playtime_minutes > 0 && (
-              <BigStat value={formatHours(recap.playtime_minutes, locale)} label={t('recap.time.games')} />
+              <BigStat value={hours(recap.playtime_minutes)} label={t('recap.time.games')} />
             )}
             {recap.movie_minutes > 0 && (
-              <BigStat value={formatHours(recap.movie_minutes, locale)} label={t('recap.time.movies')} />
+              <BigStat value={hours(recap.movie_minutes, 150)} label={t('recap.time.movies')} />
             )}
             {recap.series_minutes > 0 && (
-              <BigStat value={formatHours(recap.series_minutes, locale)} label={t('recap.time.series')} />
+              <BigStat value={hours(recap.series_minutes, 300)} label={t('recap.time.series')} />
             )}
             {recap.anime_minutes > 0 && (
-              <BigStat value={formatHours(recap.anime_minutes, locale)} label={t('recap.time.anime')} />
+              <BigStat value={hours(recap.anime_minutes, 450)} label={t('recap.time.anime')} />
             )}
             {recap.rewatch_days > 0 && (
-              <BigStat value={recap.rewatch_days} label={t('recap.time.rewatches')} />
+              <BigStat value={count(recap.rewatch_days, 600)} label={t('recap.time.rewatches')} />
             )}
           </StatRow>
+          <FunEquivalents
+            totalMinutes={recap.playtime_minutes + recap.movie_minutes + recap.series_minutes + recap.anime_minutes}
+            seed={year * 1009 + recap.active_total}
+          />
         </>
       ),
     });
@@ -1006,6 +1051,7 @@ export function buildRecapSlides(
   slides.push({
     id: 'outro',
     label: t('recap.outro.label'),
+    celebrate: true,
     content: (
       <>
         <SlideHeading
