@@ -32,13 +32,15 @@ import {
   useUpdateMediaEntryMutation,
 } from '@/redux/api';
 
-// Overview and details share one grid cell so the modal keeps a stable height; journal and friends replace them.
+// Fade-in replayed whenever a panel becomes displayed
+const FADE_IN = {
+  '@keyframes modalTabFade': { from: { opacity: 0, transform: 'translateY(4px)' }, to: { opacity: 1, transform: 'none' } },
+  animation: 'modalTabFade 200ms ease-out',
+} as const;
+
+// Only the active panel is displayed, so the modal height follows its content; fade replays on each switch.
 function partSx(activeTab: MediaModalTab, tab: MediaModalTab) {
-  return {
-    gridArea: '1 / 1',
-    display: activeTab === 'journal' || activeTab === 'friends' ? 'none' : 'block',
-    visibility: activeTab === tab ? 'visible' : 'hidden',
-  } as const;
+  return { gridArea: '1 / 1', display: activeTab === tab ? 'block' : 'none', ...FADE_IN } as const;
 }
 
 // Fieldset reset; in friend view it disables the editable parts while tabs stay clickable.
@@ -192,7 +194,7 @@ export function MediaModal() {
           sx={{
             px: 3,
             pt: 2.5,
-            pb: 2,
+            pb: 0,
             flexShrink: 0,
             borderBottom: `1px solid ${palette.borderSubtle}`,
             backgroundColor: palette.surface,
@@ -205,6 +207,7 @@ export function MediaModal() {
             {formatMediaTitle(form.title.trim(), form.hideSeasonName ? null : form.seasonName) ||
               (readOnly ? t('modal.media') : isEdit ? t('modal.editMedia') : t('modal.addMedia'))}
           </Typography>
+          <MediaModalTabs />
         </Box>
 
         <DialogContent
@@ -241,7 +244,6 @@ export function MediaModal() {
                     }}
                   />
                 </fieldset>
-                <MediaModalTabs />
               </Box>
 
               <Box sx={{ flex: 1, minWidth: 0, display: 'grid' }}>
@@ -253,11 +255,11 @@ export function MediaModal() {
                 <Box sx={partSx(activeTab, 'details')}>
                   <DetailsTab />
                 </Box>
-                <Box sx={{ gridArea: '1 / 1', display: activeTab === 'journal' ? 'block' : 'none' }}>
+                <Box sx={{ gridArea: '1 / 1', display: activeTab === 'journal' ? 'block' : 'none', ...FADE_IN }}>
                   <JournalTab key={partKey} readOnly={readOnly} />
                 </Box>
                 {activeTab === 'friends' && (
-                  <Box sx={{ gridArea: '1 / 1' }}>
+                  <Box sx={{ gridArea: '1 / 1', ...FADE_IN }}>
                     <FriendsTab />
                   </Box>
                 )}

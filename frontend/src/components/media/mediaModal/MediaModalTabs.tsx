@@ -1,14 +1,13 @@
 'use client';
 
-import { Box, Button } from '@mui/material';
+import { Tab, Tabs } from '@mui/material';
 import { CalendarMonthOutlinedIcon, InfoOutlinedIcon, ListAltIcon, PeopleOutlinedIcon } from '@/lib/icons';
 import { useT, type TranslationKey } from '@/i18n';
-import { TAB_IDLE } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setMediaModalTab, type MediaModalTab } from '@/redux/slices/mediaModalSlice';
 import { isMatchableExternalId } from './constants';
 
-// Modal tab definitions shown under the cover.
+// Modal tab definitions shown under the header.
 const TABS: { id: MediaModalTab; label: TranslationKey; icon: typeof InfoOutlinedIcon }[] = [
   { id: 'overview', label: 'modal.tab.overview', icon: InfoOutlinedIcon },
   { id: 'details', label: 'modal.tab.details', icon: ListAltIcon },
@@ -16,7 +15,7 @@ const TABS: { id: MediaModalTab; label: TranslationKey; icon: typeof InfoOutline
   { id: 'friends', label: 'modal.tab.friends', icon: PeopleOutlinedIcon },
 ];
 
-// Overview / Details / Journal / Friends switcher under the media cover; all tabs always visible.
+// Overview / Details / Journal / Friends tab bar under the modal header; all tabs always visible.
 export function MediaModalTabs() {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -33,35 +32,24 @@ export function MediaModalTabs() {
     (id === 'details' && !detailsAvailable) || (id === 'friends' && !friendsAvailable);
 
   return (
-    <Box
-      sx={{
-        mt: 2,
-        width: { xs: '100%', md: 148 },
-        display: 'grid',
-        gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: '1fr' },
-        gap: 1,
-      }}
+    <Tabs
+      value={activeTab}
+      onChange={(_, id: MediaModalTab) => dispatch(setMediaModalTab(id))}
+      variant="scrollable"
+      scrollButtons={false}
+      sx={{ mt: 1.5, minHeight: 44 }}
     >
-      {TABS.map(({ id, label, icon: Icon }) => {
-        const active = id === activeTab;
-        return (
-          <Button
-            key={id}
-            type="button"
-            variant="outlined"
-            startIcon={<Icon />}
-            disabled={!active && isDisabled(id)}
-            aria-pressed={active}
-            onClick={() => dispatch(setMediaModalTab(id))}
-            sx={{
-              justifyContent: 'flex-start',
-              ...(!active && TAB_IDLE),
-            }}
-          >
-            {t(label)}
-          </Button>
-        );
-      })}
-    </Box>
+      {TABS.map(({ id, label, icon: Icon }) => (
+        <Tab
+          key={id}
+          value={id}
+          icon={<Icon fontSize="small" />}
+          iconPosition="start"
+          label={t(label)}
+          disabled={id !== activeTab && isDisabled(id)}
+          sx={{ minHeight: 44, textTransform: 'none', fontWeight: 600, transition: 'color 150ms', '&:hover:not(.Mui-selected):not(.Mui-disabled)': { color: 'primary.main' } }}
+        />
+      ))}
+    </Tabs>
   );
 }
