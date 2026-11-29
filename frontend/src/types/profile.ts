@@ -15,15 +15,53 @@ export interface RatingBucket {
   count: number;
 }
 
-export type AchievementRarity = 'Bronze' | 'Silver' | 'Gold' | 'Platinum';
+// Rarest last; mirrors backend AchievementRarity.
+export const ACHIEVEMENT_RARITIES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Mythic'] as const;
+export type AchievementRarity = (typeof ACHIEVEMENT_RARITIES)[number];
 
+// Mirrors backend AchievementCategory, in display order. Labels: "achievementCategory.<id>".
+export const ACHIEVEMENT_CATEGORIES = [
+  'collection',
+  'completion',
+  'time',
+  'dedication',
+  'critic',
+  'explorer',
+  'social',
+  'secret',
+  'seasons',
+] as const;
+export type AchievementCategory = (typeof ACHIEVEMENT_CATEGORIES)[number];
+
+export interface AchievementTier {
+  threshold: number;
+  rarity: AchievementRarity;
+  unlocked: boolean;
+  unlocked_at: string | null; // YYYY-MM-DD, when known.
+}
+
+// One achievement track with rising tiers; texts and icons come from the frontend catalog by kind.
 export interface Achievement {
   id: string;
-  title: string;
-  description: string;
-  unlocked: boolean;
-  rarity: AchievementRarity;
-  image: string | null;
+  kind: string;
+  category: AchievementCategory;
+  value: number;
+  tiers: AchievementTier[];
+  secret: boolean;
+  year: number | null; // Seasonal tracks only.
+  stars: number; // Endless tracks: repeats past the last tier.
+  star_step: number | null;
+}
+
+export interface AchievementSummary {
+  level: number;
+  points: number;
+  level_start: number;
+  level_end: number;
+  unlocked: number;
+  total: number;
+  stars: number;
+  rarity_counts: Record<string, number>;
 }
 
 export const FAVORITE_CATEGORIES = ['All', 'Game', 'Movie', 'Series', 'Anime', 'Book'] as const;
@@ -70,6 +108,7 @@ export interface ProfileStats {
   unrated_count: number;
   recent_activity: MediaItem[];
   achievements: Achievement[];
+  achievement_summary: AchievementSummary;
   favorites: FavoriteGroup[];
   highlights: ProfileHighlights;
   // Entry count per stored status; merged into library groups with unifiedStatusLabel.

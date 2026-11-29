@@ -144,7 +144,7 @@ export default function ProfilePage() {
                   )}
                 </Box>
               )}
-              {show('achievements') && (
+              {show('achievements') && data.achievement_summary && (
                 <Box
                   sx={{
                     gridArea: 'achievements',
@@ -152,7 +152,7 @@ export default function ProfilePage() {
                     justifySelf: { md: 'end' },
                   }}
                 >
-                  <Achievements achievements={data.achievements} />
+                  <Achievements achievements={data.achievements} summary={data.achievement_summary} />
                 </Box>
               )}
             </Box>

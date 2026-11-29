@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useAppSelector } from '@/redux/hooks';
 import { LANGUAGE_LOCALES, type Language } from './language';
 import type { Message, Messages } from './types';
+import { achievementsMessages } from './messages/achievements';
 import { authMessages } from './messages/auth';
 import { commonMessages } from './messages/common';
 import { friendsMessages } from './messages/friends';
@@ -18,6 +19,7 @@ import { steamMessages } from './messages/steam';
 export * from './language';
 
 const messages = {
+  ...achievementsMessages,
   ...authMessages,
   ...commonMessages,
   ...friendsMessages,

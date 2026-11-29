@@ -31,6 +31,8 @@ from app.schemas.lists import (
 from app.schemas.media import MediaEntryBase, MediaEntryCreate, MediaEntryResponse, MediaEntryUpdate
 from app.schemas.profile import (
     Achievement,
+    AchievementSummary,
+    AchievementTier,
     ConsumedMinutes,
     FavoriteGroup,
     FavoriteSlot,
@@ -67,6 +69,8 @@ from app.schemas.user import (
 __all__ = [
     "AccountUpdateResponse",
     "Achievement",
+    "AchievementSummary",
+    "AchievementTier",
     "ConsumedMinutes",
     "FavoriteGroup",
     "FavoriteSlot",

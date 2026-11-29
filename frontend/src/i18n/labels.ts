@@ -1,6 +1,5 @@
 import { isTranslationKey, type TFunction } from '@/i18n';
 import { isGameType, type SortField, type TypeFilter } from '@/types/media';
-import type { Achievement } from '@/types/profile';
 
 // Translated label for a stored status (or unified status label); unknown values pass through.
 export function statusLabel(t: TFunction, status: string): string {
@@ -28,37 +27,6 @@ export function typeFilterLabel(t: TFunction, filter: TypeFilter): string {
 // Translated sort field name
 export function sortFieldLabel(t: TFunction, field: SortField): string {
   return t(`sort.${field}`);
-}
-
-// Media type behind an achievement id prefix ("game_log_10" -> "Game").
-const ACHIEVEMENT_MEDIA_TYPES: Record<string, string> = {
-  game: 'Game',
-  movie: 'Movie',
-  series: 'Series',
-  anime: 'Anime',
-  book: 'Book',
-};
-
-// Translated title/description of a log achievement; unknown ids keep the server text.
-export function achievementText(
-  t: TFunction,
-  achievement: Achievement,
-): { title: string; description: string; rarity: string } {
-  const titleKey = `achievement.${achievement.id}`;
-  const rarityKey = `rarity.${achievement.rarity}`;
-  const match = achievement.id.match(/^([a-z]+)_log_(\d+)$/);
-  const mediaType = match ? ACHIEVEMENT_MEDIA_TYPES[match[1]] : undefined;
-  return {
-    title: isTranslationKey(titleKey) ? t(titleKey) : achievement.title,
-    description:
-      match && mediaType
-        ? t('achievements.logDescription', {
-            count: match[2],
-            noun: mediaPluralLabel(t, mediaType),
-          })
-        : achievement.description,
-    rarity: isTranslationKey(rarityKey) ? t(rarityKey) : achievement.rarity,
-  };
 }
 
 // Journal words for a media type: a logged day, a replay day, and the start / finish markers.

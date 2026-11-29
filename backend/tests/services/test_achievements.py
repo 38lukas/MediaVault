@@ -1,0 +1,90 @@
+from datetime import date, datetime, timedelta, timezone
+
+from app import models
+from app.services.achievements import AchievementContext, evaluate, level_start, release_year, summarize
+
+TODAY = date(2026, 11, 29)
+
+
+def entry(**fields):
+    values = {"media_type": "Game", "status": "Finished", "finished_at": None, **fields}
+    return models.MediaEntry(**values)
+
+
+def by_id(entries, **ctx):
+    return {a.id: a for a in evaluate(AchievementContext(entries=entries, today=TODAY, **ctx))}
+
+
+def unlocked(achievement):
+    return [t.threshold for t in achievement.tiers if t.unlocked]
+
+
+def test_count_tiers_and_milestone_dates():
+    games = [entry(created_at=datetime(2026, 1, day, tzinfo=timezone.utc)) for day in range(1, 13)]
+    games.append(entry(media_type="DLC"))
+    game_log = by_id(games)["games_logged"]
+    assert game_log.value == 12 and unlocked(game_log) == [10]
+    assert game_log.tiers[0].unlocked_at == date(2026, 1, 10)
+
+
+def test_streak_records_the_day_each_length_was_first_reached():
+    days = [date(2026, 1, 1) + timedelta(days=i) for i in range(8)] + [date(2026, 3, 1)]
+    streak = by_id([entry(played_dates=days)])["streak"]
+    assert streak.value == 8
+    assert streak.tiers[0].unlocked and streak.tiers[0].unlocked_at == date(2026, 1, 7)
+
+
+def test_endless_track_earns_stars_past_the_last_tier():
+    hours = by_id([entry(playtime=60 * 16_000)])["hours_total"]
+    assert hours.tiers[-1].unlocked
+    assert hours.stars == 1  # 10,000 h last tier, +5,000 per star
+
+
+def test_secret_and_social_tracks():
+    entries = [
+        entry(media_type="Movie", status="Watched", genres=["Horror"], played_dates=[date(2025, 10, 31)]),
+        entry(rating=1),
+    ]
+    achievements = by_id(entries, friends=3, steam_linked=True)
+    assert achievements["halloween"].secret and unlocked(achievements["halloween"]) == [1]
+    assert achievements["halloween"].tiers[0].unlocked_at == date(2025, 10, 31)
+    assert unlocked(achievements["harsh"]) == [1]
+    assert unlocked(achievements["friends"]) == [1, 3]
+    assert unlocked(achievements["steam"]) == [1]
+    assert not achievements["leap_day"].tiers[0].unlocked
+
+
+def test_explorer_tracks_use_release_years_and_groups():
+    entries = [
+        entry(release_date=datetime(1960, 5, 1, tzinfo=timezone.utc), franchises=["Saga"]),
+        entry(media_type="Book", status="Read", first_publish_date="September 21, 1937", authors=["Tolkien"]),
+        entry(franchises=["saga "]),
+        entry(franchises=["Saga"], status="Backlog"),
+    ]
+    achievements = by_id(entries)
+    assert release_year(entries[1]) == 1937
+    assert achievements["classics"].value == TODAY.year - 1937
+    assert achievements["franchise"].value == 2  # Backlog does not count; names are case-insensitive.
+    assert achievements["decades"].value == 2
+
+
+def test_season_tracks_per_year_including_the_current_one():
+    finished = [
+        entry(media_type=kind, status=status, finished_at=datetime(2025, 6, 1, tzinfo=timezone.utc))
+        for kind, status in [
+            ("Game", "Finished"), ("Movie", "Watched"), ("Series", "Watched"), ("Anime", "Watched"), ("Book", "Read"),
+        ]
+    ]
+    achievements = by_id(finished)
+    assert unlocked(achievements["year_variety_2025"]) == [5]
+    assert achievements["year_finished_2025"].year == 2025
+    assert "year_finished_2026" in achievements  # The running year is always there to work on.
+
+
+def test_summary_levels_and_counts():
+    achievements = evaluate(AchievementContext(entries=[entry(rating=1)], today=TODAY, friends=1))
+    summary = summarize(achievements)
+    assert summary.unlocked == 2 and summary.points == 20  # harsh + friends bronze
+    assert summary.level == 1 and summary.level_end == level_start(2) == 50
+    assert summary.rarity_counts["Bronze"] == 2
+    assert summary.total == sum(len(a.tiers) for a in achievements)

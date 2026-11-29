@@ -10,7 +10,10 @@ from app.schemas.media import MediaEntryResponse
 
 FavoriteCategory = Literal["All", "Game", "Movie", "Series", "Anime", "Book"]
 
-AchievementRarity = Literal["Bronze", "Silver", "Gold", "Platinum"]
+AchievementRarity = Literal["Bronze", "Silver", "Gold", "Platinum", "Mythic"]
+AchievementCategory = Literal[
+    "collection", "completion", "time", "dedication", "critic", "explorer", "social", "secret", "seasons"
+]
 
 class FinishedCounts(BaseModel):
     """All-time finished counts: total plus one count per media type."""
@@ -52,15 +55,40 @@ class RatingBucket(BaseModel):
     count: int
 
 
-class Achievement(BaseModel):
-    """A profile achievement. image is an optional custom icon URL."""
+class AchievementTier(BaseModel):
+    """One step of an achievement track. unlocked_at is known only for dated progress."""
 
-    id: str
-    title: str
-    description: str
-    unlocked: bool
+    threshold: int
     rarity: AchievementRarity
-    image: str | None = None
+    unlocked: bool
+    unlocked_at: date | None = None
+
+
+class Achievement(BaseModel):
+    """An achievement track with rising tiers; texts and icons live in the frontend by kind."""
+
+    id: str  # Unique, e.g. "streak" or "year_days_2026".
+    kind: str  # Text/icon key; seasonal tracks share one kind across years.
+    category: AchievementCategory
+    value: int  # Current progress in the track's unit (count, hours, days, years).
+    tiers: list[AchievementTier]
+    secret: bool = False  # Hidden in the UI until a tier is unlocked.
+    year: int | None = None  # Seasonal tracks only.
+    stars: int = 0  # Endless tracks: extra repeats past the last tier.
+    star_step: int | None = None
+
+
+class AchievementSummary(BaseModel):
+    """Collector level from achievement points, plus unlock counts."""
+
+    level: int
+    points: int
+    level_start: int  # Points where the current level began.
+    level_end: int  # Points needed for the next level.
+    unlocked: int  # Unlocked tiers.
+    total: int
+    stars: int
+    rarity_counts: dict[str, int]
 
 
 class FavoriteSlot(BaseModel):
@@ -124,6 +152,7 @@ class ProfileStatsResponse(BaseModel):
     unrated_count: int
     recent_activity: list[MediaEntryResponse]
     achievements: list[Achievement]
+    achievement_summary: AchievementSummary
     favorites: list[FavoriteGroup]
     highlights: ProfileHighlights
     # Entry count per stored status (e.g. {"Playing": 3}); the frontend merges them into library groups.

@@ -1,7 +1,7 @@
 """Profile stats routes under /api/profile."""
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.exc import IntegrityError
@@ -12,7 +12,7 @@ from app.core.dependencies import get_current_username
 from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app import models, schemas
 from app.schemas.user import AvatarFrame, ProfileBackground, known_or_none
-from app.services import profile_stats, year_recap
+from app.services import achievements, profile_stats, year_recap
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -122,10 +122,10 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
     ]
     active_entries.sort(key=lambda pair: (pair[0], pair[1].id), reverse=True)
 
-    logged_counts = Counter(entry.media_type for entry in entries)
-
     owner = db.query(models.User).filter(models.User.username == username).first()
     hidden_sections = list(owner.profile_hidden_sections or []) if owner else []
+    today = datetime.now(timezone.utc).date()
+    earned = achievements.evaluate(_achievement_context(db, username, entries, today))
 
     return schemas.ProfileStatsResponse(
         finished=finished,
@@ -134,15 +134,32 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
         rating_distribution=rating_distribution,
         unrated_count=unrated_count,
         recent_activity=[entry for _, entry in active_entries[:8]],
-        achievements=profile_stats.log_achievements(logged_counts),
+        achievements=earned,
+        achievement_summary=achievements.summarize(earned),
         favorites=_favorite_groups(db, username),
         highlights=profile_stats.profile_highlights(
-            entries, owner.joined_date if owner else None, datetime.now(timezone.utc).date()
+            entries, owner.joined_date if owner else None, today
         ),
         status_counts=dict(Counter(entry.status for entry in entries)),
         hidden_sections=hidden_sections,
         profile_background=known_or_none(owner.profile_background, ProfileBackground) if owner else None,
         profile_avatar_frame=known_or_none(owner.profile_avatar_frame, AvatarFrame) if owner else None,
+    )
+
+
+def _achievement_context(
+    db: Session, username: str, entries: list[models.MediaEntry], today: date
+) -> achievements.AchievementContext:
+    """Entries plus the friend, list and Steam counts some achievements need."""
+    return achievements.AchievementContext(
+        entries=entries,
+        today=today,
+        friends=db.query(models.Friendship).filter(models.Friendship.owner_username == username).count(),
+        lists=db.query(models.MediaList).filter(models.MediaList.username == username).count(),
+        steam_linked=db.query(models.LinkedAccount)
+        .filter(models.LinkedAccount.username == username)
+        .first()
+        is not None,
     )
 
 
