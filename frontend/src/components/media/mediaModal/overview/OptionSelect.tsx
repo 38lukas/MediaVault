@@ -17,6 +17,8 @@ interface OptionSelectProps<T extends string> {
   onClear?: () => void;
   // Custom content for an option (e.g. stars); ignored when statusOptions is set.
   renderOption?: (option: T) => ReactNode;
+  // Display text for a plain option; defaults to the option itself.
+  getOptionLabel?: (option: T) => string;
   // Options are media statuses: shown with a colored dot, and a check on the selected one.
   statusOptions?: boolean;
 }
@@ -30,6 +32,7 @@ export function OptionSelect<T extends string>({
   emptyLabel,
   onClear,
   renderOption,
+  getOptionLabel,
   statusOptions = false,
 }: OptionSelectProps<T>) {
   const labelId = useId();
@@ -53,7 +56,9 @@ export function OptionSelect<T extends string>({
         renderValue={
           statusOptions
             ? (selected) => (selected === '' ? emptyLabel : <StatusLabel status={selected} />)
-            : undefined
+            : getOptionLabel && !renderOption
+              ? (selected) => (selected === '' ? emptyLabel : getOptionLabel(selected))
+              : undefined
         }
         // Dot+text and icon+text options are not plain text, so center them vertically in the field.
         sx={
@@ -92,6 +97,8 @@ export function OptionSelect<T extends string>({
                   </>
                 ) : renderOption ? (
                   renderOption(option)
+                ) : getOptionLabel ? (
+                  getOptionLabel(option)
                 ) : (
                   option
                 )}

@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Grid, Typography, Box } from '@mui/material';
 import { LazyMount } from '@/components/common/LazyMount';
 import { MediaCard } from './MediaCard';
+import { useT } from '@/i18n';
 import { useAppSelector } from '@/redux/hooks';
 import type { CardSize, MediaItem } from '@/types/media';
 
@@ -33,8 +34,9 @@ export const MediaGrid = memo(function MediaGrid({
   items,
   onItemClick,
   cardSize: cardSizeProp,
-  emptyMessage = 'Keine Medien gefunden.',
+  emptyMessage,
 }: MediaGridProps) {
+  const t = useT();
   const libraryCardSize = useAppSelector((state) => state.libraryUi.cardSize);
   const cardSize = cardSizeProp ?? libraryCardSize;
 
@@ -42,7 +44,7 @@ export const MediaGrid = memo(function MediaGrid({
     return (
       <Box sx={{ textAlign: 'center', py: 8 }}>
         <Typography variant="h6" color="text.secondary">
-          {emptyMessage}
+          {emptyMessage ?? t('library.empty')}
         </Typography>
       </Box>
     );

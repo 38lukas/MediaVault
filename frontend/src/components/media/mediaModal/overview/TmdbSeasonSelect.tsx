@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { VisibilityIcon, VisibilityOffIcon } from '@/lib/icons';
 import { CircularProgress, IconButton, MenuItem, TextField } from '@mui/material';
 import { palette } from '@/lib/palette';
+import { useT } from '@/i18n';
 import { FieldAction, FIELD_SPINNER_RIGHT_PX, fieldActionPaddingSx } from './FieldAction';
 import { skipToken } from '@reduxjs/toolkit/query';
 import {
@@ -44,6 +45,7 @@ function seasonLabel(season: Pick<TmdbSeasonSummary, 'name' | 'air_date'>): stri
 // Season picker for TMDB shows; choosing a season swaps in that season's poster and details.
 export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelectProps) {
   const dispatch = useAppDispatch();
+  const t = useT();
   const seasonNumber = useAppSelector((state) => state.mediaModal.form.seasonNumber);
   const seasonName = useAppSelector((state) => state.mediaModal.form.seasonName);
   const hideSeasonName = useAppSelector((state) => state.mediaModal.form.hideSeasonName);
@@ -74,7 +76,11 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
     seasonNumber != null && !seasons.some((s) => s.season_number === seasonNumber)
       ? [
           ...seasons,
-          { season_number: seasonNumber, name: seasonName || `Season ${seasonNumber}`, air_date: null },
+          {
+            season_number: seasonNumber,
+            name: seasonName || t('modal.seasonNumber', { number: seasonNumber }),
+            air_date: null,
+          },
         ]
       : seasons;
 
@@ -116,12 +122,12 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
     <TextField
       select
       size="small"
-      label="Season"
+      label={t('modal.season')}
       fullWidth
       value={pendingSeason ?? seasonNumber ?? WHOLE_SHOW}
       onChange={(event) => void handleChange(Number(event.target.value))}
       disabled={!show}
-      helperText={showId == null ? 'Pick a show from the title search to choose a season.' : undefined}
+      helperText={showId == null ? t('modal.seasonHint') : undefined}
       sx={fieldActionPaddingSx}
       slotProps={{
         input: {
@@ -137,13 +143,11 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
                   <IconButton
                     size="small"
                     edge="end"
-                    aria-label={hideSeasonName ? 'Show season name in title' : 'Hide season name in title'}
-                    aria-pressed={hideSeasonName}
-                    title={
-                      hideSeasonName
-                        ? 'Season name hidden in titles (click to show)'
-                        : 'Hide season name in titles'
+                    aria-label={
+                      hideSeasonName ? t('modal.showSeasonNameAria') : t('modal.hideSeasonNameAria')
                     }
+                    aria-pressed={hideSeasonName}
+                    title={hideSeasonName ? t('modal.seasonNameHidden') : t('modal.hideSeasonName')}
                     onClick={() => dispatch(patchForm({ hideSeasonName: !hideSeasonName }))}
                     sx={{ color: hideSeasonName ? palette.primary : 'text.secondary' }}
                   >
@@ -161,7 +165,7 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
       }}
     >
       <MenuItem value={WHOLE_SHOW}>
-        <em>Entire show</em>
+        <em>{t('modal.entireShow')}</em>
       </MenuItem>
       {options.map((season) => (
         <MenuItem key={season.season_number} value={season.season_number}>

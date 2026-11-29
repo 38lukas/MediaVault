@@ -4,11 +4,13 @@ import { useState, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Box, Tooltip, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
+import { useT } from '@/i18n';
+import { ratingWord } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { useAppDispatch } from '@/redux/hooks';
 import { showOnlyRating, showOnlyUnrated } from '@/redux/slices/libraryUiSlice';
 import type { RatingBucket } from '@/types/profile';
-import { RATING_SECTION_LABELS, UNRATED_SECTION_LABEL, toStars } from '@/utils/rating';
+import { toStars } from '@/utils/rating';
 
 interface RatingDistributionChartProps {
   distribution: RatingBucket[];
@@ -119,6 +121,7 @@ export function RatingDistributionChart({
   distribution,
   unratedCount,
 }: RatingDistributionChartProps) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [showUnrated, setShowUnrated] = useState(false);
@@ -140,7 +143,7 @@ export function RatingDistributionChart({
   if (!hasRated && !hasUnrated) {
     return (
       <Typography variant="body2" color="text.secondary">
-        No ratings yet.
+        {t('ratingChart.empty')}
       </Typography>
     );
   }
@@ -168,7 +171,7 @@ export function RatingDistributionChart({
             '&:hover': { color: 'text.primary' },
           }}
         >
-          {showUnrated ? 'hide unrated' : 'show unrated'}
+          {showUnrated ? t('ratingChart.hideUnrated') : t('ratingChart.showUnrated')}
         </Typography>
       )}
 
@@ -191,8 +194,8 @@ export function RatingDistributionChart({
             count={unratedCount}
             maxCount={maxCount}
             clickable={unratedCount > 0}
-            ariaLabel="Show unrated media in the library"
-            tooltipLabel={UNRATED_SECTION_LABEL}
+            ariaLabel={t('ratingChart.openUnrated')}
+            tooltipLabel={t('rating.unrated')}
             onActivate={openLibraryForUnrated}
             barColor="rgba(255,255,255,0.45)"
           />
@@ -200,7 +203,7 @@ export function RatingDistributionChart({
 
         {distribution.map((bucket) => {
           const stars = toStars(bucket.rating) ?? 0;
-          const label = RATING_SECTION_LABELS[stars] ?? `${stars} stars`;
+          const label = ratingWord(t, stars) ?? t('rating.stars', { stars, count: stars });
           const clickable = bucket.count > 0;
 
           return (
@@ -254,7 +257,7 @@ export function RatingDistributionChart({
                 {...(clickable && {
                   role: 'button',
                   tabIndex: 0,
-                  'aria-label': `Show media rated ${stars} stars in the library`,
+                  'aria-label': t('ratingChart.openRating', { stars }),
                   onClick: () => openLibraryForRating(bucket.rating),
                   onKeyDown: (event: KeyboardEvent) => {
                     if (event.key !== 'Enter' && event.key !== ' ') return;

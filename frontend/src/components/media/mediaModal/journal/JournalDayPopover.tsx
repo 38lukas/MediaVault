@@ -11,7 +11,8 @@ import {
   Typography,
 } from '@mui/material';
 import { palette } from '@/lib/palette';
-import { isGameType } from '@/types/media';
+import { useLocale, useT } from '@/i18n';
+import { logWords } from '@/i18n/labels';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { patchForm, togglePlayedDate, toggleRewatchDate } from '@/redux/slices/mediaModalSlice';
 
@@ -21,33 +22,8 @@ interface JournalDayPopoverProps {
   onClose: () => void;
 }
 
-function dayLabels(mediaType: string) {
-  if (isGameType(mediaType)) {
-    return {
-      log: 'Played',
-      rewatch: 'Replayed',
-      started: 'Started',
-      finished: 'Finished',
-    };
-  }
-  if (mediaType === 'Book') {
-    return {
-      log: 'Read',
-      rewatch: 'Reread',
-      started: 'Started',
-      finished: 'Finished',
-    };
-  }
-  return {
-    log: 'Watched',
-    rewatch: 'Rewatched',
-    started: 'Started',
-    finished: 'Finished',
-  };
-}
-
-function formatDayHeading(dateKey: string): string {
-  return new Date(`${dateKey}T00:00:00`).toLocaleDateString('en', {
+function formatDayHeading(dateKey: string, locale: string): string {
+  return new Date(`${dateKey}T00:00:00`).toLocaleDateString(locale, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -58,6 +34,8 @@ function formatDayHeading(dateKey: string): string {
 // Day popup to log play/watch/read and set start or finish dates.
 export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopoverProps) {
   const dispatch = useAppDispatch();
+  const t = useT();
+  const locale = useLocale();
   const mediaType = useAppSelector((state) => state.mediaModal.form.mediaType);
   const playedDates = useAppSelector((state) => state.mediaModal.form.playedDates);
   const rewatchDates = useAppSelector((state) => state.mediaModal.form.rewatchDates);
@@ -67,7 +45,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
   const open = Boolean(anchorEl && dateKey);
   if (!open || !dateKey) return null;
 
-  const labels = dayLabels(mediaType);
+  const labels = logWords(t, mediaType);
   const isLogged = playedDates.includes(dateKey);
   const isRewatch = rewatchDates.includes(dateKey);
   const isStarted = startedAt === dateKey;
@@ -100,7 +78,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
         >
           <Stack spacing={0.5}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, px: 0.5, pb: 0.25 }}>
-              {formatDayHeading(dateKey)}
+              {formatDayHeading(dateKey, locale)}
             </Typography>
             <Divider sx={{ borderColor: palette.borderMuted }} />
             <FormControlLabel

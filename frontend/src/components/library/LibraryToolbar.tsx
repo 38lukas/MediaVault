@@ -24,6 +24,8 @@ import { StarRating } from '@/components/common/StarRating';
 import { OptionSelect } from '@/components/media/mediaModal/overview/OptionSelect';
 import { MultiFilterSelect } from '@/components/library/MultiFilterSelect';
 import { StatusMultiSelect } from '@/components/library/StatusMultiSelect';
+import { useT } from '@/i18n';
+import { sortFieldLabel, typeFilterLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { CONTROL_HEIGHT, OUTLINED_IDLE, OUTLINED_SELECTED, TAB_IDLE } from '@/lib/theme';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -39,25 +41,20 @@ import {
 } from '@/redux/slices/libraryUiSlice';
 import {
   RATING_FILTER_UNRATED,
-  SORT_FIELD_OPTIONS,
-  TYPE_FILTER_LABELS,
+  SORT_FIELDS,
   TYPE_FILTERS,
   statusesForTypeFilter,
-  type SortField,
 } from '@/types/media';
-import { UNRATED_SECTION_LABEL } from '@/utils/rating';
 
 // Rating dropdown options: unrated, favorites (heart), then DB ratings best first.
 const FAVORITES_OPTION = 'favorites';
 const RATING_OPTIONS: string[] = [RATING_FILTER_UNRATED, FAVORITES_OPTION, ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(String)];
 
-const SORT_FIELD_LABELS = Object.fromEntries(
-  SORT_FIELD_OPTIONS.map((opt) => [opt.value, opt.label])
-) as Record<SortField, string>;
 
 // Library toolbar: search and add on top, then media type chips with status / rating / sort filters.
 export function LibraryToolbar() {
   const dispatch = useAppDispatch();
+  const t = useT();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const {
     typeFilter,
@@ -112,12 +109,12 @@ export function LibraryToolbar() {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
         <TextField
           size="small"
-          placeholder="Search your library"
+          placeholder={t('library.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => dispatch(setSearchQuery(e.target.value))}
           sx={{ flex: '1 1 260px', minWidth: 200 }}
           slotProps={{
-            htmlInput: { 'aria-label': 'Search by title' },
+            htmlInput: { 'aria-label': t('library.searchAria') },
             input: {
               startAdornment: (
                 <InputAdornment position="start">
@@ -129,7 +126,7 @@ export function LibraryToolbar() {
                   <IconButton
                     size="small"
                     edge="end"
-                    aria-label="Clear search"
+                    aria-label={t('library.clearSearch')}
                     onClick={() => dispatch(setSearchQuery(''))}
                   >
                     <CloseIcon fontSize="small" />
@@ -150,7 +147,7 @@ export function LibraryToolbar() {
             }
             onClick={() => dispatch(openCreateMediaModal())}
           >
-            Add Media
+            {t('library.addMedia')}
           </Button>
         )}
       </Box>
@@ -163,7 +160,7 @@ export function LibraryToolbar() {
             <Chip
               key={type}
               icon={<Icon sx={{ fontSize: 18 }} />}
-              label={TYPE_FILTER_LABELS[type]}
+              label={typeFilterLabel(t, type)}
               clickable
               onClick={() => deferDispatch(setTypeFilter(type))}
               variant="outlined"
@@ -181,7 +178,7 @@ export function LibraryToolbar() {
 
         <Box sx={{ width: 170, ml: 0.5 }}>
           <StatusMultiSelect
-            label="Status"
+            label={t('library.status')}
             options={statusOptions}
             value={statusFilter}
             onChange={(statuses) => deferDispatch(setStatusFilter(statuses))}
@@ -190,7 +187,7 @@ export function LibraryToolbar() {
 
         <Box sx={{ width: 150 }}>
           <MultiFilterSelect
-            label="Rating"
+            label={t('library.rating')}
             options={RATING_OPTIONS}
             value={[...(favoritesOnly ? [FAVORITES_OPTION] : []), ...ratingFilter.map(String)]}
             onChange={(selected) => {
@@ -206,12 +203,12 @@ export function LibraryToolbar() {
             renderOption={(option) =>
               option === FAVORITES_OPTION ? (
                 <FavoriteIcon
-                  aria-label="Favorites"
-                  titleAccess="Favorites"
+                  aria-label={t('library.favorites')}
+                  titleAccess={t('library.favorites')}
                   sx={{ fontSize: 22, color: palette.primary }}
                 />
               ) : option === RATING_FILTER_UNRATED ? (
-                UNRATED_SECTION_LABEL
+                t('rating.unrated')
               ) : (
                 <StarRating value={Number(option)} readOnly size="small" />
               )
@@ -222,8 +219,8 @@ export function LibraryToolbar() {
         <Box sx={{ display: 'flex', gap: 0.75, width: 190 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <OptionSelect
-              label="Sort by"
-              options={SORT_FIELD_OPTIONS.map((opt) => opt.value)}
+              label={t('library.sortBy')}
+              options={SORT_FIELDS}
               value={sortField}
               onChange={(field) => deferDispatch(setSortField(field))}
               renderOption={(field) => {
@@ -231,7 +228,7 @@ export function LibraryToolbar() {
                 return (
                   <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                     <Icon sx={{ fontSize: 18, color: 'text.secondary' }} />
-                    {SORT_FIELD_LABELS[field]}
+                    {sortFieldLabel(t, field)}
                   </Box>
                 );
               }}
@@ -240,10 +237,10 @@ export function LibraryToolbar() {
           <IconButton
             aria-label={
               sortDirection === 'asc'
-                ? 'Ascending, switch to descending'
-                : 'Descending, switch to ascending'
+                ? t('library.ascendingAria')
+                : t('library.descendingAria')
             }
-            title={sortDirection === 'asc' ? 'Ascending' : 'Descending'}
+            title={sortDirection === 'asc' ? t('library.ascending') : t('library.descending')}
             onClick={() =>
               deferDispatch(setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc'))
             }
@@ -272,7 +269,7 @@ export function LibraryToolbar() {
               onClick={resetFilters}
               sx={{ color: 'text.secondary' }}
             >
-              Reset
+              {t('library.reset')}
             </Button>
           )}
         </Box>

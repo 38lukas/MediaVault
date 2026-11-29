@@ -28,11 +28,13 @@ import {
   useRemoveFriendMutation,
 } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useT } from '@/i18n';
 
 // Friends page for adding, viewing, and removing friends
 export default function FriendsPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
 
@@ -49,9 +51,9 @@ export default function FriendsPage() {
     }
   }, [viewingAs, router]);
 
-  const listError = getApiErrorMessage(error, 'Failed to load friends');
+  const listError = getApiErrorMessage(error, t('friends.loadFailed'), t);
   const addError = addState.isError
-    ? getApiErrorMessage(addState.error, 'Failed to add friend')
+    ? getApiErrorMessage(addState.error, t('friends.addFailed'), t)
     : null;
 
   if (viewingAs) return null;
@@ -87,7 +89,7 @@ export default function FriendsPage() {
 
   return (
     <>
-      <SectionDivider label="Friends" />
+      <SectionDivider label={t('friends.title')} />
 
       <Box
         component="form"
@@ -101,7 +103,7 @@ export default function FriendsPage() {
         }}
       >
         <TextField
-          label="Username"
+          label={t('friends.username')}
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -118,7 +120,7 @@ export default function FriendsPage() {
           startIcon={<PersonAddOutlinedIcon />}
           disabled={addState.isLoading || !name.trim()}
         >
-          {addState.isLoading ? 'Adding…' : 'Add friend'}
+          {addState.isLoading ? t('friends.adding') : t('friends.add')}
         </Button>
       </Box>
 
@@ -142,7 +144,7 @@ export default function FriendsPage() {
 
       {friends && friends.length === 0 && (
         <Typography color="text.secondary" sx={{ py: 2 }}>
-          No friends yet. Add someone by their username to follow their library.
+          {t('friends.empty')}
         </Typography>
       )}
 
@@ -163,7 +165,7 @@ export default function FriendsPage() {
               secondaryAction={
                 <IconButton
                   edge="end"
-                  aria-label={`Remove ${friend.username}`}
+                  aria-label={t('friends.removeAria', { name: friend.username })}
                   onClick={(e) => void handleRemove(friend.username, e)}
                   disabled={removeState.isLoading}
                   size="small"
@@ -219,7 +221,7 @@ export default function FriendsPage() {
                   primary={
                     <Typography sx={{ fontWeight: 600 }}>{friend.username}</Typography>
                   }
-                  secondary="View library"
+                  secondary={t('friends.viewLibrary')}
                 />
               </ListItemButton>
             </ListItem>
@@ -229,7 +231,7 @@ export default function FriendsPage() {
 
       {removeState.isError && (
         <Alert severity="error" sx={{ mt: 2 }}>
-          {getApiErrorMessage(removeState.error, 'Failed to remove friend')}
+          {getApiErrorMessage(removeState.error, t('friends.removeFailed'), t)}
         </Alert>
       )}
     </>

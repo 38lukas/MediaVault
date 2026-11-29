@@ -21,6 +21,7 @@ import { FriendsTab } from './friends/FriendsTab';
 import { palette } from '@/lib/palette';
 import { formatMediaTitle, isGameType, supportsRewatches } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useT } from '@/i18n';
 import { toIsoDateOrNull } from '@/utils/date';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -46,6 +47,7 @@ const FIELDSET_STYLE = { border: 'none', margin: 0, padding: 0, minInlineSize: 0
 // Create/edit media dialog with overview, details, and journal tabs.
 export function MediaModal() {
   const dispatch = useAppDispatch();
+  const t = useT();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const readOnly = Boolean(viewingAs);
   const { isOpen: open, editingItem: item, activeTab, form, lookupLoading, fetchError } =
@@ -74,10 +76,11 @@ export function MediaModal() {
   const errorMessage = getApiErrorMessage(
     error,
     deleteState.isError
-      ? 'Failed to delete media entry'
+      ? t('modal.deleteFailed')
       : isEdit
-        ? 'Failed to update media entry'
-        : 'Failed to create media entry'
+        ? t('modal.updateFailed')
+        : t('modal.createFailed'),
+    t,
   );
 
   useEffect(() => {
@@ -196,11 +199,11 @@ export function MediaModal() {
           }}
         >
           <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1.2 }}>
-            {readOnly ? 'View entry' : isEdit ? 'Edit entry' : 'New entry'}
+            {readOnly ? t('modal.viewEntry') : isEdit ? t('modal.editEntry') : t('modal.newEntry')}
           </Typography>
           <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.5 }}>
             {formatMediaTitle(form.title.trim(), form.hideSeasonName ? null : form.seasonName) ||
-              (readOnly ? 'Media' : isEdit ? 'Edit media' : 'Add media')}
+              (readOnly ? t('modal.media') : isEdit ? t('modal.editMedia') : t('modal.addMedia'))}
           </Typography>
         </Box>
 
@@ -280,11 +283,11 @@ export function MediaModal() {
               disabled={isBusy}
               sx={{ mr: 'auto' }}
             >
-              {deleteState.isLoading ? 'Removing…' : 'Remove'}
+              {deleteState.isLoading ? t('modal.removing') : t('common.remove')}
             </Button>
           )}
           <Button onClick={handleClose} disabled={isBusy}>
-            {readOnly ? 'Close' : 'Cancel'}
+            {readOnly ? t('common.close') : t('common.cancel')}
           </Button>
           {!readOnly && (
             <Button
@@ -293,7 +296,7 @@ export function MediaModal() {
               color="primary"
               disabled={isBusy || !form.title.trim()}
             >
-              {createState.isLoading || updateState.isLoading ? 'Saving…' : 'Save'}
+              {createState.isLoading || updateState.isLoading ? t('common.saving') : t('common.save')}
             </Button>
           )}
         </DialogActions>

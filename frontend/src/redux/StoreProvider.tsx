@@ -5,8 +5,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Provider } from 'react-redux';
 import { makeStore, type AppStore } from './store';
 import { useAppDispatch, useAppSelector } from './hooks';
-import { setPrimaryColor } from './slices/settingsSlice';
+import { setLanguage, setPrimaryColor } from './slices/settingsSlice';
 import { createMediaVaultTheme } from '@/lib/theme';
+import { LANGUAGE_STORAGE_KEY, browserLanguage, isLanguage } from '@/i18n/language';
 
 const PRIMARY_COLOR_STORAGE_KEY = 'media-vault-primary-color';
 
@@ -66,10 +67,36 @@ function RuntimeThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeProvider theme={theme}>
+      <LanguageSync />
       <CssBaseline />
       {children}
     </ThemeProvider>
   );
+}
+
+// Loads the UI language (saved choice, else the browser's) and keeps localStorage and <html lang> in sync.
+function LanguageSync() {
+  const dispatch = useAppDispatch();
+  const language = useAppSelector((state) => state.settings.language);
+  const [storedLanguageLoaded, setStoredLanguageLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      dispatch(setLanguage(isLanguage(stored) ? stored : browserLanguage()));
+    } finally {
+      setStoredLanguageLoaded(true);
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    if (storedLanguageLoaded) {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    }
+  }, [language, storedLanguageLoaded]);
+
+  return null;
 }
 
 // Provides Redux + dark MUI theme to the App Router tree.

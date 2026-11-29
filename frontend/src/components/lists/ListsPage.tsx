@@ -38,15 +38,17 @@ import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import type { MediaList, MediaListItem } from '@/types/lists';
 import { mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useT, type TFunction } from '@/i18n';
+import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { getStatusColor } from '@/utils/mediaStatus';
 
 const FALLBACK_POSTER = 'https://via.placeholder.com/300x450?text=No+Cover';
 
 const VIEW_COLS = { xs: 6, sm: 4, md: 3, lg: 2.4, xl: 2 } as const;
 
-function titleCount(count: number): string {
-  if (count === 0) return 'Empty';
-  return count === 1 ? '1 title' : `${count} titles`;
+function titleCount(t: TFunction, count: number): string {
+  if (count === 0) return t('lists.empty');
+  return t('lists.titleCount', { count });
 }
 
 function moveItem(items: MediaListItem[], from: number, to: number): MediaListItem[] | null {
@@ -84,6 +86,7 @@ function ListFormDialog({
   onClose: () => void;
   onSubmit: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog
       open={open}
@@ -105,7 +108,7 @@ function ListFormDialog({
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField
             autoFocus
-            label="Name"
+            label={t('lists.name')}
             value={name}
             onChange={(event) => onNameChange(event.target.value)}
             required
@@ -114,7 +117,7 @@ function ListFormDialog({
             slotProps={{ htmlInput: { maxLength: 120 } }}
           />
           <TextField
-            label="Description"
+            label={t('lists.description')}
             value={description}
             onChange={(event) => onDescriptionChange(event.target.value)}
             fullWidth
@@ -128,14 +131,14 @@ function ListFormDialog({
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button type="button" onClick={onClose} disabled={pending}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           type="submit"
           variant="contained"
           disabled={pending || !name.trim()}
         >
-          {pending ? 'Saving…' : submitLabel}
+          {pending ? t('common.saving') : submitLabel}
         </Button>
       </DialogActions>
     </Dialog>
@@ -158,6 +161,7 @@ function ListDetail({
   onDelete: () => void;
 }) {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(list.name);
   const [draftDescription, setDraftDescription] = useState(list.description ?? '');
@@ -213,7 +217,7 @@ function ListDetail({
       .unwrap()
       .catch((error: unknown) => {
         setOverride(null);
-        setActionError(getApiErrorMessage(error, 'Failed to reorder the list'));
+        setActionError(getApiErrorMessage(error, t('lists.reorderFailed'), t));
       });
   };
 
@@ -230,7 +234,7 @@ function ListDetail({
     const name = draftName.trim();
     const description = draftDescription.trim() || null;
     if (!name) {
-      setMetaError('Give the list a name before leaving edit mode.');
+      setMetaError(t('lists.nameRequired'));
       return;
     }
     const unchanged = name === list.name && description === (list.description ?? null);
@@ -246,7 +250,7 @@ function ListDetail({
         setEditing(false);
       })
       .catch((error: unknown) => {
-        setMetaError(getApiErrorMessage(error, 'Failed to update the list'));
+        setMetaError(getApiErrorMessage(error, t('lists.updateFailed'), t));
       });
   };
 
@@ -264,7 +268,7 @@ function ListDetail({
       .unwrap()
       .then(() => setQuery(''))
       .catch((error: unknown) => {
-        setActionError(getApiErrorMessage(error, 'Failed to add to the list'));
+        setActionError(getApiErrorMessage(error, t('lists.addFailed'), t));
       });
   };
 
@@ -274,7 +278,7 @@ function ListDetail({
     void removeItem({ listId: list.id, itemId })
       .unwrap()
       .catch((error: unknown) => {
-        setActionError(getApiErrorMessage(error, 'Failed to remove from the list'));
+        setActionError(getApiErrorMessage(error, t('lists.removeFailed'), t));
       });
   };
 
@@ -297,7 +301,7 @@ function ListDetail({
               onClick={onDelete}
               disabled={updateState.isLoading}
             >
-              Delete
+              {t('common.delete')}
             </Button>
             <Button
               variant="contained"
@@ -305,11 +309,11 @@ function ListDetail({
               onClick={finishEditing}
               disabled={updateState.isLoading}
             >
-              {updateState.isLoading ? 'Saving…' : 'Done'}
+              {updateState.isLoading ? t('common.saving') : t('lists.done')}
             </Button>
           </Box>
           <TextField
-            label="Name"
+            label={t('lists.name')}
             value={draftName}
             onChange={(event) => setDraftName(event.target.value)}
             required
@@ -318,7 +322,7 @@ function ListDetail({
             slotProps={{ htmlInput: { maxLength: 120 } }}
           />
           <TextField
-            label="Description"
+            label={t('lists.description')}
             value={draftDescription}
             onChange={(event) => setDraftDescription(event.target.value)}
             fullWidth
@@ -350,7 +354,7 @@ function ListDetail({
               </Typography>
             )}
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
-              {titleCount(items.length)}
+              {titleCount(t, items.length)}
             </Typography>
           </Box>
           {!readOnly && (
@@ -360,7 +364,7 @@ function ListDetail({
               onClick={startEditing}
               sx={{ flexShrink: 0 }}
             >
-              Edit
+              {t('common.edit')}
             </Button>
           )}
         </Box>
@@ -387,12 +391,12 @@ function ListDetail({
           clearOnBlur={false}
           noOptionsText={
             libraryLoading
-              ? 'Loading your library…'
+              ? t('lists.loadingLibrary')
               : library.length === 0
-                ? 'Your library is empty'
+                ? t('lists.libraryEmpty')
                 : available.length === 0
-                  ? 'Everything in your library is already in this list'
-                  : 'No matching titles'
+                  ? t('lists.allInList')
+                  : t('lists.noMatches')
           }
           slotProps={{ listbox: { sx: { maxHeight: 320 } } }}
           renderOption={(props, option) => {
@@ -423,7 +427,7 @@ function ListDetail({
                     {mediaDisplayTitle(option)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {option.media_type} · {option.status}
+                    {mediaTypeLabel(t, option.media_type)} · {statusLabel(t, option.status)}
                   </Typography>
                 </Box>
               </Box>
@@ -433,7 +437,7 @@ function ListDetail({
             <TextField
               {...params}
               size="small"
-              placeholder="Search your library to add"
+              placeholder={t('lists.searchToAdd')}
               slotProps={{
                 ...params.slotProps,
                 input: {
@@ -464,13 +468,13 @@ function ListDetail({
       {items.length === 0 && (
         <Typography color="text.secondary">
           {editingEnabled
-            ? 'This list is empty. Search your library above to add something.'
-            : 'This list is empty.'}
+            ? t('lists.emptyEditable')
+            : t('lists.emptyReadOnly')}
         </Typography>
       )}
 
       {items.length > 0 && editingEnabled && (
-        <Stack spacing={1} role="list" aria-label={`${list.name} entries`}>
+        <Stack spacing={1} role="list" aria-label={t('lists.entriesAria', { name: list.name })}>
           {items.map((item, index) => {
             const title = mediaDisplayTitle(item.entry);
             const statusStyle = getStatusColor(item.entry.status);
@@ -508,7 +512,7 @@ function ListDetail({
               >
                 <Box
                   draggable={!busy}
-                  aria-label={`Drag ${title}`}
+                  aria-label={t('lists.dragAria', { title })}
                   onClick={(event) => event.stopPropagation()}
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = 'move';
@@ -558,10 +562,10 @@ function ListDetail({
                   </Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25, minWidth: 0 }}>
                     <Typography variant="caption" color="text.secondary" noWrap>
-                      {item.entry.media_type}
+                      {mediaTypeLabel(t, item.entry.media_type)}
                       {' · '}
                       <Box component="span" sx={{ color: statusStyle.color }}>
-                        {item.entry.status}
+                        {statusLabel(t, item.entry.status)}
                       </Box>
                     </Typography>
                     {item.entry.rating != null && (
@@ -573,7 +577,7 @@ function ListDetail({
                 <Box sx={{ display: 'flex', flexShrink: 0 }} onClick={(event) => event.stopPropagation()}>
                   <IconButton
                     size="small"
-                    aria-label={`Move ${title} up`}
+                    aria-label={t('lists.moveUpAria', { title })}
                     disabled={busy || index === 0}
                     onClick={() => move(index, index - 1)}
                   >
@@ -581,7 +585,7 @@ function ListDetail({
                   </IconButton>
                   <IconButton
                     size="small"
-                    aria-label={`Move ${title} down`}
+                    aria-label={t('lists.moveDownAria', { title })}
                     disabled={busy || index === items.length - 1}
                     onClick={() => move(index, index + 1)}
                   >
@@ -589,7 +593,7 @@ function ListDetail({
                   </IconButton>
                   <IconButton
                     size="small"
-                    aria-label={`Remove ${title}`}
+                    aria-label={t('lists.removeAria', { title })}
                     disabled={removeState.isLoading}
                     onClick={() => remove(item.id)}
                   >
@@ -649,6 +653,7 @@ function ListDetail({
 
 // Lists page: create named collections and order library entries inside them.
 export function ListsPage() {
+  const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const readOnly = Boolean(viewingAs);
@@ -681,7 +686,7 @@ export function ListsPage() {
     (selectedId == null ? visibleLists[0] ?? null : null);
   const saving = createState.isLoading;
   const libraryError = entriesQuery.isError
-    ? getApiErrorMessage(entriesQuery.error, 'Failed to load your library')
+    ? getApiErrorMessage(entriesQuery.error, t('lists.libraryLoadFailed'), t)
     : null;
 
   const openCreate = () => {
@@ -708,7 +713,7 @@ export function ListsPage() {
           setFormMode(null);
         })
         .catch((saveError: unknown) => {
-          setFormError(getApiErrorMessage(saveError, 'Failed to create the list'));
+          setFormError(getApiErrorMessage(saveError, t('lists.createFailed'), t));
         });
     }
   };
@@ -739,22 +744,22 @@ export function ListsPage() {
         }}
       >
         <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: palette.primary }}>
-          Lists
+          {t('lists.title')}
         </Typography>
         {!readOnly && (
           <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-            New list
+            {t('lists.new')}
           </Button>
         )}
       </Box>
 
       {isError && (
-        <Alert severity="error">{getApiErrorMessage(error, 'Failed to load lists')}</Alert>
+        <Alert severity="error">{getApiErrorMessage(error, t('lists.loadFailed'), t)}</Alert>
       )}
 
       {deleteState.isError && (
         <Alert severity="error">
-          {getApiErrorMessage(deleteState.error, 'Failed to delete the list')}
+          {getApiErrorMessage(deleteState.error, t('lists.deleteFailed'), t)}
         </Alert>
       )}
 
@@ -787,8 +792,8 @@ export function ListsPage() {
             {visibleLists.length === 0 && (
               <Typography color="text.secondary" sx={{ px: 1, py: 1.5 }}>
                 {readOnly
-                  ? 'No lists yet.'
-                  : 'No lists yet. Create one, then add media from your library.'}
+                  ? t('lists.noLists')
+                  : t('lists.noListsEditable')}
               </Typography>
             )}
             <Stack spacing={0.5}>
@@ -814,7 +819,7 @@ export function ListsPage() {
                         {list.name}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {titleCount(list.items.length)}
+                        {titleCount(t, list.items.length)}
                       </Typography>
                     </Box>
                   </Button>
@@ -845,8 +850,8 @@ export function ListsPage() {
             ) : (
               <Typography color="text.secondary">
                 {selectedId == null
-                  ? 'Create a list to start collecting media.'
-                  : 'Loading list…'}
+                  ? t('lists.createHint')
+                  : t('lists.loadingList')}
               </Typography>
             )}
           </Box>
@@ -855,8 +860,8 @@ export function ListsPage() {
 
       <ListFormDialog
         open={formMode !== null}
-        title="New list"
-        submitLabel="Create"
+        title={t('lists.new')}
+        submitLabel={t('lists.create')}
         name={formName}
         description={formDescription}
         pending={saving}
@@ -868,17 +873,17 @@ export function ListsPage() {
       />
 
       <Dialog open={deleteOpen} onClose={deleteState.isLoading ? undefined : () => setDeleteOpen(false)}>
-        <DialogTitle>Delete list</DialogTitle>
+        <DialogTitle>{t('lists.deleteTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText>
             {selected
-              ? `Delete "${selected.name}"? The media stays in your library.`
-              : 'Delete this list?'}
+              ? t('lists.deleteConfirm', { name: selected.name })
+              : t('lists.deleteConfirmGeneric')}
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setDeleteOpen(false)} disabled={deleteState.isLoading}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="contained"
@@ -886,7 +891,7 @@ export function ListsPage() {
             onClick={confirmDelete}
             disabled={deleteState.isLoading}
           >
-            {deleteState.isLoading ? 'Deleting…' : 'Delete'}
+            {deleteState.isLoading ? t('lists.deleting') : t('common.delete')}
           </Button>
         </DialogActions>
       </Dialog>

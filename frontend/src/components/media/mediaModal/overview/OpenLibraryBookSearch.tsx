@@ -13,6 +13,7 @@ import {
   type OpenLibraryBookLookup,
   type OpenLibraryBookSearchResult,
 } from '@/redux/api';
+import { useT } from '@/i18n';
 
 const SEARCH_DEBOUNCE_MS = 650;
 const MIN_QUERY_LENGTH = 3;
@@ -55,6 +56,7 @@ export function OpenLibraryBookSearch({
   onError,
   titleAction,
 }: OpenLibraryBookSearchProps) {
+  const t = useT();
   const [searchBooks] = useLazySearchOpenLibraryBooksQuery();
   const [fetchBook, bookState] = useLazyFetchOpenLibraryBookQuery();
   const [results, setResults] = useState<OpenLibraryBookSearchResult[]>([]);
@@ -144,8 +146,8 @@ export function OpenLibraryBookSearch({
       loading={isSearching}
       noOptionsText={
         title.trim().length < MIN_QUERY_LENGTH
-          ? 'Type at least 3 characters'
-          : 'No matching books'
+          ? t('modal.search.minChars')
+          : t('modal.search.noBooks')
       }
       onInputChange={(_event, value, reason) => {
         if (reason !== 'input' && reason !== 'clear') return;
@@ -165,7 +167,7 @@ export function OpenLibraryBookSearch({
         <TextField
           {...params}
           required
-          label="Title"
+          label={t('modal.title')}
           fullWidth
           sx={fieldSx}
           slotProps={{

@@ -13,6 +13,7 @@ import { palette } from '@/lib/palette';
 import { useGetYearReplayQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useLanguage, useT } from '@/i18n';
 import { parseReplayYear } from '@/utils/replay';
 
 const slideInFromRight = keyframes`
@@ -54,6 +55,8 @@ export function YearReplay() {
   const searchParams = useSearchParams();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
+  const t = useT();
+  const language = useLanguage();
   const year = parseReplayYear(searchParams.get('year'));
   const { data, isFetching, isError, error } = useGetYearReplayQuery(year, { skip: !username });
   const replay = data?.year === year ? data : undefined;
@@ -67,11 +70,14 @@ export function YearReplay() {
     () =>
       replay
         ? // Own replay says "Your"; friend view shows the friend's name.
-          buildReplaySlides(replay, viewingAs ?? '', {
-            onRestart: () => setPosition({ year, index: 0, direction: -1 }),
-          })
+          buildReplaySlides(
+            replay,
+            viewingAs ?? '',
+            { onRestart: () => setPosition({ year, index: 0, direction: -1 }) },
+            { t, language },
+          )
         : [],
-    [replay, viewingAs, year],
+    [replay, viewingAs, year, t, language],
   );
   const current = Math.min(index, Math.max(slides.length - 1, 0));
   const slide = slides[current];
@@ -100,11 +106,11 @@ export function YearReplay() {
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, mt: 1 }}>
-        <IconButton component={Link} href="/" size="small" aria-label="Back to profile" sx={{ p: 0.5 }}>
+        <IconButton component={Link} href="/" size="small" aria-label={t('replay.backToProfile')} sx={{ p: 0.5 }}>
           <ArrowBackIcon fontSize="small" />
         </IconButton>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>
-          Year in Review
+          {t('replay.title')}
         </Typography>
         <ReplayYearSelect
           id="replay-page-year"
@@ -115,7 +121,7 @@ export function YearReplay() {
         <Box sx={{ flex: 1, height: '1px', backgroundColor: palette.borderStrong }} />
       </Box>
 
-      {isError && <Alert severity="error">{getApiErrorMessage(error, 'Failed to load the year in review')}</Alert>}
+      {isError && <Alert severity="error">{getApiErrorMessage(error, t('replay.loadFailed'), t)}</Alert>}
       {!isError && !replay && isFetching && <PageLoader />}
 
       {slide && (
@@ -123,7 +129,7 @@ export function YearReplay() {
           <Box
             role="region"
             aria-roledescription="carousel"
-            aria-label={`Year in review ${year}`}
+            aria-label={t('replay.carouselAria', { year })}
             sx={{
               position: 'relative',
               borderRadius: 3,
@@ -133,7 +139,7 @@ export function YearReplay() {
             }}
           >
             <IconButton
-              aria-label="Previous slide"
+              aria-label={t('replay.previousSlide')}
               onClick={() => goTo(current - 1)}
               disabled={current === 0}
               sx={{ ...arrowSx, left: { xs: 8, md: 16 } }}
@@ -141,7 +147,7 @@ export function YearReplay() {
               <ChevronLeftIcon />
             </IconButton>
             <IconButton
-              aria-label="Next slide"
+              aria-label={t('replay.nextSlide')}
               onClick={() => goTo(current + 1)}
               disabled={current === slides.length - 1}
               sx={{ ...arrowSx, right: { xs: 8, md: 16 } }}
@@ -153,7 +159,11 @@ export function YearReplay() {
               key={`${year}:${slide.id}`}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${current + 1} of ${slides.length}: ${slide.label}`}
+              aria-label={t('replay.slideAria', {
+                current: current + 1,
+                total: slides.length,
+                label: slide.label,
+              })}
               sx={{
                 minHeight: { xs: 520, md: 560 },
                 display: 'flex',
@@ -178,7 +188,7 @@ export function YearReplay() {
                 key={item.id}
                 component="button"
                 type="button"
-                aria-label={`Go to slide ${itemIndex + 1}: ${item.label}`}
+                aria-label={t('replay.goToSlide', { number: itemIndex + 1, label: item.label })}
                 aria-current={itemIndex === current ? 'step' : undefined}
                 onClick={() => goTo(itemIndex)}
                 sx={{
@@ -195,7 +205,7 @@ export function YearReplay() {
             ))}
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 1 }}>
-            {current + 1} / {slides.length} · use ← → to navigate
+            {current + 1} / {slides.length} · {t('replay.navHint')}
           </Typography>
         </Box>
       )}

@@ -3,6 +3,7 @@
 import { ChangeEvent, useRef } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { EditOutlinedIcon } from '@/lib/icons';
+import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useGetUserSettingsQuery, useUploadAvatarMutation } from '@/redux/api';
 
@@ -15,6 +16,7 @@ interface AvatarProps {
 
 // Profile avatar with optional click-to-upload overlay.
 export function Avatar({ username, readOnly = false }: AvatarProps) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const { data: settings } = useGetUserSettingsQuery(undefined, {
     skip: !username,
@@ -53,7 +55,7 @@ export function Avatar({ username, readOnly = false }: AvatarProps) {
           <Box
             component="img"
             src={imageSrc}
-            alt={username ? `${username} avatar` : 'Avatar'}
+            alt={username ? t('profile.avatarAlt', { name: username }) : t('profile.avatar')}
             draggable={false}
             sx={{
               width: '100%',
@@ -133,7 +135,7 @@ export function Avatar({ username, readOnly = false }: AvatarProps) {
       type="button"
       onClick={openPicker}
       disabled={uploadState.isLoading}
-      aria-label="Change avatar"
+      aria-label={t('profile.changeAvatar')}
       sx={{
         position: 'relative',
         p: 0,

@@ -14,6 +14,7 @@ import {
   type TmdbMediaType,
   type TmdbSearchResult,
 } from '@/redux/api';
+import { useT } from '@/i18n';
 
 const SEARCH_DEBOUNCE_MS = 650;
 const MIN_QUERY_LENGTH = 3;
@@ -58,6 +59,7 @@ export function TmdbTitleSearch({
   onError,
   titleAction,
 }: TmdbTitleSearchProps) {
+  const t = useT();
   const [searchTitles] = useLazySearchTmdbTitlesQuery();
   const [fetchTitle, titleState] = useLazyFetchTmdbTitleQuery();
   const [results, setResults] = useState<TmdbSearchResult[]>([]);
@@ -147,10 +149,10 @@ export function TmdbTitleSearch({
       loading={isSearching}
       noOptionsText={
         title.trim().length < MIN_QUERY_LENGTH
-          ? 'Type at least 3 characters'
+          ? t('modal.search.minChars')
           : mediaType === 'Movie'
-            ? 'No matching movies'
-            : 'No matching shows'
+            ? t('modal.search.noMovies')
+            : t('modal.search.noShows')
       }
       onInputChange={(_event, value, reason) => {
         if (reason !== 'input' && reason !== 'clear') return;
@@ -170,7 +172,7 @@ export function TmdbTitleSearch({
         <TextField
           {...params}
           required
-          label="Title"
+          label={t('modal.title')}
           fullWidth
           sx={fieldSx}
           slotProps={{

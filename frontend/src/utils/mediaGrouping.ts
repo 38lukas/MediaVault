@@ -1,11 +1,9 @@
+import type { TFunction } from '@/i18n';
+import { ratingWord } from '@/i18n/labels';
 import type { MediaItem, TypeFilter } from '@/types/media';
 import { unifiedStatusLabel } from '@/types/media';
 import { dateValue, maxDateValue } from '@/utils/date';
-import {
-  RATING_SECTION_LABELS,
-  UNRATED_SECTION_LABEL,
-  toStars,
-} from '@/utils/rating';
+import { toStars } from '@/utils/rating';
 
 export const NO_FINISH_KEY = 'none';
 export const NO_RATING_KEY = 'none';
@@ -62,15 +60,15 @@ export function finishedYearKey(item: MediaItem): string {
 }
 
 // Format a finished-year group key for UI display
-export function formatFinishedYearLabel(key: string): string {
-  return key === NO_FINISH_KEY ? 'No date' : key;
+export function formatFinishedYearLabel(key: string, t: TFunction): string {
+  return key === NO_FINISH_KEY ? t('library.noDate') : key;
 }
 
 // Format a finished-month group key for UI display
-export function formatFinishedMonthLabel(key: string): string {
-  if (key === NO_FINISH_KEY) return 'No date';
+export function formatFinishedMonthLabel(key: string, t: TFunction, locale: string): string {
+  if (key === NO_FINISH_KEY) return t('library.noDate');
   const [year, month] = key.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -90,11 +88,11 @@ export function ratingSectionKey(item: MediaItem): string {
 }
 
 // Format a rating group key for UI display
-export function formatRatingLabel(key: string): string {
-  if (key === NO_RATING_KEY) return UNRATED_SECTION_LABEL;
+export function formatRatingLabel(key: string, t: TFunction): string {
+  if (key === NO_RATING_KEY) return t('rating.unrated');
   const stars = toStars(Number(key));
-  if (stars == null) return UNRATED_SECTION_LABEL;
-  return RATING_SECTION_LABELS[stars] ?? `${stars}`;
+  if (stars == null) return t('rating.unrated');
+  return ratingWord(t, stars) ?? `${stars}`;
 }
 
 // True when the entry has at least one journal day
@@ -108,6 +106,6 @@ export function lastPlayedSectionKey(item: MediaItem): string {
 }
 
 // Format a Last Played section key; dated group has no divider label
-export function formatLastPlayedLabel(key: string): string {
-  return key === NO_LAST_PLAYED_KEY ? 'No Date' : '';
+export function formatLastPlayedLabel(key: string, t: TFunction): string {
+  return key === NO_LAST_PLAYED_KEY ? t('library.noDateTitle') : '';
 }

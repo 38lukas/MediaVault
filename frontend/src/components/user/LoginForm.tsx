@@ -1,10 +1,22 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Paper,
+  Stack,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material';
+import { LANGUAGES, LANGUAGE_NAMES, isLanguage, useLanguage, useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useAppDispatch } from '@/redux/hooks';
 import { setUsername } from '@/redux/slices/authSlice';
+import { setLanguage } from '@/redux/slices/settingsSlice';
 import { useLoginMutation, useRegisterMutation } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
 
@@ -13,6 +25,8 @@ const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/
 // Full-page sign-in / sign-up form shown before the library is accessible.
 export function LoginForm() {
   const dispatch = useAppDispatch();
+  const t = useT();
+  const language = useLanguage();
   const [login, loginState] = useLoginMutation();
   const [register, registerState] = useRegisterMutation();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
@@ -24,7 +38,8 @@ export function LoginForm() {
   const activeState = isSignUp ? registerState : loginState;
   const errorMessage = getApiErrorMessage(
     activeState.error,
-    isSignUp ? 'Sign-up failed' : 'Login failed',
+    isSignUp ? t('auth.signUpFailed') : t('auth.loginFailed'),
+    t,
   );
   const passwordTooShort = isSignUp && password.length > 0 && password.length < MIN_PASSWORD_LENGTH;
   const passwordsMismatch = isSignUp && confirmPassword.length > 0 && confirmPassword !== password;
@@ -91,7 +106,7 @@ export function LoginForm() {
           <Stack spacing={2.5}>
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                {isSignUp ? 'Create account' : 'Sign in'}
+                {isSignUp ? t('auth.createAccount') : t('auth.signIn')}
               </Typography>
             </Box>
 
@@ -99,7 +114,7 @@ export function LoginForm() {
 
             <TextField
               required
-              label="Username"
+              label={t('auth.username')}
               value={username}
               onChange={(e) => setUsernameField(e.target.value)}
               autoComplete="username"
@@ -108,27 +123,29 @@ export function LoginForm() {
             />
             <TextField
               required
-              label="Password"
+              label={t('auth.password')}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
               error={passwordTooShort}
               helperText={
-                passwordTooShort ? `At least ${MIN_PASSWORD_LENGTH} characters` : undefined
+                passwordTooShort
+                  ? t('auth.passwordTooShort', { count: MIN_PASSWORD_LENGTH })
+                  : undefined
               }
               fullWidth
             />
             {isSignUp && (
               <TextField
                 required
-                label="Confirm password"
+                label={t('auth.confirmPassword')}
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"
                 error={passwordsMismatch}
-                helperText={passwordsMismatch ? 'Passwords do not match' : undefined}
+                helperText={passwordsMismatch ? t('auth.passwordsDontMatch') : undefined}
                 fullWidth
               />
             )}
@@ -141,17 +158,33 @@ export function LoginForm() {
             >
               {isSignUp
                 ? registerState.isLoading
-                  ? 'Creating account…'
-                  : 'Create account'
+                  ? t('auth.creatingAccount')
+                  : t('auth.createAccount')
                 : loginState.isLoading
-                  ? 'Signing in…'
-                  : 'Sign in'}
+                  ? t('auth.signingIn')
+                  : t('auth.signIn')}
             </Button>
             <Button variant="text" onClick={switchMode}>
-              {isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'}
+              {isSignUp ? t('auth.switchToSignIn') : t('auth.switchToSignUp')}
             </Button>
           </Stack>
         </Paper>
+
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={language}
+          aria-label={t('auth.language')}
+          onChange={(_event, value: unknown) => {
+            if (isLanguage(value)) dispatch(setLanguage(value));
+          }}
+        >
+          {LANGUAGES.map((code) => (
+            <ToggleButton key={code} value={code} sx={{ px: 2, textTransform: 'none' }}>
+              {LANGUAGE_NAMES[code]}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
       </Stack>
     </Box>
   );

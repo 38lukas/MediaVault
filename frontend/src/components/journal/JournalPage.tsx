@@ -18,6 +18,8 @@ import {
 } from '@mui/material';
 import { AddIcon, ArrowBackIcon, ArrowForwardIcon, ReplayIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { useLocale, useT, type TFunction } from '@/i18n';
+import { monthNames, weekdayNames } from '@/i18n/labels';
 import { isGameType, mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { buildMonthGrid, toDateKey } from '@/utils/calendar';
 import { getApiErrorMessage } from '@/utils/apiError';
@@ -25,10 +27,6 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { openEditMediaModal, setMediaModalTab } from '@/redux/slices/mediaModalSlice';
 
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-const MONTHS = Array.from({ length: 12 }, (_, month) =>
-  new Date(2000, month, 1).toLocaleString('en', { month: 'long' }),
-);
 const YEARS_BACK = 10;
 const MAX_VISIBLE_COVERS = 3;
 
@@ -62,9 +60,9 @@ const markerSx = {
   color: palette.primaryContrast,
 } as const;
 
-function replayLabel(mediaType: string): string {
-  if (isGameType(mediaType)) return 'Replayed';
-  return mediaType === 'Book' ? 'Reread' : 'Rewatched';
+function replayLabel(t: TFunction, mediaType: string): string {
+  if (isGameType(mediaType)) return t('activity.replayed');
+  return mediaType === 'Book' ? t('activity.reread') : t('activity.rewatched');
 }
 
 function dateKeyOf(value: string): string {
@@ -100,6 +98,10 @@ function logsByDate(items: MediaItem[]): Map<string, DayLog[]> {
 // Combined journal: one month calendar of every logged media day.
 export function JournalPage() {
   const dispatch = useAppDispatch();
+  const t = useT();
+  const locale = useLocale();
+  const WEEKDAYS = weekdayNames(t);
+  const MONTHS = monthNames(locale);
   const username = useAppSelector((state) => state.auth.username);
   const { data: items = [], isLoading, isError, error } = useGetMediaEntriesQuery(undefined, {
     skip: !username,
@@ -140,11 +142,11 @@ export function JournalPage() {
   return (
     <Stack spacing={2}>
       <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: palette.primary }}>
-        Journal
+        {t('journal.title')}
       </Typography>
 
       {isError && (
-        <Alert severity="error">{getApiErrorMessage(error, 'Failed to fetch media entries')}</Alert>
+        <Alert severity="error">{getApiErrorMessage(error, t('journal.loadFailed'), t)}</Alert>
       )}
 
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -185,12 +187,12 @@ export function JournalPage() {
           onClick={() => setView({ year: today.getFullYear(), month: today.getMonth() })}
           disabled={isCurrentMonth}
         >
-          Today
+          {t('journal.today')}
         </Button>
         <Box sx={{ flex: 1 }} />
         <Button
           variant="contained"
-          aria-label="Previous month"
+          aria-label={t('calendar.previousMonth')}
           onClick={() => shiftMonth(-1)}
           sx={{ minWidth: 48 }}
         >
@@ -198,7 +200,7 @@ export function JournalPage() {
         </Button>
         <Button
           variant="contained"
-          aria-label="Next month"
+          aria-label={t('calendar.nextMonth')}
           onClick={() => shiftMonth(1)}
           disabled={isCurrentMonth}
           sx={{ minWidth: 48 }}
@@ -339,6 +341,9 @@ const DayCell = forwardRef<
   { date, inMonth, isFuture, isToday, column, rowEnd, logs, onOpen, ...props },
   ref,
 ) {
+  const t = useT();
+  const locale = useLocale();
+  const dayName = date.toLocaleDateString(locale, { dateStyle: 'full' });
   const titles = logs.map((log) => log.title).join(', ');
   const visibleLogs = logs.slice(0, MAX_VISIBLE_COVERS);
   const hasMore = logs.length > MAX_VISIBLE_COVERS;
@@ -349,7 +354,7 @@ const DayCell = forwardRef<
     <Box
       ref={ref}
       {...props}
-      aria-label={titles ? `${date.toDateString()}, ${titles}` : date.toDateString()}
+      aria-label={titles ? `${dayName}, ${titles}` : dayName}
       sx={{
         minHeight: { xs: 72, sm: 96 },
         p: 0.75,
@@ -386,12 +391,12 @@ const DayCell = forwardRef<
                 type="button"
                 aria-label={
                   showMore
-                    ? `Show all ${logs.length} entries logged this day`
+                    ? t('journal.showAll', { count: logs.length })
                     : [
-                        `Open ${log.title}`,
-                        log.started ? 'Started' : '',
-                        log.finished ? 'Finished' : '',
-                        log.rewatch ? replayLabel(log.item.media_type) : '',
+                        t('journal.open', { title: log.title }),
+                        log.started ? t('activity.started') : '',
+                        log.finished ? t('activity.finished') : '',
+                        log.rewatch ? replayLabel(t, log.item.media_type) : '',
                       ]
                         .filter(Boolean)
                         .join(', ')
@@ -464,17 +469,17 @@ const DayCell = forwardRef<
                     }}
                   >
                     {log.started && (
-                      <Box component="span" title="Started" sx={markerSx}>
-                        S
+                      <Box component="span" title={t('activity.started')} sx={markerSx}>
+                        {t('calendar.startedMarker')}
                       </Box>
                     )}
                     {log.finished && (
-                      <Box component="span" title="Finished" sx={markerSx}>
-                        F
+                      <Box component="span" title={t('activity.finished')} sx={markerSx}>
+                        {t('calendar.finishedMarker')}
                       </Box>
                     )}
                     {log.rewatch && (
-                      <Box component="span" title={replayLabel(log.item.media_type)} sx={markerSx}>
+                      <Box component="span" title={replayLabel(t, log.item.media_type)} sx={markerSx}>
                         <ReplayIcon sx={{ fontSize: '0.7rem' }} />
                       </Box>
                     )}
@@ -526,8 +531,10 @@ function DayEntriesPopover({
   onClose: () => void;
   onOpen: (item: MediaItem) => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   if (!anchorEl) return null;
-  const heading = date.toLocaleDateString('en', {
+  const heading = date.toLocaleDateString(locale, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -627,17 +634,17 @@ function DayEntriesPopover({
                 {(log.started || log.finished || log.rewatch) && (
                   <Box sx={{ display: 'flex', gap: 0.25, flexShrink: 0 }}>
                     {log.started && (
-                      <Box component="span" title="Started" sx={markerSx}>
-                        S
+                      <Box component="span" title={t('activity.started')} sx={markerSx}>
+                        {t('calendar.startedMarker')}
                       </Box>
                     )}
                     {log.finished && (
-                      <Box component="span" title="Finished" sx={markerSx}>
-                        F
+                      <Box component="span" title={t('activity.finished')} sx={markerSx}>
+                        {t('calendar.finishedMarker')}
                       </Box>
                     )}
                     {log.rewatch && (
-                      <Box component="span" title={replayLabel(log.item.media_type)} sx={markerSx}>
+                      <Box component="span" title={replayLabel(t, log.item.media_type)} sx={markerSx}>
                         <ReplayIcon sx={{ fontSize: '0.7rem' }} />
                       </Box>
                     )}

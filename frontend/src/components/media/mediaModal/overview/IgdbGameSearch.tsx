@@ -13,6 +13,7 @@ import {
   type IgdbGameLookup,
   type IgdbGameSearchResult,
 } from '@/redux/api';
+import { useT } from '@/i18n';
 
 const SEARCH_DEBOUNCE_MS = 650;
 const MIN_QUERY_LENGTH = 3;
@@ -50,6 +51,7 @@ export function IgdbGameSearch({
   onError,
   titleAction,
 }: IgdbGameSearchProps) {
+  const t = useT();
   const [searchGames] = useLazySearchIgdbGamesQuery();
   const [fetchGame, gameState] = useLazyFetchIgdbGameQuery();
   const [results, setResults] = useState<IgdbGameSearchResult[]>([]);
@@ -150,8 +152,8 @@ export function IgdbGameSearch({
       loading={isSearching}
       noOptionsText={
         title.trim().length < MIN_QUERY_LENGTH
-          ? 'Type at least 3 characters'
-          : 'No matching games'
+          ? t('modal.search.minChars')
+          : t('modal.search.noGames')
       }
       onInputChange={(_event, value, reason) => {
         if (reason !== 'input' && reason !== 'clear') return;
@@ -171,7 +173,7 @@ export function IgdbGameSearch({
         <TextField
           {...params}
           required
-          label="Title"
+          label={t('modal.title')}
           fullWidth
           sx={fieldSx}
           slotProps={{

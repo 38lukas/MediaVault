@@ -15,6 +15,8 @@ interface ChipPickerProps<T extends string> {
   value: T;
   onChange: (option: T) => void;
   getSelectedColors: (option: T) => ChipColors;
+  // Display text for an option; defaults to the option itself.
+  getOptionLabel?: (option: T) => string;
   sx?: SxProps<Theme>;
 }
 
@@ -25,6 +27,7 @@ export function ChipPicker<T extends string>({
   value,
   onChange,
   getSelectedColors,
+  getOptionLabel,
   sx,
 }: ChipPickerProps<T>) {
   return (
@@ -60,7 +63,7 @@ export function ChipPicker<T extends string>({
                 transition: 'background-color 0.15s ease, border-color 0.15s ease',
               }}
             >
-              {option}
+              {getOptionLabel ? getOptionLabel(option) : option}
             </Box>
           );
         })}

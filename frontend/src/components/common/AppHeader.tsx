@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Box, Button, Typography } from '@mui/material';
 import { BookshelfIcon, CalendarMonthOutlinedIcon, FormatListBulletedOutlinedIcon, PeopleOutlinedIcon, PersonOutlinedIcon, SettingsIcon } from '@/lib/icons';
+import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery } from '@/redux/api';
@@ -12,7 +13,7 @@ import { useGetUserSettingsQuery } from '@/redux/api';
 const NAV_ITEMS = [
   {
     id: 'profile',
-    label: 'Profile',
+    label: 'nav.profile',
     href: '/',
     icon: PersonOutlinedIcon,
     isActive: (pathname: string) => pathname === '/',
@@ -20,7 +21,7 @@ const NAV_ITEMS = [
   },
   {
     id: 'friends',
-    label: 'Friends',
+    label: 'nav.friends',
     href: '/friends',
     icon: PeopleOutlinedIcon,
     isActive: (pathname: string) => pathname.startsWith('/friends'),
@@ -28,7 +29,7 @@ const NAV_ITEMS = [
   },
   {
     id: 'library',
-    label: 'Library',
+    label: 'nav.library',
     href: '/library',
     icon: BookshelfIcon,
     isActive: (pathname: string) => pathname.startsWith('/library'),
@@ -36,7 +37,7 @@ const NAV_ITEMS = [
   },
   {
     id: 'lists',
-    label: 'Lists',
+    label: 'nav.lists',
     href: '/lists',
     icon: FormatListBulletedOutlinedIcon,
     isActive: (pathname: string) => pathname.startsWith('/lists'),
@@ -44,7 +45,7 @@ const NAV_ITEMS = [
   },
   {
     id: 'journal',
-    label: 'Journal',
+    label: 'nav.journal',
     href: '/journal',
     icon: CalendarMonthOutlinedIcon,
     isActive: (pathname: string) => pathname.startsWith('/journal'),
@@ -52,7 +53,7 @@ const NAV_ITEMS = [
   },
   {
     id: 'settings',
-    label: 'Settings',
+    label: 'nav.settings',
     href: '/settings',
     icon: SettingsIcon,
     isActive: (pathname: string) => pathname.startsWith('/settings'),
@@ -70,6 +71,7 @@ const NAV_BUTTON_SX = {
 // App brand header with profile avatar and section navigation.
 export function AppHeader() {
   const pathname = usePathname();
+  const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const { data: settings } = useGetUserSettingsQuery(undefined, {
@@ -146,7 +148,7 @@ export function AppHeader() {
                 aria-current={active ? 'page' : undefined}
                 sx={NAV_BUTTON_SX}
               >
-                {label}
+                {t(label)}
               </Button>
             );
           }

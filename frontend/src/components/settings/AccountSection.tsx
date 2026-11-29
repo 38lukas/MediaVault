@@ -30,6 +30,7 @@ import {
   useUpdateAccountMutation,
 } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useT } from '@/i18n';
 
 const PASSWORD_MASK = '******';
 const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/core/security.py.
@@ -38,6 +39,7 @@ const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/
 export function AccountSection() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const usernameDraft = useAppSelector((state) => state.settings.usernameDraft);
   const currentPasswordDraft = useAppSelector((state) => state.settings.currentPasswordDraft);
@@ -132,7 +134,7 @@ export function AccountSection() {
     <Stack spacing={3} sx={{ flex: 1, minWidth: 0 }}>
       <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
         <TextField
-          label="Username"
+          label={t('settings.account.username')}
           value={usernameDraft}
           onChange={(e) => dispatch(setUsernameDraft(e.target.value))}
           fullWidth
@@ -144,13 +146,13 @@ export function AccountSection() {
           onClick={handleUsernameEditToggle}
           sx={{ flexShrink: 0, minWidth: 88 }}
         >
-          {editingUsername ? 'Cancel' : 'Edit'}
+          {editingUsername ? t('common.cancel') : t('common.edit')}
         </Button>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
         <TextField
-          label="Current password"
+          label={t('settings.account.currentPassword')}
           type="password"
           value={editingPassword ? currentPasswordDraft : PASSWORD_MASK}
           onChange={(e) => dispatch(setCurrentPasswordDraft(e.target.value))}
@@ -164,31 +166,35 @@ export function AccountSection() {
           onClick={handlePasswordEditToggle}
           sx={{ flexShrink: 0, minWidth: 88 }}
         >
-          {editingPassword ? 'Cancel' : 'Edit'}
+          {editingPassword ? t('common.cancel') : t('common.edit')}
         </Button>
       </Box>
 
       {editingPassword && (
         <>
           <TextField
-            label="New password"
+            label={t('settings.account.newPassword')}
             type="password"
             value={newPasswordDraft}
             onChange={(e) => dispatch(setNewPasswordDraft(e.target.value))}
             fullWidth
             error={newPasswordTooShort}
-            helperText={newPasswordTooShort ? `At least ${MIN_PASSWORD_LENGTH} characters` : undefined}
+            helperText={
+              newPasswordTooShort
+                ? t('settings.account.passwordTooShort', { count: MIN_PASSWORD_LENGTH })
+                : undefined
+            }
             autoComplete="new-password"
           />
           <TextField
-            label="Confirm new password"
+            label={t('settings.account.confirmPassword')}
             type="password"
             value={confirmPasswordDraft}
             onChange={(e) => dispatch(setConfirmPasswordDraft(e.target.value))}
             fullWidth
             error={Boolean(newPasswordDraft) && !passwordsMatch}
             helperText={
-              newPasswordDraft && !passwordsMatch ? 'Passwords do not match' : undefined
+              newPasswordDraft && !passwordsMatch ? t('settings.account.passwordsDontMatch') : undefined
             }
             autoComplete="new-password"
           />
@@ -197,11 +203,11 @@ export function AccountSection() {
 
       {updateState.isError && (
         <Alert severity="error">
-          {getApiErrorMessage(updateState.error, 'Account update failed')}
+          {getApiErrorMessage(updateState.error, t('settings.account.updateFailed'), t)}
         </Alert>
       )}
       {updateState.isSuccess && (
-        <Alert severity="success">Account updated successfully.</Alert>
+        <Alert severity="success">{t('settings.account.updated')}</Alert>
       )}
 
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
@@ -211,11 +217,11 @@ export function AccountSection() {
             onClick={handleSave}
             disabled={!canSave || updateState.isLoading}
           >
-            {updateState.isLoading ? 'Saving…' : 'Save'}
+            {updateState.isLoading ? t('common.saving') : t('common.save')}
           </Button>
         )}
         <Button variant="outlined" color="inherit" onClick={handleLogout}>
-          Log out
+          {t('settings.account.logout')}
         </Button>
       </Box>
     </Stack>

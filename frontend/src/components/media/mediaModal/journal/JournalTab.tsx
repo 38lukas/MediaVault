@@ -4,17 +4,12 @@ import { useState } from 'react';
 import { Box, Button, MenuItem, Select, Stack, Typography } from '@mui/material';
 import { ArrowBackIcon, ArrowForwardIcon, ReplayIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
-import { isGameType } from '@/types/media';
+import { useLocale, useT } from '@/i18n';
+import { logWords, monthNames, weekdayNames } from '@/i18n/labels';
 import { buildMonthGrid, toDateKey } from '@/utils/calendar';
 import { useAppSelector } from '@/redux/hooks';
 import { JournalDayPopover } from './JournalDayPopover';
 
-// Calendar weekday headers (Monday-first).
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-// Localized month names for the journal month selector.
-const MONTHS = Array.from({ length: 12 }, (_, month) =>
-  new Date(2000, month, 1).toLocaleString('en', { month: 'long' }),
-);
 const YEARS_BACK = 10;
 
 // Start/finish day markers shown in calendar cells.
@@ -31,13 +26,13 @@ const markerSx = {
   color: palette.primaryContrast,
 };
 
-function loggedLabel(mediaType: string): string {
-  if (isGameType(mediaType)) return 'Played';
-  return mediaType === 'Book' ? 'Read' : 'Watched';
-}
 
 // Month calendar for logging played / watched / read days; readOnly (friend view) only browses.
 export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
+  const t = useT();
+  const locale = useLocale();
+  const WEEKDAYS = weekdayNames(t);
+  const MONTHS = monthNames(locale);
   const playedDates = useAppSelector((state) => state.mediaModal.form.playedDates);
   const rewatchDates = useAppSelector((state) => state.mediaModal.form.rewatchDates);
   const mediaType = useAppSelector((state) => state.mediaModal.form.mediaType);
@@ -54,7 +49,8 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
 
   const played = new Set(playedDates);
   const rewatch = new Set(rewatchDates);
-  const label = loggedLabel(mediaType);
+  const words = logWords(t, mediaType);
+  const label = words.log;
   const monthPrefix = `${view.year}-${String(view.month + 1).padStart(2, '0')}`;
   const thisMonthCount = playedDates.filter((key) => key.startsWith(monthPrefix)).length;
   const isCurrentMonth =
@@ -108,7 +104,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
         <Box sx={{ flex: 1 }} />
         <Button
           variant="contained"
-          aria-label="Previous month"
+          aria-label={t('calendar.previousMonth')}
           onClick={() => shiftMonth(-1)}
           sx={{ minWidth: 48 }}
         >
@@ -116,7 +112,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
         </Button>
         <Button
           variant="contained"
-          aria-label="Next month"
+          aria-label={t('calendar.nextMonth')}
           onClick={() => shiftMonth(1)}
           disabled={isCurrentMonth}
           sx={{ minWidth: 48 }}
@@ -166,7 +162,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
               disabled={!clickable}
               aria-pressed={isPlayed}
               aria-haspopup={readOnly ? undefined : 'dialog'}
-              aria-label={`${date.toDateString()}${isPlayed ? `, ${label}` : ''}`}
+              aria-label={`${date.toLocaleDateString(locale, { dateStyle: 'full' })}${isPlayed ? `, ${label}` : ''}`}
               onClick={(e) => {
                 const anchor = e.currentTarget;
                 setDayMenu((prev) =>
@@ -202,13 +198,13 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
                 }}
               >
                 {key === startedAt && (
-                  <Box component="span" title="Started" sx={markerSx}>
-                    S
+                  <Box component="span" title={words.started} sx={markerSx}>
+                    {t('calendar.startedMarker')}
                   </Box>
                 )}
                 {key === finishedAt && (
-                  <Box component="span" title="Finished" sx={markerSx}>
-                    F
+                  <Box component="span" title={words.finished} sx={markerSx}>
+                    {t('calendar.finishedMarker')}
                   </Box>
                 )}
                 {date.getDate()}
@@ -243,9 +239,12 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
       </Box>
 
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {playedDates.length} {playedDates.length === 1 ? 'day' : 'days'} {label.toLowerCase()}
+        {t('journal.daysLogged', {
+          count: playedDates.length,
+          verb: label.toLocaleLowerCase(locale),
+        })}
         {' · '}
-        {thisMonthCount} in {MONTHS[view.month]}
+        {t('journal.inMonth', { count: thisMonthCount, month: MONTHS[view.month] })}
       </Typography>
 
       <JournalDayPopover

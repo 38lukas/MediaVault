@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { FavoriteIcon } from '@/lib/icons';
 import { Box, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
+import { useLocale, useT, type TFunction } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { isGameType, mediaDisplayTitle, type MediaItem } from '@/types/media';
 
@@ -42,29 +43,29 @@ function lastLoggedDay(item: MediaItem): string | null {
   return latest;
 }
 
-function replayWord(mediaType: string): string {
-  if (isGameType(mediaType)) return 'Replayed';
-  return mediaType === 'Book' ? 'Reread' : 'Rewatched';
+function replayWord(t: TFunction, mediaType: string): string {
+  if (isGameType(mediaType)) return t('activity.replayed');
+  return mediaType === 'Book' ? t('activity.reread') : t('activity.rewatched');
 }
 
-function simpleLogWord(mediaType: string): string {
-  if (isGameType(mediaType)) return 'Played';
-  return mediaType === 'Book' ? 'Read' : 'Watched';
+function simpleLogWord(t: TFunction, mediaType: string): string {
+  if (isGameType(mediaType)) return t('activity.played');
+  return mediaType === 'Book' ? t('activity.read') : t('activity.watched');
 }
 
-function logLabel(item: MediaItem, day: string): string {
+function logLabel(t: TFunction, item: MediaItem, day: string): string {
   const parts: string[] = [];
-  if (dateKeyOf(item.started_at) === day) parts.push('Started');
-  if (dateKeyOf(item.finished_at) === day) parts.push('Finished');
+  if (dateKeyOf(item.started_at) === day) parts.push(t('activity.started'));
+  if (dateKeyOf(item.finished_at) === day) parts.push(t('activity.finished'));
   if ((item.rewatch_dates ?? []).some((raw) => dateKeyOf(raw) === day)) {
-    parts.push(replayWord(item.media_type));
+    parts.push(replayWord(t, item.media_type));
   }
-  return parts.length > 0 ? parts.join(' · ') : simpleLogWord(item.media_type);
+  return parts.length > 0 ? parts.join(' · ') : simpleLogWord(t, item.media_type);
 }
 
-function monthLabel(monthKey: string): string {
+function monthLabel(monthKey: string, locale: string): string {
   const [year, month] = monthKey.split('-').map(Number);
-  return new Date(year, month - 1, 1).toLocaleString('en', {
+  return new Date(year, month - 1, 1).toLocaleString(locale, {
     month: 'long',
     year: 'numeric',
   });
@@ -78,7 +79,7 @@ function formatPlaytime(minutes: number): string {
   return `${rest}m`;
 }
 
-function groupByMonth(items: MediaItem[]): ActivityMonth[] {
+function groupByMonth(items: MediaItem[], t: TFunction, locale: string): ActivityMonth[] {
   const rows: ActivityRow[] = [];
   for (const item of items) {
     const dateKey = lastLoggedDay(item);
@@ -87,7 +88,7 @@ function groupByMonth(items: MediaItem[]): ActivityMonth[] {
       item,
       dateKey,
       day: Number(dateKey.slice(8, 10)),
-      label: logLabel(item, dateKey),
+      label: logLabel(t, item, dateKey),
     });
   }
   rows.sort(
@@ -101,19 +102,21 @@ function groupByMonth(items: MediaItem[]): ActivityMonth[] {
     const key = row.dateKey.slice(0, 7);
     const current = months[months.length - 1];
     if (current?.key === key) current.rows.push(row);
-    else months.push({ key, label: monthLabel(key), rows: [row] });
+    else months.push({ key, label: monthLabel(key, locale), rows: [row] });
   }
   return months;
 }
 
 // Full activity history: one row per title, grouped by the month it was last logged.
 export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
-  const months = useMemo(() => groupByMonth(items), [items]);
+  const t = useT();
+  const locale = useLocale();
+  const months = useMemo(() => groupByMonth(items, t, locale), [items, t, locale]);
 
   if (months.length === 0) {
     return (
       <Typography color="text.secondary" sx={{ py: 2 }}>
-        No recent activity yet.
+        {t('activity.empty')}
       </Typography>
     );
   }
@@ -219,8 +222,8 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                       )}
                       {row.item.is_favorite && (
                         <FavoriteIcon
-                          aria-label="Favorite"
-                          titleAccess="Favorite"
+                          aria-label={t('activity.favorite')}
+                          titleAccess={t('activity.favorite')}
                           sx={{ fontSize: '1.15rem', color: palette.primary }}
                         />
                       )}

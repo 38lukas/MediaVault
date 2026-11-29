@@ -1,0 +1,58 @@
+import type { Messages } from '../types';
+
+// Lists page.
+export const listsMessages = {
+  'lists.title': { en: 'Lists', de: 'Listen' },
+  'lists.new': { en: 'New list', de: 'Neue Liste' },
+  'lists.create': { en: 'Create', de: 'Erstellen' },
+  'lists.name': { en: 'Name', de: 'Name' },
+  'lists.description': { en: 'Description', de: 'Beschreibung' },
+  'lists.done': { en: 'Done', de: 'Fertig' },
+  'lists.empty': { en: 'Empty', de: 'Leer' },
+  'lists.titleCount': { en: '{count} titles', de: '{count} Titel' },
+  'lists.titleCount_one': { en: '{count} title', de: '{count} Titel' },
+  'lists.nameRequired': {
+    en: 'Give the list a name before leaving edit mode.',
+    de: 'Gib der Liste einen Namen, bevor du den Bearbeitungsmodus verlässt.',
+  },
+  'lists.reorderFailed': { en: 'Failed to reorder the list', de: 'Liste konnte nicht umsortiert werden' },
+  'lists.updateFailed': { en: 'Failed to update the list', de: 'Liste konnte nicht aktualisiert werden' },
+  'lists.addFailed': { en: 'Failed to add to the list', de: 'Konnte nicht zur Liste hinzugefügt werden' },
+  'lists.removeFailed': { en: 'Failed to remove from the list', de: 'Konnte nicht aus der Liste entfernt werden' },
+  'lists.libraryLoadFailed': { en: 'Failed to load your library', de: 'Deine Bibliothek konnte nicht geladen werden' },
+  'lists.createFailed': { en: 'Failed to create the list', de: 'Liste konnte nicht erstellt werden' },
+  'lists.loadFailed': { en: 'Failed to load lists', de: 'Listen konnten nicht geladen werden' },
+  'lists.deleteFailed': { en: 'Failed to delete the list', de: 'Liste konnte nicht gelöscht werden' },
+  'lists.loadingLibrary': { en: 'Loading your library…', de: 'Deine Bibliothek wird geladen…' },
+  'lists.libraryEmpty': { en: 'Your library is empty', de: 'Deine Bibliothek ist leer' },
+  'lists.allInList': {
+    en: 'Everything in your library is already in this list',
+    de: 'Alles aus deiner Bibliothek ist schon in dieser Liste',
+  },
+  'lists.noMatches': { en: 'No matching titles', de: 'Keine passenden Titel' },
+  'lists.searchToAdd': { en: 'Search your library to add', de: 'Bibliothek durchsuchen zum Hinzufügen' },
+  'lists.emptyEditable': {
+    en: 'This list is empty. Search your library above to add something.',
+    de: 'Diese Liste ist leer. Durchsuche oben deine Bibliothek, um etwas hinzuzufügen.',
+  },
+  'lists.emptyReadOnly': { en: 'This list is empty.', de: 'Diese Liste ist leer.' },
+  'lists.entriesAria': { en: '{name} entries', de: 'Einträge in {name}' },
+  'lists.dragAria': { en: 'Drag {title}', de: '{title} verschieben' },
+  'lists.moveUpAria': { en: 'Move {title} up', de: '{title} nach oben' },
+  'lists.moveDownAria': { en: 'Move {title} down', de: '{title} nach unten' },
+  'lists.removeAria': { en: 'Remove {title}', de: '{title} entfernen' },
+  'lists.noLists': { en: 'No lists yet.', de: 'Noch keine Listen.' },
+  'lists.noListsEditable': {
+    en: 'No lists yet. Create one, then add media from your library.',
+    de: 'Noch keine Listen. Erstelle eine und füge dann Medien aus deiner Bibliothek hinzu.',
+  },
+  'lists.createHint': { en: 'Create a list to start collecting media.', de: 'Erstelle eine Liste, um Medien zu sammeln.' },
+  'lists.loadingList': { en: 'Loading list…', de: 'Liste wird geladen…' },
+  'lists.deleteTitle': { en: 'Delete list', de: 'Liste löschen' },
+  'lists.deleteConfirm': {
+    en: 'Delete "{name}"? The media stays in your library.',
+    de: '„{name}“ löschen? Die Medien bleiben in deiner Bibliothek.',
+  },
+  'lists.deleteConfirmGeneric': { en: 'Delete this list?', de: 'Diese Liste löschen?' },
+  'lists.deleting': { en: 'Deleting…', de: 'Wird gelöscht…' },
+} satisfies Messages;

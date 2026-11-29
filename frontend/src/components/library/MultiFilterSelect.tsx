@@ -10,6 +10,7 @@ import {
   OutlinedInput,
   Select,
 } from '@mui/material';
+import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 
 interface MultiFilterSelectProps {
@@ -30,6 +31,7 @@ export function MultiFilterSelect({
   onChange,
   renderOption,
 }: MultiFilterSelectProps) {
+  const t = useT();
   const labelId = useId();
   const selected = options.filter((option) => value.includes(option));
 
@@ -50,7 +52,7 @@ export function MultiFilterSelect({
         renderValue={() =>
           selected.length === 0 ? (
             <Box component="span" sx={{ color: 'text.secondary' }}>
-              All
+              {t('typeFilter.All')}
             </Box>
           ) : (
             <Box

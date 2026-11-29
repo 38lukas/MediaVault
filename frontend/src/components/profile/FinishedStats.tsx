@@ -2,17 +2,19 @@
 
 import { Box, Typography } from '@mui/material';
 import { SectionDivider } from '@/components/common/SectionDivider';
+import { useT } from '@/i18n';
+import { mediaPluralLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import type { FinishedCounts } from '@/types/profile';
 
-// Per-type rows shown next to the all-time finished total.
-const TYPE_ROWS: { key: keyof Omit<FinishedCounts, 'total'>; label: string }[] = [
-  { key: 'game', label: 'Games' },
-  { key: 'dlc', label: 'DLC' },
-  { key: 'movie', label: 'Movies' },
-  { key: 'series', label: 'Series' },
-  { key: 'anime', label: 'Anime' },
-  { key: 'book', label: 'Books' },
+// Per-type rows shown next to the all-time finished total (media type for the label).
+const TYPE_ROWS: { key: keyof Omit<FinishedCounts, 'total'>; mediaType: string }[] = [
+  { key: 'game', mediaType: 'Game' },
+  { key: 'dlc', mediaType: 'DLC' },
+  { key: 'movie', mediaType: 'Movie' },
+  { key: 'series', mediaType: 'Series' },
+  { key: 'anime', mediaType: 'Anime' },
+  { key: 'book', mediaType: 'Book' },
 ];
 
 interface FinishedStatsProps {
@@ -22,6 +24,7 @@ interface FinishedStatsProps {
 
 // Finished counts: total plus per media type.
 export function FinishedStats({ label, finished }: FinishedStatsProps) {
+  const t = useT();
   return (
     <Box sx={{ flex: '1 1 28rem', minWidth: 0 }}>
       <SectionDivider label={label} />
@@ -58,11 +61,11 @@ export function FinishedStats({ label, finished }: FinishedStatsProps) {
             component="span"
             sx={{ fontWeight: 400, color: palette.primary, lineHeight: 1.2 }}
           >
-            Total
+            {t('profile.total')}
           </Typography>
         </Box>
 
-        {TYPE_ROWS.map(({ key, label }) => (
+        {TYPE_ROWS.map(({ key, mediaType }) => (
           <Box
             key={key}
             sx={{
@@ -84,7 +87,7 @@ export function FinishedStats({ label, finished }: FinishedStatsProps) {
               {finished[key]}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {label}
+              {mediaPluralLabel(t, mediaType)}
             </Typography>
           </Box>
         ))}

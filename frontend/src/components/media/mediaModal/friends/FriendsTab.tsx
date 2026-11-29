@@ -6,6 +6,8 @@ import { StarRating } from '@/components/common/StarRating';
 import { palette } from '@/lib/palette';
 import { useGetFriendEntriesQuery, type FriendEntry } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
+import { useLocale, useT } from '@/i18n';
+import { statusLabel } from '@/i18n/labels';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatDisplayDate } from '@/utils/date';
 import { getStatusColor } from '@/utils/mediaStatus';
@@ -53,6 +55,8 @@ function FriendAvatar({ src }: { src: string | null }) {
 }
 
 function FriendEntryRow({ entry }: { entry: FriendEntry }) {
+  const t = useT();
+  const locale = useLocale();
   const statusStyle = getStatusColor(entry.status);
   return (
     <Box
@@ -85,18 +89,18 @@ function FriendEntryRow({ entry }: { entry: FriendEntry }) {
               lineHeight: 1.4,
             }}
           >
-            {entry.status}
+            {statusLabel(t, entry.status)}
           </Box>
         </Box>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
-          Finished: {formatDisplayDate(entry.finished_at)}
+          {t('friendsTab.finished', { date: formatDisplayDate(entry.finished_at, locale) })}
         </Typography>
       </Box>
       {entry.rating != null ? (
         <StarRating value={entry.rating} readOnly size="small" />
       ) : (
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          Unrated
+          {t('rating.unrated')}
         </Typography>
       )}
     </Box>
@@ -105,6 +109,7 @@ function FriendEntryRow({ entry }: { entry: FriendEntry }) {
 
 // Friends who logged the same media (matched by external id), with their status, rating, and finish date.
 export function FriendsTab() {
+  const t = useT();
   const externalId = useAppSelector((state) => state.mediaModal.form.externalId.trim());
   const matchable = isMatchableExternalId(externalId);
   const { data: entries = [], isFetching, isError, error } = useGetFriendEntriesQuery(
@@ -115,21 +120,21 @@ export function FriendsTab() {
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 700 }}>
-        Friends
+        {t('friendsTab.title')}
       </Typography>
       {!matchable ? (
         <Typography variant="body2" color="text.secondary">
-          Pick a title from the search to see which friends logged it.
+          {t('friendsTab.pickTitle')}
         </Typography>
       ) : isFetching ? (
         <CircularProgress size={18} />
       ) : isError ? (
         <Alert severity="error">
-          {getApiErrorMessage(error, 'Failed to load friends’ entries')}
+          {getApiErrorMessage(error, t('friendsTab.loadFailed'), t)}
         </Alert>
       ) : entries.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          None of your friends have logged this yet.
+          {t('friendsTab.empty')}
         </Typography>
       ) : (
         <Stack spacing={1}>

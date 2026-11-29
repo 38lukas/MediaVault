@@ -25,6 +25,7 @@ import {
 } from '@/redux/slices/mediaModalSlice';
 import { parseIgdbExternalId, type CoverProvider } from './constants';
 import { coverFetchErrorMessage } from './coverFetchError';
+import { useT } from '@/i18n';
 
 interface CoverDetailsProps {
   posterUrl: string;
@@ -47,6 +48,7 @@ export function CoverDetails({
   onApply,
 }: CoverDetailsProps) {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [fetchIgdbGame] = useLazyFetchIgdbGameQuery();
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -94,7 +96,7 @@ export function CoverDetails({
       setOpen(false);
     } catch (err) {
       dispatch(lookupSelectionChanged({ name: null, loading: false }));
-      dispatch(setFetchError(coverFetchErrorMessage(err, 'IGDB')));
+      dispatch(setFetchError(coverFetchErrorMessage(err, 'IGDB', t)));
       onApply({
         externalId: nextExternalId,
         posterUrl: nextPosterUrl,
@@ -118,7 +120,7 @@ export function CoverDetails({
           component="button"
           type="button"
           onClick={handleOpen}
-          aria-label="Edit cover details"
+          aria-label={t('cover.editAria')}
           sx={{
             position: 'relative',
             display: 'block',
@@ -153,7 +155,7 @@ export function CoverDetails({
             {posterUrl.trim() ? (
               <Image
                 src={posterUrl.trim()}
-                alt={title || 'Cover preview'}
+                alt={title || t('cover.previewAlt')}
                 fill
                 sizes="148px"
                 style={{ objectFit: 'cover' }}
@@ -188,17 +190,17 @@ export function CoverDetails({
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Cover details</DialogTitle>
+        <DialogTitle>{t('cover.title')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
-              label="External ID"
+              label={t('cover.externalId')}
               helperText={
                 coverProvider === 'IGDB'
-                  ? 'Enter an IGDB id to fetch cover and details on Apply.'
+                  ? t('cover.externalIdIgdbHint')
                   : coverProvider
-                    ? `Optional. Filled by ${coverProvider}, or generated on save.`
-                    : 'Optional. Generated on save if empty.'
+                    ? t('cover.externalIdHint', { provider: coverProvider })
+                    : t('cover.externalIdGenerated')
               }
               value={draft.externalId}
               onChange={(event) =>
@@ -211,8 +213,8 @@ export function CoverDetails({
               fullWidth
             />
             <TextField
-              label="Poster URL"
-              helperText={coverProvider ? `Cover source: ${coverProvider}` : undefined}
+              label={t('cover.posterUrl')}
+              helperText={coverProvider ? t('cover.source', { provider: coverProvider }) : undefined}
               value={draft.posterUrl}
               onChange={(event) =>
                 setDraft((prev) => ({
@@ -227,7 +229,7 @@ export function CoverDetails({
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setOpen(false)} disabled={applying}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="contained"
@@ -235,7 +237,7 @@ export function CoverDetails({
             disabled={applying}
             startIcon={applying ? <CircularProgress size={16} color="inherit" /> : undefined}
           >
-            Apply
+            {t('common.apply')}
           </Button>
         </DialogActions>
       </Dialog>

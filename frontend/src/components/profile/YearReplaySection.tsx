@@ -8,6 +8,7 @@ import { PlayCircleOutlineOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useGetYearReplayQuery } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useT } from '@/i18n';
 import { latestReplayYear, runningYear } from '@/utils/replay';
 
 // Small number + label pill on the replay teaser card.
@@ -37,6 +38,7 @@ function TeaserStat({ value, label }: { value: number; label: string }) {
 
 // Profile section below recent activity: pick a year and open its replay slideshow.
 export function YearReplaySection() {
+  const t = useT();
   const [year, setYear] = useState(latestReplayYear);
   const { data, isFetching, isError, error } = useGetYearReplayQuery(year);
   const replay = data?.year === year ? data : undefined;
@@ -45,7 +47,7 @@ export function YearReplaySection() {
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, mt: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>
-          Year in Review
+          {t('replay.title')}
         </Typography>
         <ReplayYearSelect
           id="profile-replay-year"
@@ -57,7 +59,7 @@ export function YearReplaySection() {
       </Box>
 
       {isError && (
-        <Alert severity="error">{getApiErrorMessage(error, 'Failed to load the year in review')}</Alert>
+        <Alert severity="error">{getApiErrorMessage(error, t('replay.loadFailed'), t)}</Alert>
       )}
 
       {!isError && (
@@ -84,21 +86,21 @@ export function YearReplaySection() {
               {year}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
-              The year in games, shows, movies and books, slide by slide.
+              {t('replay.teaser')}
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minHeight: 40, alignItems: 'center' }}>
               {replay ? (
                 <>
-                  <TeaserStat value={replay.active_total} label="titles logged" />
-                  <TeaserStat value={replay.finished.total} label="finished" />
-                  <TeaserStat value={replay.logged_days} label="active days" />
+                  <TeaserStat value={replay.active_total} label={t('replay.titlesLogged')} />
+                  <TeaserStat value={replay.finished.total} label={t('replay.finished')} />
+                  <TeaserStat value={replay.logged_days} label={t('replay.activeDays')} />
                 </>
               ) : (
                 isFetching && <CircularProgress size={22} />
               )}
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-              The {runningYear()} replay unlocks on 1 January {runningYear() + 1}.
+              {t('replay.unlocks', { year: runningYear(), next: runningYear() + 1 })}
             </Typography>
           </Box>
           <Button
@@ -108,7 +110,7 @@ export function YearReplaySection() {
             size="large"
             startIcon={<PlayCircleOutlineOutlinedIcon />}
           >
-            Start replay
+            {t('replay.start')}
           </Button>
         </Box>
       )}

@@ -36,6 +36,8 @@ import {
   sanitizeIntegerInput,
 } from '../constants';
 import { coverFetchErrorMessage } from '../coverFetchError';
+import { useT } from '@/i18n';
+import { mediaTypeLabel } from '@/i18n/labels';
 import { DateField } from './DateField';
 import { FieldAction, fieldActionPaddingSx } from './FieldAction';
 import { OptionSelect } from './OptionSelect';
@@ -74,6 +76,7 @@ function FieldLabel({ label, children }: { label: string; children: ReactNode })
 // Editable core fields of a media entry in the modal overview tab.
 export function OverviewTab() {
   const dispatch = useAppDispatch();
+  const t = useT();
   const open = useAppSelector((state) => state.mediaModal.isOpen);
   const item = useAppSelector((state) => state.mediaModal.editingItem);
   const form = useAppSelector((state) => state.mediaModal.form);
@@ -85,16 +88,16 @@ export function OverviewTab() {
   const tmdbShowId = isTv ? parseTmdbShowId(form.externalId) : null;
 
   const handleIgdbSearchError = useCallback(
-    (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'IGDB'))),
-    [dispatch],
+    (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'IGDB', t))),
+    [dispatch, t],
   );
   const handleTmdbSearchError = useCallback(
-    (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'TMDB'))),
-    [dispatch],
+    (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'TMDB', t))),
+    [dispatch, t],
   );
   const handleOpenLibrarySearchError = useCallback(
-    (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'Open Library'))),
-    [dispatch],
+    (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'Open Library', t))),
+    [dispatch, t],
   );
   // Rename mode: the title becomes a plain text field, so editing it neither searches nor clears
   // cover, details or ids. Keyed by searchKey so it resets whenever the modal or media type changes.
@@ -117,9 +120,9 @@ export function OverviewTab() {
     <IconButton
       size="small"
       edge="end"
-      aria-label={renaming ? 'Rename only: click to search again' : 'Rename without searching'}
+      aria-label={renaming ? t('modal.renameOnlyAria') : t('modal.renameWithoutSearch')}
       aria-pressed={renaming}
-      title={renaming ? 'Rename only (click to search again)' : 'Rename without searching'}
+      title={renaming ? t('modal.renameOnlyTitle') : t('modal.renameWithoutSearch')}
       onClick={toggleRename}
       sx={{ color: renaming ? palette.primary : 'text.secondary' }}
     >
@@ -137,7 +140,7 @@ export function OverviewTab() {
     <Stack spacing={2.25}>
       {renaming ? (
         <TextField
-          label="Title"
+          label={t('modal.title')}
           required
           size="small"
           fullWidth
@@ -200,13 +203,14 @@ export function OverviewTab() {
 
       <Box sx={rowSx}>
         <OptionSelect
-          label="Media type"
+          label={t('modal.mediaType')}
           options={MEDIA_TYPES}
+          getOptionLabel={(type) => mediaTypeLabel(t, type)}
           value={form.mediaType}
           onChange={(type) => dispatch(setMediaType(type))}
         />
         <OptionSelect
-          label="Status"
+          label={t('modal.status')}
           options={STATUSES_BY_TYPE[form.mediaType]}
           value={form.status}
           onChange={(status) => dispatch(patchForm({ status }))}
@@ -218,7 +222,7 @@ export function OverviewTab() {
         <Box sx={rowSx}>
           <Stack direction="row" spacing={1} useFlexGap>
             <TextField
-              label="Playtime (hrs)"
+              label={t('modal.playtimeHours')}
               size="small"
               fullWidth
               value={form.playtimeHours}
@@ -232,7 +236,7 @@ export function OverviewTab() {
               }}
             />
             <TextField
-              label="Playtime (mins)"
+              label={t('modal.playtimeMinutes')}
               size="small"
               fullWidth
               value={form.playtimeMinutes}
@@ -248,17 +252,17 @@ export function OverviewTab() {
           </Stack>
           <FormControl fullWidth disabled={form.platforms.length === 0}>
             <InputLabel id="played-on-label" shrink>
-              Played on
+              {t('modal.playedOn')}
             </InputLabel>
             <Select
               labelId="played-on-label"
-              input={<OutlinedInput label="Played on" notched />}
+              input={<OutlinedInput label={t('modal.playedOn')} notched />}
               value={form.platformPlayedOn}
               displayEmpty
               onChange={(e) => dispatch(patchForm({ platformPlayedOn: e.target.value }))}
             >
               <MenuItem value="">
-                <em>{form.platforms.length ? 'Not selected' : 'No platforms available'}</em>
+                <em>{form.platforms.length ? t('modal.notSelected') : t('modal.noPlatforms')}</em>
               </MenuItem>
               {form.platforms.map((platform) => (
                 <MenuItem key={platform} value={platform}>
@@ -271,16 +275,16 @@ export function OverviewTab() {
       )}
 
       <Box sx={rowSx}>
-        <FieldLabel label="Rating">
+        <FieldLabel label={t('modal.rating')}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <StarRating
               value={form.rating}
               onChange={(stars) => dispatch(patchForm({ rating: toDbRating(stars) }))}
             />
             <IconButton
-              aria-label={form.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
+              aria-label={form.isFavorite ? t('modal.removeFavorite') : t('modal.markFavorite')}
               aria-pressed={form.isFavorite}
-              title={form.isFavorite ? 'Favorite' : 'Mark as favorite'}
+              title={form.isFavorite ? t('modal.favorite') : t('modal.markFavorite')}
               onClick={() => dispatch(patchForm({ isFavorite: !form.isFavorite }))}
               sx={{ p: 0.5, color: form.isFavorite ? palette.primary : 'grey.600' }}
             >
@@ -293,11 +297,11 @@ export function OverviewTab() {
           </Stack>
         </FieldLabel>
         {showRewatches && (
-          <FieldLabel label={supportsPlaytime ? 'Replays' : 'Rewatches'}>
+          <FieldLabel label={supportsPlaytime ? t('modal.replays') : t('modal.rewatches')}>
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
               <IconButton
                 size="small"
-                aria-label={supportsPlaytime ? 'Decrease replays' : 'Decrease rewatches'}
+                aria-label={supportsPlaytime ? t('modal.decreaseReplays') : t('modal.decreaseRewatches')}
                 disabled={form.rewatchCount <= 0}
                 onClick={() => dispatch(patchForm({ rewatchCount: Math.max(0, form.rewatchCount - 1) }))}
                 sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2 }}
@@ -311,7 +315,7 @@ export function OverviewTab() {
               </Typography>
               <IconButton
                 size="small"
-                aria-label={supportsPlaytime ? 'Increase replays' : 'Increase rewatches'}
+                aria-label={supportsPlaytime ? t('modal.increaseReplays') : t('modal.increaseRewatches')}
                 onClick={() => dispatch(patchForm({ rewatchCount: form.rewatchCount + 1 }))}
                 sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2 }}
               >
@@ -324,12 +328,12 @@ export function OverviewTab() {
 
       <Box sx={rowSx}>
         <DateField
-          label="Started at"
+          label={t('modal.startedAt')}
           value={form.startedAt}
           onChange={(startedAt) => dispatch(patchForm({ startedAt }))}
         />
         <DateField
-          label="Finished at"
+          label={t('modal.finishedAt')}
           value={form.finishedAt}
           onChange={(finishedAt) => dispatch(patchForm({ finishedAt }))}
         />

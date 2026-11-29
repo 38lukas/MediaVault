@@ -24,18 +24,3 @@ export function toDbRating(stars?: number | null): number | null {
   return Math.round(stars * 2);
 }
 
-// Custom labels shown next to star icons on rating section dividers
-export const RATING_SECTION_LABELS: Record<number, string> = {
-  0.5: 'Slop',
-  1: 'Ass',
-  1.5: 'Bad',
-  2: 'Disappointing',
-  2.5: 'Mid',
-  3: 'Solid',
-  3.5: 'Great',
-  4: 'Amazing',
-  4.5: 'Almost Peak',
-  5: 'Peak',
-};
-
-export const UNRATED_SECTION_LABEL = 'Unrated';

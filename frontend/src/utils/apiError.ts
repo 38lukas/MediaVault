@@ -1,11 +1,12 @@
 import type { SerializedError } from '@reduxjs/toolkit';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import type { TFunction } from '@/i18n';
 
-const NETWORK_UNAVAILABLE_MESSAGE = 'Unable to reach the server. Check that the backend is running.';
-
-// Extract a user-facing message from an RTK Query / fetchBaseQuery error
-export function getApiErrorMessage(error: unknown, fallback: string): string {
+// Extract a user-facing message from an RTK Query / fetchBaseQuery error.
+// Server `detail` texts are shown as sent; t translates the network error.
+export function getApiErrorMessage(error: unknown, fallback: string, t: TFunction): string {
   if (!error || typeof error !== 'object') return fallback;
+  const NETWORK_UNAVAILABLE_MESSAGE = t('common.networkError');
 
   if (isFetchBaseQueryError(error)) {
     if (error.status === 'FETCH_ERROR' || error.status === 'TIMEOUT_ERROR') {

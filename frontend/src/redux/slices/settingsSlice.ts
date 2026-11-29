@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { SettingsSection } from '@/types/media';
 import { DEFAULT_PRIMARY_COLOR } from '@/lib/palette';
+import { DEFAULT_LANGUAGE, type Language } from '@/i18n/language';
 import { clearUsername } from './authSlice';
 
 interface SettingsState {
@@ -12,6 +13,7 @@ interface SettingsState {
   editingUsername: boolean;
   editingPassword: boolean;
   primaryColor: string;
+  language: Language;
 }
 
 const initialState: SettingsState = {
@@ -23,9 +25,10 @@ const initialState: SettingsState = {
   editingUsername: false,
   editingPassword: false,
   primaryColor: DEFAULT_PRIMARY_COLOR,
+  language: DEFAULT_LANGUAGE,
 };
 
-// Settings page UI: active section, account drafts, and primary color.
+// Settings page UI: active section, account drafts, primary color and UI language.
 const settingsSlice = createSlice({
   name: 'settings',
   initialState,
@@ -35,6 +38,9 @@ const settingsSlice = createSlice({
     },
     setPrimaryColor(state, action: PayloadAction<string>) {
       state.primaryColor = action.payload;
+    },
+    setLanguage(state, action: PayloadAction<Language>) {
+      state.language = action.payload;
     },
     setUsernameDraft(state, action: PayloadAction<string>) {
       state.usernameDraft = action.payload;
@@ -87,6 +93,7 @@ const settingsSlice = createSlice({
     builder.addCase(clearUsername, (state) => ({
       ...initialState,
       primaryColor: state.primaryColor,
+      language: state.language,
     }));
   },
 });
@@ -94,6 +101,7 @@ const settingsSlice = createSlice({
 export const {
   setActiveSection,
   setPrimaryColor,
+  setLanguage,
   setUsernameDraft,
   setCurrentPasswordDraft,
   setNewPasswordDraft,

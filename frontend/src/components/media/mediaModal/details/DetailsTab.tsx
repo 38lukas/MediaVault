@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { useLocale, useT, type TFunction } from '@/i18n';
 import { formatDisplayDate } from '@/utils/date';
 import { useAppSelector } from '@/redux/hooks';
 import type { MediaForm } from '@/redux/slices/mediaModalSlice';
@@ -11,69 +12,75 @@ interface MetadataRow {
   value: string;
 }
 
-function formatCount(value: number | null, unit = ''): string {
-  return value == null ? '' : `${value}${unit}`;
+function formatCount(value: number | null): string {
+  return value == null ? '' : `${value}`;
 }
 
 // Rows shown for the form's media type (TMDB for movies / shows, Open Library for books, IGDB otherwise).
-function metadataRows(form: MediaForm): MetadataRow[] {
+function metadataRows(form: MediaForm, t: TFunction, locale: string): MetadataRow[] {
+  const date = (value: string) => formatDisplayDate(value, locale);
   if (form.mediaType === 'Movie') {
     return [
-      { label: 'Release date', value: formatDisplayDate(form.releaseDate) },
-      { label: 'Genres', value: form.genres.join(', ') },
-      { label: 'Collection', value: form.franchises.join(', ') },
-      { label: 'Director', value: form.directors.join(', ') },
-      { label: 'Production companies', value: form.productionCompanies.join(', ') },
-      { label: 'Runtime', value: formatCount(form.runtime, ' min') },
+      { label: t('details.releaseDate'), value: date(form.releaseDate) },
+      { label: t('details.genres'), value: form.genres.join(', ') },
+      { label: t('details.collection'), value: form.franchises.join(', ') },
+      { label: t('details.director'), value: form.directors.join(', ') },
+      { label: t('details.productionCompanies'), value: form.productionCompanies.join(', ') },
+      {
+        label: t('details.runtime'),
+        value: form.runtime == null ? '' : t('details.runtimeValue', { minutes: form.runtime }),
+      },
     ];
   }
   if (form.mediaType === 'Series' || form.mediaType === 'Anime') {
     return [
       ...(form.mediaType === 'Anime'
-        ? [{ label: 'Original title', value: form.originalTitle }]
+        ? [{ label: t('details.originalTitle'), value: form.originalTitle }]
         : []),
-      { label: 'First aired', value: formatDisplayDate(form.releaseDate) },
-      { label: 'Last aired', value: formatDisplayDate(form.lastAirDate) },
-      { label: 'Genres', value: form.genres.join(', ') },
-      { label: 'Created by', value: form.creators.join(', ') },
-      { label: 'Production companies', value: form.productionCompanies.join(', ') },
+      { label: t('details.firstAired'), value: date(form.releaseDate) },
+      { label: t('details.lastAired'), value: date(form.lastAirDate) },
+      { label: t('details.genres'), value: form.genres.join(', ') },
+      { label: t('details.createdBy'), value: form.creators.join(', ') },
+      { label: t('details.productionCompanies'), value: form.productionCompanies.join(', ') },
       form.seasonNumber != null
-        ? { label: 'Season', value: form.seasonName }
-        : { label: 'Seasons', value: formatCount(form.numberOfSeasons) },
-      { label: 'Episodes', value: formatCount(form.numberOfEpisodes) },
+        ? { label: t('details.season'), value: form.seasonName }
+        : { label: t('details.seasons'), value: formatCount(form.numberOfSeasons) },
+      { label: t('details.episodes'), value: formatCount(form.numberOfEpisodes) },
     ];
   }
   if (form.mediaType === 'Book') {
     return [
-      { label: 'Author', value: form.authors.join(', ') },
-      { label: 'First published', value: form.firstPublishDate },
-      { label: 'Subjects', value: form.genres.join(', ') },
-      { label: 'Publishers', value: form.publishers.join(', ') },
-      { label: 'Series', value: form.franchises.join(', ') },
+      { label: t('details.author'), value: form.authors.join(', ') },
+      { label: t('details.firstPublished'), value: form.firstPublishDate },
+      { label: t('details.subjects'), value: form.genres.join(', ') },
+      { label: t('details.publishers'), value: form.publishers.join(', ') },
+      { label: t('details.series'), value: form.franchises.join(', ') },
     ];
   }
   return [
-    { label: 'Platforms', value: form.platforms.join(', ') },
-    { label: 'Genres', value: form.genres.join(', ') },
-    { label: 'Release date', value: formatDisplayDate(form.releaseDate) },
-    { label: 'Developer', value: form.developers.join(', ') },
-    { label: 'Publisher', value: form.publishers.join(', ') },
-    { label: 'Franchises', value: form.franchises.join(', ') },
+    { label: t('details.platforms'), value: form.platforms.join(', ') },
+    { label: t('details.genres'), value: form.genres.join(', ') },
+    { label: t('details.releaseDate'), value: date(form.releaseDate) },
+    { label: t('details.developer'), value: form.developers.join(', ') },
+    { label: t('details.publisher'), value: form.publishers.join(', ') },
+    { label: t('details.franchises'), value: form.franchises.join(', ') },
   ];
 }
 
 // Read-only IGDB / TMDB / Open Library metadata panel for the media modal.
 export function DetailsTab() {
+  const t = useT();
+  const locale = useLocale();
   const form = useAppSelector((state) => state.mediaModal.form);
   const loading = useAppSelector(
     (state) => state.mediaModal.lookupSelected && state.mediaModal.lookupLoading,
   );
-  const metadata = metadataRows(form);
+  const metadata = metadataRows(form, t, locale);
 
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 700 }}>
-        {getCoverProvider(form.mediaType)} details
+        {t('details.heading', { provider: getCoverProvider(form.mediaType) })}
       </Typography>
       {loading ? (
         <CircularProgress size={18} />

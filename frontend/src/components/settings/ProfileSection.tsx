@@ -6,6 +6,7 @@ import { VisibilityIcon, VisibilityOffIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery, useUpdateUserSettingsMutation } from '@/redux/api';
+import { useT } from '@/i18n';
 import { PROFILE_SECTIONS } from '@/types/profile';
 
 // One profile element as a card: title on the left, an eye checkbox on the right (open eye = shown).
@@ -19,6 +20,7 @@ function ProfileElementCard({
   visible: boolean;
   onToggle: (visible: boolean) => void;
 }) {
+  const t = useT();
   return (
     <Box
       sx={{
@@ -42,7 +44,11 @@ function ProfileElementCard({
         icon={<VisibilityOffIcon />}
         checkedIcon={<VisibilityIcon />}
         slotProps={{
-          input: { 'aria-label': `${visible ? 'Hide' : 'Show'} ${label} on the profile` },
+          input: {
+            'aria-label': t(visible ? 'settings.profile.hideAria' : 'settings.profile.showAria', {
+              label,
+            }),
+          },
         }}
         sx={{ color: 'text.secondary', '&.Mui-checked': { color: palette.primary } }}
       />
@@ -52,6 +58,7 @@ function ProfileElementCard({
 
 // Profile settings: choose which elements of the profile page are shown. Changes are a draft until Apply.
 export function ProfileSection() {
+  const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const { data: settings, isLoading } = useGetUserSettingsQuery(undefined, { skip: !username });
   const [updateUserSettings, updateState] = useUpdateUserSettingsMutation();
@@ -89,13 +96,13 @@ export function ProfileSection() {
   return (
     <Stack spacing={1.5} sx={{ flex: 1, minWidth: 0 }}>
       <Typography variant="body2" color="text.secondary">
-        Choose which elements are shown on your profile page.
+        {t('settings.profile.hint')}
       </Typography>
 
-      {PROFILE_SECTIONS.map(({ id, label }) => (
+      {PROFILE_SECTIONS.map((id) => (
         <ProfileElementCard
           key={id}
-          label={label}
+          label={t(`profileSection.${id}`)}
           visible={!hidden.includes(id)}
           onToggle={(visible) => handleToggle(id, visible)}
         />
@@ -107,11 +114,11 @@ export function ProfileSection() {
           disabled={!dirty || updateState.isLoading}
           onClick={() => void handleApply()}
         >
-          {updateState.isLoading ? 'Applying…' : 'Apply'}
+          {updateState.isLoading ? t('common.applying') : t('common.apply')}
         </Button>
         {dirty && !updateState.isLoading && (
           <Button color="inherit" onClick={() => setDraft(null)} sx={{ color: 'text.secondary' }}>
-            Discard
+            {t('common.discard')}
           </Button>
         )}
       </Box>

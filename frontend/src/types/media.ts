@@ -116,16 +116,16 @@ export type SortField =
   | 'last_played';
 export type SortDirection = 'asc' | 'desc';
 
-// Shared sort options for the library toolbar and settings
-export const SORT_FIELD_OPTIONS: { value: SortField; label: string }[] = [
-  { value: 'status', label: 'Status' },
-  { value: 'title', label: 'Title' },
-  { value: 'rating', label: 'Rating' },
-  { value: 'started_at', label: 'Started at' },
-  { value: 'finished_at', label: 'Finished at' },
-  { value: 'last_played', label: 'Last Played' },
-  { value: 'months', label: 'Months' },
-  { value: 'year', label: 'Year' },
+// Shared sort fields for the library toolbar and settings (labels: sortFieldLabel in @/i18n/labels)
+export const SORT_FIELDS: SortField[] = [
+  'status',
+  'title',
+  'rating',
+  'started_at',
+  'finished_at',
+  'last_played',
+  'months',
+  'year',
 ];
 
 export type SettingsSection = 'account' | 'profile' | 'general' | 'appearance';
@@ -209,12 +209,3 @@ export function unifiedStatusLabel(status: string): string {
   return status;
 }
 
-// Display labels for type filter chips
-export const TYPE_FILTER_LABELS: Record<TypeFilter, string> = {
-  All: 'All',
-  'Game/DLC': 'Games',
-  Movie: 'Movies',
-  Series: 'Series',
-  Anime: 'Anime',
-  Book: 'Books',
-};

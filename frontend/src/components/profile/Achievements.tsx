@@ -11,6 +11,8 @@ import {
   Typography,
   type BoxProps,
 } from '@mui/material';
+import { useT } from '@/i18n';
+import { achievementText } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import type { Achievement, AchievementRarity } from '@/types/profile';
 
@@ -83,6 +85,7 @@ const MAX_SLOTS = COLUMNS * 2;
 
 // Square achievement icons. image is a custom icon; otherwise a placeholder glyph.
 export function Achievements({ achievements }: AchievementsProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ordered = [...achievements].sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
   const overflow = ordered.length > MAX_SLOTS;
@@ -96,7 +99,7 @@ export function Achievements({ achievements }: AchievementsProps) {
         component="h2"
         sx={{ fontWeight: 700, letterSpacing: 0.4, mb: 1.5 }}
       >
-        Achievements
+        {t('achievements.title')}
       </Typography>
       <Box
         sx={{
@@ -114,7 +117,7 @@ export function Achievements({ achievements }: AchievementsProps) {
           <Box
             component="button"
             type="button"
-            aria-label={`Show ${hiddenCount} more achievements`}
+            aria-label={t('achievements.showMore', { count: hiddenCount })}
             onClick={() => setOpen(true)}
             sx={{
               width: ICON_SIZE,
@@ -145,7 +148,7 @@ export function Achievements({ achievements }: AchievementsProps) {
         fullWidth
         maxWidth="md"
       >
-        <DialogTitle>Achievements</DialogTitle>
+        <DialogTitle>{t('achievements.title')}</DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, pt: 1, pl: 1, pb: 1 }}>
             {ordered.map((achievement) => (
@@ -159,6 +162,8 @@ export function Achievements({ achievements }: AchievementsProps) {
 }
 
 function AchievementTooltip({ achievement }: { achievement: Achievement }) {
+  const t = useT();
+  const text = achievementText(t, achievement);
   return (
     <Tooltip
       arrow
@@ -170,13 +175,13 @@ function AchievementTooltip({ achievement }: { achievement: Achievement }) {
             variant="body2"
             sx={{ fontWeight: 700, color: palette.textOnDark, lineHeight: 1.3 }}
           >
-            {achievement.title}
+            {text.title}
           </Typography>
           <Typography
             variant="caption"
             sx={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.35 }}
           >
-            {achievement.description}
+            {text.description}
           </Typography>
           <Typography
             variant="caption"
@@ -191,7 +196,7 @@ function AchievementTooltip({ achievement }: { achievement: Achievement }) {
               }),
             }}
           >
-            Rarity: {achievement.rarity}
+            {t('achievements.rarity', { rarity: text.rarity })}
           </Typography>
         </Box>
       }
@@ -222,6 +227,8 @@ function AchievementTooltip({ achievement }: { achievement: Achievement }) {
 
 const AchievementIcon = forwardRef<HTMLDivElement, BoxProps & { achievement: Achievement }>(
   function AchievementIcon({ achievement, ...props }, ref) {
+  const t = useT();
+  const text = achievementText(t, achievement);
   const showSparkles =
     achievement.unlocked &&
     (achievement.rarity === 'Silver' || achievement.rarity === 'Platinum');
@@ -233,9 +240,9 @@ const AchievementIcon = forwardRef<HTMLDivElement, BoxProps & { achievement: Ach
       {...props}
       ref={ref}
       role="img"
-      aria-label={`${achievement.title}. ${achievement.description}. Rarity: ${achievement.rarity}. ${
-        achievement.unlocked ? 'Unlocked' : 'Locked'
-      }`}
+      aria-label={`${text.title}. ${text.description}. ${t('achievements.rarity', {
+        rarity: text.rarity,
+      })}. ${achievement.unlocked ? t('achievements.unlocked') : t('achievements.locked')}`}
       sx={{
         position: 'relative',
         width: ICON_SIZE,

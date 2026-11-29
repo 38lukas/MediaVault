@@ -1,6 +1,7 @@
 'use client';
 
 import type { ElementType } from 'react';
+import { useT, type TranslationKey } from '@/i18n';
 import { List, ListItemButton, ListItemIcon, ListItemText, Paper } from '@mui/material';
 import { BookshelfIcon, PaletteIcon, PersonIcon, PersonOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
@@ -9,16 +10,17 @@ import { setActiveSection } from '@/redux/slices/settingsSlice';
 import type { SettingsSection } from '@/types/media';
 
 // Settings sidebar section list (account, appearance, profile, library). The library section's id stays 'general'.
-const SECTIONS: { id: SettingsSection; label: string; icon: ElementType }[] = [
-  { id: 'account', label: 'Account', icon: PersonIcon },
-  { id: 'appearance', label: 'Appearance', icon: PaletteIcon },
-  { id: 'profile', label: 'Profile', icon: PersonOutlinedIcon },
-  { id: 'general', label: 'Library', icon: BookshelfIcon },
+const SECTIONS: { id: SettingsSection; label: TranslationKey; icon: ElementType }[] = [
+  { id: 'account', label: 'settings.section.account', icon: PersonIcon },
+  { id: 'appearance', label: 'settings.section.appearance', icon: PaletteIcon },
+  { id: 'profile', label: 'settings.section.profile', icon: PersonOutlinedIcon },
+  { id: 'general', label: 'settings.section.library', icon: BookshelfIcon },
 ];
 
 // Settings sidebar navigation bound to the active section.
 export function SettingsSidebar() {
   const dispatch = useAppDispatch();
+  const t = useT();
   const activeSection = useAppSelector((state) => state.settings.activeSection);
 
   return (
@@ -48,7 +50,7 @@ export function SettingsSidebar() {
             <ListItemIcon sx={{ minWidth: 40, color: palette.primary }}>
               <Icon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary={label} />
+            <ListItemText primary={t(label)} />
           </ListItemButton>
         ))}
       </List>

@@ -21,11 +21,12 @@ import {
   useUpdateUserSettingsMutation,
   type UserSettingsUpdate,
 } from '@/redux/api';
+import { useT } from '@/i18n';
+import { sortFieldLabel, statusLabel, typeFilterLabel } from '@/i18n/labels';
 import {
   CARD_SIZE_OPTIONS,
-  SORT_FIELD_OPTIONS,
+  SORT_FIELDS,
   TYPE_FILTERS,
-  TYPE_FILTER_LABELS,
   UNIFIED_STATUS_FILTERS,
   isCardSize,
   type SortField,
@@ -41,6 +42,7 @@ function SortOptionIcon({ field }: { field: SortField }) {
 // Library settings: default sort, media type, grid size and which status sections start expanded.
 // Changing a field only edits a local draft (cheap); the Apply button saves all changes in one request.
 export function GeneralSection() {
+  const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const { data: settings, isLoading } = useGetUserSettingsQuery(undefined, {
     skip: !username,
@@ -104,29 +106,29 @@ export function GeneralSection() {
   return (
     <Stack spacing={3} sx={{ flex: 1, minWidth: 0 }}>
       <FormControl fullWidth>
-        <InputLabel id="default-sort-label">Default Sort By</InputLabel>
+        <InputLabel id="default-sort-label">{t('settings.library.defaultSort')}</InputLabel>
         <Select
           labelId="default-sort-label"
-          label="Default Sort By"
+          label={t('settings.library.defaultSort')}
           value={current.default_sort_field}
           onChange={(e) =>
             setDraft((previous) => ({ ...previous, default_sort_field: e.target.value as SortField }))
           }
         >
-          {SORT_FIELD_OPTIONS.map((opt) => (
-            <MenuItem key={opt.value} value={opt.value}>
-              <SortOptionIcon field={opt.value} />
-              {opt.label}
+          {SORT_FIELDS.map((field) => (
+            <MenuItem key={field} value={field}>
+              <SortOptionIcon field={field} />
+              {sortFieldLabel(t, field)}
             </MenuItem>
           ))}
         </Select>
       </FormControl>
 
       <FormControl fullWidth>
-        <InputLabel id="default-type-filter-label">Default Media Type</InputLabel>
+        <InputLabel id="default-type-filter-label">{t('settings.library.defaultType')}</InputLabel>
         <Select
           labelId="default-type-filter-label"
-          label="Default Media Type"
+          label={t('settings.library.defaultType')}
           value={current.default_type_filter}
           onChange={(e) =>
             setDraft((previous) => ({
@@ -137,17 +139,17 @@ export function GeneralSection() {
         >
           {TYPE_FILTERS.map((filter) => (
             <MenuItem key={filter} value={filter}>
-              {TYPE_FILTER_LABELS[filter]}
+              {typeFilterLabel(t, filter)}
             </MenuItem>
           ))}
         </Select>
       </FormControl>
 
       <FormControl fullWidth>
-        <InputLabel id="default-grid-size-label">Default Grid Size</InputLabel>
+        <InputLabel id="default-grid-size-label">{t('settings.library.defaultGrid')}</InputLabel>
         <Select
           labelId="default-grid-size-label"
-          label="Default Grid Size"
+          label={t('settings.library.defaultGrid')}
           value={current.default_card_size}
           onChange={(e) => {
             const size = Number(e.target.value);
@@ -163,31 +165,32 @@ export function GeneralSection() {
       </FormControl>
 
       <FormControl fullWidth>
-        <InputLabel id="loaded-statuses-label">Expanded when opening the library</InputLabel>
+        <InputLabel id="loaded-statuses-label">{t('settings.library.expanded')}</InputLabel>
         <Select
           multiple
           labelId="loaded-statuses-label"
-          label="Expanded when opening the library"
+          label={t('settings.library.expanded')}
           value={current.library_loaded_statuses}
           onChange={(e) => handleStatusesChange(e.target.value)}
           renderValue={(selected) =>
             selected.length === UNIFIED_STATUS_FILTERS.length
-              ? 'All statuses'
+              ? t('settings.library.allStatuses')
               : selected.length === 0
-                ? 'None (all collapsed)'
-                : UNIFIED_STATUS_FILTERS.filter((label) => selected.includes(label)).join(', ')
+                ? t('settings.library.noStatuses')
+                : UNIFIED_STATUS_FILTERS.filter((label) => selected.includes(label))
+                    .map((label) => statusLabel(t, label))
+                    .join(', ')
           }
         >
           {UNIFIED_STATUS_FILTERS.map((label) => (
             <MenuItem key={label} value={label}>
               <Checkbox checked={current.library_loaded_statuses.includes(label)} size="small" />
-              <ListItemText primary={label} />
+              <ListItemText primary={statusLabel(t, label)} />
             </MenuItem>
           ))}
         </Select>
         <FormHelperText>
-          Unchecked statuses start collapsed and their covers are not drawn, which makes the library
-          open faster. Click a status header in the library to expand it.
+          {t('settings.library.expandedHint')}
         </FormHelperText>
       </FormControl>
 
@@ -197,11 +200,11 @@ export function GeneralSection() {
           disabled={!dirty || updateState.isLoading}
           onClick={() => void handleApply()}
         >
-          {updateState.isLoading ? 'Applying…' : 'Apply'}
+          {updateState.isLoading ? t('common.applying') : t('common.apply')}
         </Button>
         {dirty && !updateState.isLoading && (
           <Button color="inherit" onClick={() => setDraft({})} sx={{ color: 'text.secondary' }}>
-            Discard
+            {t('common.discard')}
           </Button>
         )}
       </Box>

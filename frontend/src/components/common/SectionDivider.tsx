@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { ExpandMoreIcon } from '@/lib/icons';
 import { Box, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
+import { useT } from '@/i18n';
+import { statusLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { getStatusColor } from '@/utils/mediaStatus';
 
@@ -17,6 +19,7 @@ interface SectionDividerProps {
 }
 
 // Section title row with optional rating stars and a horizontal rule.
+// With statusStyle, label is a status value: it picks the colors and is shown translated.
 export function SectionDivider({
   label,
   rating,
@@ -25,6 +28,7 @@ export function SectionDivider({
   onLabelClick,
   endAction,
 }: SectionDividerProps) {
+  const t = useT();
   const colors = statusStyle ? getStatusColor(label) : null;
   const clickable = onLabelClick != null;
 
@@ -39,7 +43,7 @@ export function SectionDivider({
           }}
         />
       )}
-      {label}
+      {statusStyle ? statusLabel(t, label) : label}
     </>
   );
 

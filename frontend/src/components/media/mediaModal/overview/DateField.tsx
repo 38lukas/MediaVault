@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { CalendarTodayOutlinedIcon } from '@/lib/icons';
 import { Box, IconButton, InputAdornment, TextField } from '@mui/material';
+import { useT } from '@/i18n';
 
 interface DateFieldProps {
   label: string;
@@ -40,6 +41,7 @@ function displayToIso(display: string): string {
 
 // Date input that always shows the German format, independent of the browser/OS locale.
 export function DateField({ label, value, onChange }: DateFieldProps) {
+  const t = useT();
   const [text, setText] = useState(() => isoToDisplay(value));
   const [syncedValue, setSyncedValue] = useState(value);
   const pickerRef = useRef<HTMLInputElement>(null);
@@ -63,7 +65,7 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
         size="small"
         fullWidth
         value={text}
-        placeholder="TT.MM.JJJJ"
+        placeholder={t('modal.datePlaceholder')}
         onChange={(e) => handleTyping(e.target.value)}
         slotProps={{
           inputLabel: { shrink: true },
@@ -74,7 +76,7 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
                 <IconButton
                   size="small"
                   edge="end"
-                  aria-label={`Pick ${label} from calendar`}
+                  aria-label={t('modal.pickDate', { label })}
                   onClick={() => pickerRef.current?.showPicker?.()}
                 >
                   <CalendarTodayOutlinedIcon fontSize="small" />

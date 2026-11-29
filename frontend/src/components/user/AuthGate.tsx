@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Container } from '@mui/material';
 import { LoadingScreen } from '@/components/common/LoadingScreen';
+import { useT } from '@/i18n';
 import { AppPreloader } from './AppPreloader';
 import { LoginForm } from './LoginForm';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -11,6 +12,7 @@ import { AUTH_STORAGE_KEY, AUTH_TOKEN_STORAGE_KEY, hydrateAuth } from '@/redux/s
 // Restores auth from localStorage, then shows login or children.
 export function AuthGate({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
+  const t = useT();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const hydrated = useAppSelector((state) => state.auth.hydrated);
@@ -28,7 +30,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     }
   }, [dispatch]);
 
-  if (!hydrated) return <LoadingScreen message="Connecting…" />;
+  if (!hydrated) return <LoadingScreen message={t('loading.connecting')} />;
 
   if (username) {
     return (

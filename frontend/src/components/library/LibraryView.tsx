@@ -18,6 +18,7 @@ import {
   statusSectionKey,
 } from '@/utils/mediaGrouping';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useLocale, useT } from '@/i18n';
 import { sortMediaItems } from '@/utils/mediaSort';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
@@ -36,6 +37,8 @@ import {
 // did not mark as "expanded" in the settings start collapsed, and their covers are only drawn once expanded.
 export function LibraryView() {
   const dispatch = useAppDispatch();
+  const t = useT();
+  const locale = useLocale();
   const username = useAppSelector((state) => state.auth.username);
   const {
     data: items = [],
@@ -114,26 +117,30 @@ export function LibraryView() {
       );
     }
     if (deferredSortField === 'months') {
-      return groupConsecutive(visibleItems, finishedMonthKey, formatFinishedMonthLabel);
+      return groupConsecutive(visibleItems, finishedMonthKey, (key) =>
+        formatFinishedMonthLabel(key, t, locale)
+      );
     }
     if (deferredSortField === 'year') {
-      return groupConsecutive(visibleItems, finishedYearKey, formatFinishedYearLabel);
+      return groupConsecutive(visibleItems, finishedYearKey, (key) => formatFinishedYearLabel(key, t));
     }
     if (deferredSortField === 'rating') {
       return groupConsecutive(
         visibleItems,
         ratingSectionKey,
-        formatRatingLabel,
+        (key) => formatRatingLabel(key, t),
         (item) => item.rating
       );
     }
     if (deferredSortField === 'last_played') {
-      return groupConsecutive(visibleItems, lastPlayedSectionKey, formatLastPlayedLabel);
+      return groupConsecutive(visibleItems, lastPlayedSectionKey, (key) =>
+        formatLastPlayedLabel(key, t)
+      );
     }
     return null;
-  }, [visibleItems, deferredSortField, deferredTypeFilter]);
+  }, [visibleItems, deferredSortField, deferredTypeFilter, t, locale]);
 
-  const errorMessage = getApiErrorMessage(error, 'Failed to fetch media entries');
+  const errorMessage = getApiErrorMessage(error, t('library.loadFailed'), t);
   const hideStatus = deferredSortField === 'status';
   const showBusy = isLoading || isFetching || isFilterPending;
 

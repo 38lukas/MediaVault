@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Box, Button, Typography } from '@mui/material';
+import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { exitFriendView } from '@/redux/slices/authSlice';
@@ -11,6 +12,7 @@ import { mediaApi } from '@/redux/api';
 export function FriendViewBanner() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const t = useT();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
 
   if (!viewingAs) return null;
@@ -38,15 +40,14 @@ export function FriendViewBanner() {
       }}
     >
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
-        Viewing{' '}
+        {t('friendView.prefix')}
         <Box component="span" sx={{ color: palette.primary }}>
           {viewingAs}
         </Box>
-        {' '}
-        (read-only)
+        {t('friendView.suffix')}
       </Typography>
       <Button variant="contained" size="small" onClick={handleExit}>
-        Exit
+        {t('friendView.exit')}
       </Button>
     </Box>
   );

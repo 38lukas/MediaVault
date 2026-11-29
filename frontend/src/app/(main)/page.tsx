@@ -13,11 +13,14 @@ import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetProfileStatsQuery } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { useLocale, useT } from '@/i18n';
 import { averageStars } from '@/utils/rating';
 import type { ProfileSectionId } from '@/types/profile';
 
 // Home/profile page with stats, avatar, and recent activity
 export default function ProfilePage() {
+  const t = useT();
+  const locale = useLocale();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const displayName = viewingAs ?? username;
@@ -28,12 +31,12 @@ export default function ProfilePage() {
   // (a friend too) sees it as the owner configured it.
   const hiddenSections = data?.hidden_sections ?? [];
   const show = (id: ProfileSectionId) => !hiddenSections.includes(id);
-  const errorMessage = getApiErrorMessage(error, 'Failed to load profile stats');
+  const errorMessage = getApiErrorMessage(error, t('profile.loadFailed'), t);
   const averageRating = data ? averageStars(data.rating_distribution) : null;
 
   return (
     <>
-      <SectionDivider label="Profile" />
+      <SectionDivider label={t('profile.title')} />
 
       {isLoading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
@@ -95,7 +98,12 @@ export default function ProfilePage() {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Average Rating: {averageRating.toFixed(1)}
+                      {t('profile.averageRating', {
+                        value: averageRating.toLocaleString(locale, {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        }),
+                      })}
                     </Typography>
                   )}
                 </Box>
@@ -113,11 +121,11 @@ export default function ProfilePage() {
               }}
             >
               {show('finished_all_time') && (
-                <FinishedStats label="All-time finished" finished={data.finished} />
+                <FinishedStats label={t('profile.finishedAllTime')} finished={data.finished} />
               )}
               {show('finished_year') && (
                 <FinishedStats
-                  label={`Finished in ${data.finished_year}`}
+                  label={t('profile.finishedInYear', { year: data.finished_year })}
                   finished={data.finished_this_year}
                 />
               )}

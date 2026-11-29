@@ -17,11 +17,11 @@ export function maxDateValue(
   return max;
 }
 
-// Format an ISO date for localized short display
-export function formatDisplayDate(value?: string | null): string {
+// Format an ISO date for localized short display (locale from useLocale; default: the browser's)
+export function formatDisplayDate(value?: string | null, locale?: string): string {
   const time = dateValue(value);
   if (time === null) return '—';
-  return new Date(time).toLocaleDateString(undefined, {
+  return new Date(time).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

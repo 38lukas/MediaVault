@@ -5,6 +5,8 @@ import { Box, Typography } from '@mui/material';
 import Image from 'next/image';
 import { FavoriteIcon, ReplayIcon } from '@/lib/icons';
 import { hasRewatch, mediaDisplayTitle, type MediaItem } from '@/types/media';
+import { useT } from '@/i18n';
+import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { StarRating } from '@/components/common/StarRating';
@@ -20,6 +22,7 @@ interface MediaCardProps {
 
 // Poster card with hover overlay and status-colored outline glow.
 export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: MediaCardProps) {
+  const t = useT();
   const fallbackImage = 'https://via.placeholder.com/300x450?text=No+Cover';
   const statusStyle = getStatusColor(item.status);
   const title = mediaDisplayTitle(item);
@@ -87,11 +90,17 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: Me
                 filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.85))',
               }}
             >
-              {item.is_favorite && <FavoriteIcon aria-label="Favorite" titleAccess="Favorite" sx={{ fontSize: 22 }} />}
+              {item.is_favorite && (
+                <FavoriteIcon
+                  aria-label={t('library.favorite')}
+                  titleAccess={t('library.favorite')}
+                  sx={{ fontSize: 22 }}
+                />
+              )}
               {showRewatchBadge && (
                 <ReplayIcon
-                  aria-label="Rewatched or replayed"
-                  titleAccess="Rewatched"
+                  aria-label={t('library.rewatchedAria')}
+                  titleAccess={t('library.rewatched')}
                   sx={{ fontSize: 22 }}
                 />
               )}
@@ -129,7 +138,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: Me
               }}
             >
               <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                {item.media_type}
+                {mediaTypeLabel(t, item.media_type)}
               </Typography>
               <Box
                 sx={{
@@ -146,7 +155,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: Me
                   lineHeight: 1.2,
                 }}
               >
-                {item.status}
+                {statusLabel(t, item.status)}
               </Box>
             </Box>
             {item.rating != null && (

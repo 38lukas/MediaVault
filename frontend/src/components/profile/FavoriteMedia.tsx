@@ -22,6 +22,8 @@ import {
   Typography,
 } from "@mui/material";
 import { palette } from "@/lib/palette";
+import { useT, type TranslationKey } from "@/i18n";
+import { mediaTypeLabel } from "@/i18n/labels";
 import {
   useLazyFetchIgdbGameQuery,
   useUpdateFavoriteSlotMutation,
@@ -50,13 +52,13 @@ const SLOT_COUNT = 5;
 const FALLBACK_POSTER = "https://via.placeholder.com/300x450?text=No+Cover";
 const CROWN_YELLOW = "#f5c518";
 
-const LIST_OPTIONS: { value: FavoriteCategory; label: string }[] = [
-  { value: "All", label: "All media" },
-  { value: "Game", label: "Games" },
-  { value: "Movie", label: "Movies" },
-  { value: "Series", label: "Series" },
-  { value: "Anime", label: "Anime" },
-  { value: "Book", label: "Books" },
+const LIST_OPTIONS: { value: FavoriteCategory; label: TranslationKey }[] = [
+  { value: "All", label: "favorites.allMedia" },
+  { value: "Game", label: "mediaPlural.Game" },
+  { value: "Movie", label: "mediaPlural.Movie" },
+  { value: "Series", label: "mediaPlural.Series" },
+  { value: "Anime", label: "mediaPlural.Anime" },
+  { value: "Book", label: "mediaPlural.Book" },
 ];
 
 const MEDIA_TYPE_SELECTED_COLORS = {
@@ -159,6 +161,7 @@ function Pedestal({
 
 // Five favorite covers for the selected list, searched from IGDB, TMDB, or Open Library.
 export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
+  const t = useT();
   const [category, setCategory] = useState<FavoriteCategory>("All");
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -188,7 +191,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
       setError(null);
       setActiveSlot(null);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Could not update favorites"));
+      setError(getApiErrorMessage(err, t("favorites.updateFailed"), t));
     }
   }
 
@@ -201,13 +204,13 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
           variant="subtitle2"
           sx={{ fontWeight: 700, letterSpacing: 0.4, whiteSpace: "nowrap" }}
         >
-          Favorites
+          {t("favorites.title")}
         </Typography>
         <FormControl size="small" sx={{ minWidth: 160 }}>
-          <InputLabel id="favorite-list-label">List</InputLabel>
+          <InputLabel id="favorite-list-label">{t("favorites.list")}</InputLabel>
           <Select
             labelId="favorite-list-label"
-            label="List"
+            label={t("favorites.list")}
             value={category}
             onChange={(event) =>
               setCategory(event.target.value as FavoriteCategory)
@@ -215,7 +218,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
           >
             {LIST_OPTIONS.map((option) => (
               <MenuItem key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </MenuItem>
             ))}
           </Select>
@@ -259,8 +262,8 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                     size="small"
                     aria-label={
                       readOnly
-                        ? `${title} is the number one favorite`
-                        : `Clear number one favorite from ${title}`
+                        ? t("favorites.isNumberOne", { title })
+                        : t("favorites.clearNumberOne", { title })
                     }
                     disabled={readOnly || updateState.isLoading}
                     onClick={() => {
@@ -277,7 +280,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                         );
                       }
                     }}
-                    title="Number one favorite"
+                    title={t("favorites.numberOne")}
                     sx={{
                       color: CROWN_YELLOW,
                       p: 0.25,
@@ -292,7 +295,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                   <IconButton
                     className="promote-crown"
                     size="small"
-                    aria-label={`Mark ${title} as number one favorite`}
+                    aria-label={t("favorites.markNumberOneAria", { title })}
                     disabled={updateState.isLoading}
                     onClick={() =>
                       save(
@@ -306,7 +309,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                         true,
                       )
                     }
-                    title="Mark as #1"
+                    title={t("favorites.markNumberOne")}
                     sx={{
                       color: CROWN_YELLOW,
                       p: 0.25,
@@ -334,7 +337,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                     <Box
                       role={readOnly ? undefined : "button"}
                       tabIndex={readOnly ? undefined : 0}
-                      aria-label={readOnly ? title : `Edit ${title}`}
+                      aria-label={readOnly ? title : t("favorites.editAria", { title })}
                       onClick={() => {
                         if (!readOnly) setActiveSlot(slot.slot);
                       }}
@@ -386,7 +389,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                       >
                         <IconButton
                           size="small"
-                          aria-label={`Change favorite ${slot.slot + 1}`}
+                          aria-label={t("favorites.change", { slot: slot.slot + 1 })}
                           disabled={updateState.isLoading}
                           onClick={() => setActiveSlot(slot.slot)}
                           sx={actionButtonSx}
@@ -395,7 +398,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                         </IconButton>
                         <IconButton
                           size="small"
-                          aria-label={`Remove ${title} from favorites`}
+                          aria-label={t("favorites.removeAria", { title })}
                           disabled={updateState.isLoading}
                           onClick={() => save(slot.slot, null, false)}
                           sx={actionButtonSx}
@@ -409,7 +412,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                   <Box
                     component="button"
                     type="button"
-                    aria-label={`Add favorite ${slot.slot + 1}`}
+                    aria-label={t("favorites.addAria", { slot: slot.slot + 1 })}
                     disabled={readOnly || updateState.isLoading}
                     onClick={() => setActiveSlot(slot.slot)}
                     sx={{
@@ -516,6 +519,7 @@ function FavoritePickerDialog({
         : category === "All"
           ? "Game"
           : category;
+  const t = useT();
   const [mediaType, setMediaType] = useState<MediaType>(initialType);
   const [title, setTitle] = useState(slot.title ?? "");
   const [externalId, setExternalId] = useState(slot.external_id ?? "");
@@ -540,7 +544,7 @@ function FavoritePickerDialog({
       fullWidth
       maxWidth="sm"
     >
-      <DialogTitle>Favorite {slot.slot + 1}</DialogTitle>
+      <DialogTitle>{t("favorites.dialogTitle", { slot: slot.slot + 1 })}</DialogTitle>
       <DialogContent>
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -563,15 +567,16 @@ function FavoritePickerDialog({
           <Stack spacing={2} sx={{ flex: 1, minWidth: 0 }}>
             {typeChoices != null ? (
               <ChipPicker
-                label="Media type"
+                label={t("favorites.mediaType")}
                 options={typeChoices}
+                getOptionLabel={(type) => mediaTypeLabel(t, type)}
                 value={mediaType}
                 onChange={handleTypeChange}
                 getSelectedColors={() => MEDIA_TYPE_SELECTED_COLORS}
               />
             ) : (
               <Typography variant="body2" color="text.secondary">
-                Searching {provider}
+                {t("favorites.searching", { provider })}
               </Typography>
             )}
             {provider === "IGDB" ? (
@@ -597,7 +602,7 @@ function FavoritePickerDialog({
                   setSearchError(null);
                 }}
                 onError={(err) =>
-                  setSearchError(coverFetchErrorMessage(err, "IGDB"))
+                  setSearchError(coverFetchErrorMessage(err, "IGDB", t))
                 }
               />
             ) : provider === "TMDB" ? (
@@ -624,7 +629,7 @@ function FavoritePickerDialog({
                   setSearchError(null);
                 }}
                 onError={(err) =>
-                  setSearchError(coverFetchErrorMessage(err, "TMDB"))
+                  setSearchError(coverFetchErrorMessage(err, "TMDB", t))
                 }
               />
             ) : (
@@ -650,7 +655,7 @@ function FavoritePickerDialog({
                   setSearchError(null);
                 }}
                 onError={(err) =>
-                  setSearchError(coverFetchErrorMessage(err, "Open Library"))
+                  setSearchError(coverFetchErrorMessage(err, "Open Library", t))
                 }
               />
             )}
@@ -664,7 +669,7 @@ function FavoritePickerDialog({
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={pending}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button
           variant="contained"
@@ -678,7 +683,7 @@ function FavoritePickerDialog({
             })
           }
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? t("common.saving") : t("common.save")}
         </Button>
       </DialogActions>
     </Dialog>
@@ -706,6 +711,7 @@ function FavoriteCoverEditor({
   }) => void;
   onError: (message: string) => void;
 }) {
+  const t = useT();
   const [fetchIgdbGame] = useLazyFetchIgdbGameQuery();
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -738,7 +744,7 @@ function FavoriteCoverEditor({
       });
       setOpen(false);
     } catch (err) {
-      onError(coverFetchErrorMessage(err, "IGDB"));
+      onError(coverFetchErrorMessage(err, "IGDB", t));
       onApply({ externalId: nextExternalId, posterUrl: nextPosterUrl });
       setOpen(false);
     } finally {
@@ -753,7 +759,7 @@ function FavoriteCoverEditor({
         type="button"
         onClick={handleOpen}
         disabled={disabled}
-        aria-label="Edit cover details"
+        aria-label={t("cover.editAria")}
         sx={{
           position: "relative",
           width: 148,
@@ -783,7 +789,7 @@ function FavoriteCoverEditor({
             <Box
               component="img"
               src={posterUrl.trim()}
-              alt={title || "Cover preview"}
+              alt={title || t("cover.previewAlt")}
               sx={{
                 width: "100%",
                 height: "100%",
@@ -818,15 +824,15 @@ function FavoriteCoverEditor({
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Cover details</DialogTitle>
+        <DialogTitle>{t("cover.title")}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
-              label="External ID"
+              label={t("cover.externalId")}
               helperText={
                 provider === "IGDB"
-                  ? "Enter an IGDB id to fetch cover and details on Apply."
-                  : `Optional. Filled by ${provider}, or generated on save.`
+                  ? t("cover.externalIdIgdbHint")
+                  : t("cover.externalIdHint", { provider })
               }
               value={draft.externalId}
               onChange={(event) =>
@@ -839,8 +845,8 @@ function FavoriteCoverEditor({
               fullWidth
             />
             <TextField
-              label="Poster URL"
-              helperText={`Cover source: ${provider}. Paste a URL to use a custom cover.`}
+              label={t("cover.posterUrl")}
+              helperText={t("cover.posterUrlHint", { provider })}
               value={draft.posterUrl}
               onChange={(event) =>
                 setDraft((prev) => ({ ...prev, posterUrl: event.target.value }))
@@ -852,7 +858,7 @@ function FavoriteCoverEditor({
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setOpen(false)} disabled={applying}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="contained"
@@ -864,7 +870,7 @@ function FavoriteCoverEditor({
               ) : undefined
             }
           >
-            Apply
+            {t("common.apply")}
           </Button>
         </DialogActions>
       </Dialog>

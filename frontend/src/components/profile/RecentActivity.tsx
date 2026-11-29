@@ -5,6 +5,7 @@ import { ArrowRightAltIcon } from '@/lib/icons';
 import { Box, IconButton } from '@mui/material';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { MediaGrid } from '@/components/media/MediaGrid';
+import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useAppDispatch } from '@/redux/hooks';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
@@ -17,17 +18,18 @@ interface RecentActivityProps {
 // Recent activity section with a compact media card grid.
 export function RecentActivity({ items }: RecentActivityProps) {
   const dispatch = useAppDispatch();
+  const t = useT();
 
   return (
     <Box>
       <SectionDivider
-        label="Recent Activities"
+        label={t('activity.title')}
         endAction={
           <IconButton
             component={Link}
             href="/activity"
             size="small"
-            aria-label="Show all recent activity"
+            aria-label={t('activity.showAll')}
             sx={{
               p: 0,
               color: palette.textOnDark,
@@ -41,7 +43,7 @@ export function RecentActivity({ items }: RecentActivityProps) {
       <MediaGrid
         items={items}
         cardSize={1}
-        emptyMessage="No recent activity yet."
+        emptyMessage={t('activity.empty')}
         onItemClick={(item) => dispatch(openEditMediaModal(item))}
       />
     </Box>
