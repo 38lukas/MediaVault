@@ -14,7 +14,7 @@ const NO_MOTION = { '@media (prefers-reduced-motion: reduce)': { animation: 'non
 
 // Only a start keyframe and fill-mode backwards: hidden during the delay, and afterwards the
 // element is back on its own styles (hover transforms keep working).
-const rise = keyframes`
+export const rise = keyframes`
   from { opacity: 0; transform: translateY(10px); }
 `;
 const growUp = keyframes`
@@ -23,17 +23,51 @@ const growUp = keyframes`
 const growRight = keyframes`
   from { transform: scaleX(0); }
 `;
+const hop = keyframes`
+  50% { transform: translateY(-4px); }
+`;
+const snap = keyframes`
+  from { opacity: 0; transform: translateY(-16px) scale(0.4); }
+  60% { opacity: 1; transform: translateY(3px) scale(1.15); }
+`;
+const flip = keyframes`
+  from { opacity: 0; transform: perspective(600px) rotateY(90deg); }
+  to { opacity: 1; transform: perspective(600px) rotateY(0deg); }
+`;
+const sweep = keyframes`
+  from { transform: translateX(-110%); }
+`;
 const pulse = keyframes`
   50% { filter: brightness(1.5); box-shadow: 0 0 14px ${palette.primary}; }
 `;
 
 const STEP_MS = 100;
 const MAX_DELAY_MS = 1100; // 1100 + 350 ms: every element is in place 1.45 s after the slide appears
-const staggerDelay = (index: number) => Math.min(index * STEP_MS, MAX_DELAY_MS);
+export const staggerDelay = (index: number) => Math.min(index * STEP_MS, MAX_DELAY_MS);
 const riseAt = (delayMs: number) => ({ animation: `${rise} 0.35s ease ${delayMs}ms backwards`, ...NO_MOTION });
 
 // Staggered slide entrance: the element with this index fades and rises in after the ones before it.
 export const stagger = (index: number) => riseAt(staggerDelay(index));
+
+// Card flip around the vertical axis.
+export const flipIn = (delayMs: number) => ({ animation: `${flip} 0.5s ease ${delayMs}ms backwards`, ...NO_MOTION });
+
+// Overlay for a `position: relative` parent: one diagonal light streak crosses it, clipped to clipPath.
+export const shineSweep = (delayMs: number, clipPath: string) => ({
+  position: 'absolute',
+  inset: 0,
+  clipPath,
+  pointerEvents: 'none',
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    background: 'linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.75) 50%, transparent 70%)',
+    transform: 'translateX(110%)', // parked outside the clip once the sweep is over
+    animation: `${sweep} 0.7s ease ${delayMs}ms backwards`,
+    ...NO_MOTION,
+  },
+});
 
 // Same for parts that don't know their index: each one takes its position among its siblings.
 const staggerSiblings = (start: number) => ({
@@ -191,6 +225,92 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
   );
 }
 
+// Thin horizontal bar that fills from the left on slide entry; with `hop` it bounces once afterwards.
+export function FillBar({
+  ratio,
+  delayMs,
+  highlight = false,
+  hop: hops = false,
+  height = 6,
+}: {
+  ratio: number;
+  delayMs: number;
+  highlight?: boolean;
+  hop?: boolean;
+  height?: number;
+}) {
+  return (
+    <Box
+      sx={{
+        height,
+        borderRadius: 3,
+        backgroundColor: palette.borderSubtle,
+        overflow: 'hidden',
+        ...(hops && { animation: `${hop} 0.4s ease ${delayMs + 600}ms`, ...NO_MOTION }),
+      }}
+    >
+      <Box
+        sx={{
+          width: `${ratio * 100}%`,
+          height: '100%',
+          borderRadius: 3,
+          backgroundColor: highlight ? palette.primary : 'rgba(255,255,255,0.35)',
+          transformOrigin: 'left',
+          animation: `${growRight} 0.6s ease ${delayMs}ms backwards`,
+          ...NO_MOTION,
+        }}
+      />
+    </Box>
+  );
+}
+
+// Line from one year to another that draws left to right; the marker year snaps in at the end.
+export function YearTimeline({ from, to, marker }: { from: number; to: number; marker: number }) {
+  if (from >= to) return null;
+  const position = Math.min(1, Math.max(0, (marker - from) / (to - from))) * 100;
+  return (
+    <Box sx={{ width: '100%', maxWidth: 520, px: 3, mb: 4 }}>
+      <Box sx={{ position: 'relative', height: 44 }}>
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 5,
+            height: 3,
+            borderRadius: 2,
+            backgroundColor: 'rgba(255,255,255,0.35)',
+            transformOrigin: 'left',
+            animation: `${growRight} 1s ease 100ms backwards`,
+            ...NO_MOTION,
+          }}
+        />
+        <Box sx={{ position: 'absolute', left: `${position}%`, bottom: 0, transform: 'translateX(-50%)' }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 0.5,
+              animation: `${snap} 0.4s ease 1100ms backwards`,
+              ...NO_MOTION,
+            }}
+          >
+            <Typography variant="body2" sx={{ fontWeight: 800, lineHeight: 1, color: palette.primary }}>
+              {marker}
+            </Typography>
+            <Box sx={{ width: 13, height: 13, borderRadius: '50%', backgroundColor: palette.primary }} />
+          </Box>
+        </Box>
+      </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, color: 'text.secondary', ...stagger(1) }}>
+        <Typography variant="caption">{from}</Typography>
+        <Typography variant="caption">{to}</Typography>
+      </Box>
+    </Box>
+  );
+}
+
 // Ranked top list with horizontal bars, one per name.
 // `start` is the stagger index of the heading; the rows follow it.
 export function RankList({ group, start = 1 }: { group: RecapCountGroup; start?: number }) {
@@ -212,19 +332,11 @@ export function RankList({ group, start = 1 }: { group: RecapCountGroup; start?:
                 {item.count}
               </Typography>
             </Box>
-            <Box sx={{ height: 6, borderRadius: 3, backgroundColor: palette.borderSubtle, overflow: 'hidden' }}>
-              <Box
-                sx={{
-                  width: `${(item.count / max) * 100}%`,
-                  height: '100%',
-                  borderRadius: 3,
-                  backgroundColor: index === 0 ? palette.primary : 'rgba(255,255,255,0.35)',
-                  transformOrigin: 'left',
-                  animation: `${growRight} 0.5s ease ${Math.min(staggerDelay(start + 1 + index), 900)}ms backwards`,
-                  ...NO_MOTION,
-                }}
-              />
-            </Box>
+            <FillBar
+              ratio={item.count / max}
+              highlight={index === 0}
+              delayMs={Math.min(staggerDelay(start + 1 + index), 900)}
+            />
           </Box>
         ))}
       </Box>

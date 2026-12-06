@@ -1,11 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { keyframes } from '@emotion/react';
 import { Box, Typography } from '@mui/material';
 import { palette } from '@/lib/palette';
 import { mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { FALLBACK_POSTER } from '@/lib/images';
-import { stagger } from './SlideParts';
+import { rise, staggerDelay } from './SlideParts';
+
+// Start keyframes only (see `rise`): each animation ends on the poster's own styles.
+const pop = keyframes`
+  from { opacity: 0; transform: scale(0.8); }
+  60% { opacity: 1; transform: scale(1.16); }
+`;
 
 // Horizontal strip that scrolls with the mouse (click and drag) or the themed scrollbar;
 // touch devices keep their native swipe.
@@ -80,18 +87,32 @@ export function DragScroll({ children }: { children: ReactNode }) {
 }
 
 // Row of posters; display only, they cannot be clicked. With scroll the row is a
-// drag-to-scroll strip. `start` is the stagger index of the first poster.
+// drag-to-scroll strip. `start` is the stagger index of the first poster. `reveal`: "countdown"
+// shows the last poster first and the first one last, a little larger.
 export function PosterRow({
   items,
   scroll = false,
   start = 1,
+  reveal,
 }: {
   items: { entry: MediaItem; caption: ReactNode }[];
   scroll?: boolean;
   start?: number;
+  reveal?: 'countdown';
 }) {
+  const base = staggerDelay(start);
+  // Countdown: the first poster starts at most 1.05 s after `base` and takes 0.45 s.
+  const step = Math.min(220, 900 / Math.max(1, items.length - 1));
+  const entrance = (index: number) => {
+    if (reveal === 'countdown') {
+      const delay = Math.round(base + (items.length - 1 - index) * step);
+      return index === 0 ? `${pop} 0.45s ease ${delay + 150}ms backwards` : `${rise} 0.35s ease ${delay}ms backwards`;
+    }
+    return `${rise} 0.35s ease ${staggerDelay(index + start)}ms backwards`;
+  };
   const posters = items.map(({ entry, caption }, index) => {
     const title = mediaDisplayTitle(entry);
+    const scale = reveal === 'countdown' && index === 0 ? ' scale(1.08)' : '';
     return (
       <Box
         key={entry.id}
@@ -100,8 +121,9 @@ export function PosterRow({
           textAlign: 'center',
           // Hover lift as a visual touch only; the cards are not clickable.
           transition: 'transform 0.2s ease',
-          '&:hover': { transform: 'translateY(-4px)' },
-          ...stagger(index + start),
+          ...(scale && { transform: scale.trim() }),
+          '&:hover': { transform: `translateY(-4px)${scale}` },
+          animation: entrance(index),
           '@media (prefers-reduced-motion: reduce)': { transition: 'none', animation: 'none' },
         }}
       >

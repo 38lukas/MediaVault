@@ -8,7 +8,7 @@ import type { AchievementRarity } from '@/types/profile';
 import { RARITY_STYLE } from './catalog';
 
 // Pointy-top hexagon; HEX_PATH is the same shape inset to sit on the rim (viewBox 0 0 100 100).
-const HEX_CLIP = 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)';
+export const HEX_CLIP = 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)';
 const HEX_PATH = 'M50 3.5 L90.3 26.75 L90.3 73.25 L50 96.5 L9.7 73.25 L9.7 26.75 Z';
 
 const spin = keyframes({ to: { transform: 'rotate(360deg)' } });

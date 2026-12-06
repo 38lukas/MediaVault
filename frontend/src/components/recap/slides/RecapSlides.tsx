@@ -3,7 +3,7 @@
 import { type ReactNode } from 'react';
 import Link from 'next/link';
 import { Box, Button, Typography } from '@mui/material';
-import { AchievementBadge } from '@/components/achievements/AchievementBadge';
+import { AchievementBadge, HEX_CLIP } from '@/components/achievements/AchievementBadge';
 import { RarityLabel, trackTitle } from '@/components/achievements/AchievementParts';
 import { kindIcon } from '@/components/achievements/catalog';
 import { StarRating } from '@/components/common/StarRating';
@@ -21,7 +21,7 @@ import { ACHIEVEMENT_RARITIES, type YearRecap } from '@/types/profile';
 import { percentChange } from '@/utils/recap';
 import { FriendsSlide } from './FriendsSlide';
 import { PosterRow } from './PosterRow';
-import { SlideHeading, Highlight, BigStat, StatRow, FactCard, ColumnChart, RankList, GroupColumns, TypeCards, stagger } from './SlideParts';
+import { SlideHeading, Highlight, BigStat, StatRow, FactCard, ColumnChart, RankList, GroupColumns, TypeCards, FillBar, YearTimeline, stagger, flipIn, shineSweep } from './SlideParts';
 import { TYPE_ROWS, formatDay, monthName, weekdayName, oneDecimal, formatHours, verbFor } from './format';
 
 // Display order: this year from softer facts (taste, habits) to the hard totals,
@@ -156,6 +156,8 @@ export function buildRecapSlides(
           <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: '100%' }}>
             {rows.map(({ label, now, before }, rowIndex) => {
               const change = percentChange(now, before);
+              const top = Math.max(now, before, 1);
+              const barDelay = rowIndex * 100 + 400;
               return (
                 <Box
                   key={label}
@@ -203,6 +205,11 @@ export function buildRecapSlides(
                     {t('recap.compare.before', { value: num(before), year: previous.year })}
                     {change && ` · ${change}`}
                   </Typography>
+                  {/* This year above the previous one; the longer bar hops once. */}
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 1 }}>
+                    <FillBar ratio={now / top} delayMs={barDelay} hop={now > before} height={4} highlight />
+                    <FillBar ratio={before / top} delayMs={barDelay} hop={before > now} height={4} />
+                  </Box>
                 </Box>
               );
             })}
@@ -449,6 +456,7 @@ export function buildRecapSlides(
                   })
             }
           />
+          <YearTimeline from={eras.oldest.release_year} to={year} marker={eras.average_year} />
           <StatRow>
             <BigStat value={count(eras.new_count)} label={t('recap.eras.releasedSince', { year })} />
             <BigStat value={count(eras.dated_count - eras.new_count, 150)} label={t('recap.eras.older')} />
@@ -544,6 +552,7 @@ export function buildRecapSlides(
           <Box sx={{ mt: 4, width: '100%' }}>
             <PosterRow
               start={3}
+              reveal="countdown"
               items={gaming.top.map(({ entry, minutes }) => ({
                 entry,
                 caption: t('recap.n.hour', { hours: formatHours(minutes, locale) }),
@@ -579,6 +588,7 @@ export function buildRecapSlides(
           <Box sx={{ mt: 4, width: '100%' }}>
             <PosterRow
               start={3}
+              reveal="countdown"
               items={watching.top.map(({ entry, episodes }) => ({
                 entry,
                 caption: t('recap.n.episode', { count: episodes }),
@@ -653,6 +663,7 @@ export function buildRecapSlides(
             })}
           />
           <PosterRow
+            reveal="countdown"
             items={recap.top_rated.map((entry) => ({
               entry,
               caption: <StarRating value={entry.rating} readOnly size="small" />,
@@ -681,6 +692,7 @@ export function buildRecapSlides(
             })}
           />
           <PosterRow
+            reveal="countdown"
             items={recap.most_logged.map(({ entry, days }) => ({
               entry,
               caption: t('recap.n.day', { count: days }),
@@ -755,9 +767,12 @@ export function buildRecapSlides(
             {unlocked.rarest.map((item, index) => (
               <Box
                 key={`${item.id}-${item.tier}`}
-                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: 150, textAlign: 'center', ...stagger(index + 2) }}
+                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: 150, textAlign: 'center', ...flipIn(200 + index * 180) }}
               >
-                <AchievementBadge rarity={item.rarity} icon={kindIcon(item.kind)} size={84} />
+                <Box sx={{ position: 'relative' }}>
+                  <AchievementBadge rarity={item.rarity} icon={kindIcon(item.kind)} size={84} />
+                  {index === 0 && <Box aria-hidden sx={shineSweep(800, HEX_CLIP)} />}
+                </Box>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {trackTitle(t, item, item.tier)}
                 </Typography>

@@ -27,6 +27,9 @@ benannt wird.
   selbst noch nicht gefunden hat.
 - Die Folien bauen sich animiert auf: Überschrift, Zahlen, Karten und Poster erscheinen
   nacheinander, Diagrammbalken wachsen und der höchste Balken leuchtet kurz auf.
+- Eigene Animationen für einzelne Folien: Top-5-Reihen zählen von Platz 5 zu Platz 1 herunter,
+  die seltensten Erfolge drehen sich wie Karten um, der Jahresvergleich zeigt zwei Balken pro
+  Wert und „Alt vs. neu“ einen Zeitstrahl vom ältesten Titel bis zum Recap-Jahr.
 - Die Spielzeit im Recap wird ab 2027 aus den Tageswerten des Tagebuchs berechnet und zeigt
   damit die tatsächlich im Jahr gespielte Zeit.
 
