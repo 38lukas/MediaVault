@@ -1,5 +1,6 @@
 """Media entry CRUD routes under /api."""
 
+from datetime import date
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -31,10 +32,9 @@ def _commit_entry(db: Session) -> None:
         raise
 
 
-def _minutes_json(entry_in: schemas.MediaEntryCreate) -> dict[str, int] | None:
-    """Per-day playtime as JSONB-friendly dict with ISO date keys."""
-    minutes = entry_in.played_minutes
-    return {day.isoformat(): value for day, value in minutes.items()} if minutes else None
+def _per_day_json(per_day: dict[date, int] | None) -> dict[str, int] | None:
+    """Per-day playtime or episodes as JSONB-friendly dict with ISO date keys."""
+    return {day.isoformat(): value for day, value in per_day.items()} if per_day else None
 
 
 @router.get("", response_model=List[schemas.MediaEntryResponse])
@@ -101,7 +101,9 @@ def create_entry(
         rating=entry_in.rating,
         played_dates=entry_in.played_dates,
         rewatch_dates=entry_in.rewatch_dates,
-        played_minutes=_minutes_json(entry_in),
+        played_minutes=_per_day_json(entry_in.played_minutes),
+        watched_episodes=_per_day_json(entry_in.watched_episodes),
+        episodes_adjustment=entry_in.episodes_adjustment,
         number_of_rewatches=entry_in.number_of_rewatches,
         is_favorite=entry_in.is_favorite,
         hide_season_name=entry_in.hide_season_name,
@@ -172,7 +174,11 @@ def update_entry(
     entry.rewatch_dates = entry_in.rewatch_dates
     # A client that predates per-day playtime doesn't send the field; keep what the sync stored.
     if "played_minutes" in entry_in.model_fields_set:
-        entry.played_minutes = _minutes_json(entry_in)
+        entry.played_minutes = _per_day_json(entry_in.played_minutes)
+    if "watched_episodes" in entry_in.model_fields_set:
+        entry.watched_episodes = _per_day_json(entry_in.watched_episodes)
+    if "episodes_adjustment" in entry_in.model_fields_set:
+        entry.episodes_adjustment = entry_in.episodes_adjustment
     entry.number_of_rewatches = entry_in.number_of_rewatches
     entry.is_favorite = entry_in.is_favorite
     entry.hide_season_name = entry_in.hide_season_name

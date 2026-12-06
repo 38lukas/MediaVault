@@ -121,6 +121,11 @@ export const modalMessages = {
   },
   'details.minutesUnit': { en: 'min', de: 'Min.' },
   'details.hoursUnit': { en: 'hrs', de: 'Std.' },
+  'details.episodesWatched': { en: 'Episodes watched', de: 'Gesehene Episoden' },
+  'details.episodesProgress': { en: '{watched} of {total}', de: '{watched} von {total}' },
+  'details.episodesCount': { en: '{watched} episodes', de: '{watched} Episoden' },
+  'details.episodesMore': { en: 'One more episode watched', de: 'Eine Episode mehr gesehen' },
+  'details.episodesLess': { en: 'One episode less watched', de: 'Eine Episode weniger gesehen' },
 
   'friendsTab.title': { en: 'Friends', de: 'Freunde' },
   'friendsTab.pickTitle': {

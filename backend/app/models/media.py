@@ -96,6 +96,8 @@ class MediaEntry(Base):
     played_dates = Column(ARRAY(Date), nullable=True)
     rewatch_dates = Column(ARRAY(Date), nullable=True)
     played_minutes = Column(JSONB, nullable=True)  # Journal day "YYYY-MM-DD" -> minutes; games/DLC only.
+    watched_episodes = Column(JSONB, nullable=True)  # Journal day "YYYY-MM-DD" -> episodes; series/anime only.
+    episodes_adjustment = Column(Integer, nullable=True)  # Manual correction of the watched total; null = 0.
     number_of_rewatches = Column(Integer, nullable=True)  # Rewatches (movie/series/anime) or replays (game/DLC).
     is_favorite = Column(Boolean, nullable=False, default=False, server_default="false")
     hide_season_name = Column(Boolean, nullable=False, default=False, server_default="false")

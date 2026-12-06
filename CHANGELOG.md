@@ -13,6 +13,8 @@ benannt wird.
 ### Tagebuch
 - Spiele und DLC: Jeder Tagebuch-Tag kann eine eigene Spielzeit haben; von Hand eintragbar,
   der Steam-Sync addiert neue Spielzeit automatisch zum zuletzt gespielten Tag.
+- Serien und Anime: Jeder Tagebuch-Tag kann die Zahl der gesehenen Episoden haben, per
+  Eingabe oder Pfeilen. Die Übersicht zeigt den Fortschritt (z. B. „4 von 12“), mit Pfeilen zum Korrigieren von Hand.
 
 ### Steam-Sync
 - Eigener Steam-API-Schlüssel in den Sync-Einstellungen: Damit entstehen automatische

@@ -45,6 +45,8 @@ class MediaEntryBase(BaseModel):
     played_dates: Optional[list[date]] = None  # Journal days, stored sorted and unique.
     rewatch_dates: Optional[list[date]] = None  # Journal days marked as a rewatch; subset of played_dates.
     played_minutes: Optional[dict[date, int]] = None  # Games/DLC: minutes per journal day.
+    watched_episodes: Optional[dict[date, int]] = None  # Series/anime: episodes per journal day.
+    episodes_adjustment: Optional[int] = None  # Series/anime: manual correction of the watched total.
     number_of_rewatches: Optional[int] = Field(default=None, ge=0)  # Replays/rewatches; not for books.
     is_favorite: bool = False  # Heart toggle in the media modal.
     hide_season_name: bool = False  # Eye toggle: show only the show title, not "Show: Season".
@@ -110,6 +112,22 @@ class MediaEntryBase(BaseModel):
             if any(not 1 <= value <= 1440 for value in minutes.values()):
                 raise ValueError("Playtime per journal day must be between 1 and 1440 minutes.")
             self.played_minutes = dict(sorted(minutes.items())) or None
+        if (self.watched_episodes or self.episodes_adjustment) and self.media_type not in {
+            MediaType.SERIES,
+            MediaType.ANIME,
+        }:
+            raise ValueError(
+                "Watched episodes are only allowed for series and anime, "
+                f"but the current media type is '{self.media_type.value}'."
+            )
+        if self.watched_episodes:
+            played = set(self.played_dates or [])
+            episodes = {day: value for day, value in self.watched_episodes.items() if day in played}
+            if any(not 1 <= value <= 10000 for value in episodes.values()):
+                raise ValueError("Episodes per journal day must be between 1 and 10000.")
+            self.watched_episodes = dict(sorted(episodes.items())) or None
+        if self.episodes_adjustment is not None and not -100000 <= self.episodes_adjustment <= 100000:
+            raise ValueError("The episode correction must be between -100000 and 100000.")
         return self
 
 

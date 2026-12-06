@@ -5,12 +5,14 @@ import {
   ClickAwayListener,
   Divider,
   FormControlLabel,
+  IconButton,
   Paper,
   Popper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
+import { KeyboardArrowDownIcon, KeyboardArrowUpIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useLocale, useT } from '@/i18n';
 import { logWords } from '@/i18n/labels';
@@ -18,6 +20,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   patchForm,
   setPlayedMinutes,
+  setWatchedEpisodes,
   togglePlayedDate,
   toggleRewatchDate,
 } from '@/redux/slices/mediaModalSlice';
@@ -52,6 +55,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
   const startedAt = useAppSelector((state) => state.mediaModal.form.startedAt);
   const finishedAt = useAppSelector((state) => state.mediaModal.form.finishedAt);
   const playedMinutes = useAppSelector((state) => state.mediaModal.form.playedMinutes);
+  const watchedEpisodes = useAppSelector((state) => state.mediaModal.form.watchedEpisodes);
 
   const open = Boolean(anchorEl && dateKey);
   if (!open || !dateKey) return null;
@@ -78,6 +82,10 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
       ),
     },
   });
+
+  const dayEpisodes = watchedEpisodes[dateKey] ?? 0;
+  const stepDayEpisodes = (step: number) =>
+    dispatch(setWatchedEpisodes({ key: dateKey, episodes: dayEpisodes + step }));
 
   const ensureLogged = () => {
     if (!playedDates.includes(dateKey)) dispatch(togglePlayedDate(dateKey));
@@ -195,6 +203,41 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
                   slotProps={timeInputSlotProps(t('details.minutesUnit'), t('modal.playtimeMinutes'))}
                   sx={{ width: 92 }}
                 />
+              </Stack>
+            )}
+            {(mediaType === 'Series' || mediaType === 'Anime') && isLogged && (
+              <Stack direction="row" sx={{ px: 0.5, pt: 1, alignItems: 'center' }}>
+                <TextField
+                  size="small"
+                  label={t('details.episodesWatched')}
+                  value={watchedEpisodes[dateKey] ?? ''}
+                  onChange={(e) =>
+                    dispatch(
+                      setWatchedEpisodes({
+                        key: dateKey,
+                        episodes: Number(sanitizeIntegerInput(e.target.value).slice(0, 4) || 0),
+                      }),
+                    )
+                  }
+                  slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]*' } }}
+                  sx={{ width: 124, mr: 0.5 }}
+                />
+                <IconButton
+                  size="small"
+                  aria-label={t('details.episodesMore')}
+                  onClick={() => stepDayEpisodes(1)}
+                  disabled={dayEpisodes >= 9999}
+                >
+                  <KeyboardArrowUpIcon fontSize="small" />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  aria-label={t('details.episodesLess')}
+                  onClick={() => stepDayEpisodes(-1)}
+                  disabled={dayEpisodes <= 0}
+                >
+                  <KeyboardArrowDownIcon fontSize="small" />
+                </IconButton>
               </Stack>
             )}
           </Stack>

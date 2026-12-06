@@ -222,3 +222,11 @@ def test_steam_api_key_column_is_nullable_without_backfill(monkeypatch):
     revision = next(r for r in revisions() if r.revision == "0014_steam_user_api_key")
     (add,) = run_upgrade(revision, monkeypatch)
     assert "ADD COLUMN IF NOT EXISTS API_KEY VARCHAR" in add and "DEFAULT" not in add and "NOT NULL" not in add
+
+
+def test_journal_episodes_columns_are_nullable_without_backfill(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0015_journal_episodes")
+    episodes, adjustment = run_upgrade(revision, monkeypatch)
+    assert "ADD COLUMN IF NOT EXISTS WATCHED_EPISODES JSONB" in episodes
+    assert "ADD COLUMN IF NOT EXISTS EPISODES_ADJUSTMENT INTEGER" in adjustment
+    assert all("DEFAULT" not in s and "NOT NULL" not in s for s in (episodes, adjustment))

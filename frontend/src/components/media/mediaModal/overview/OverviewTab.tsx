@@ -1,7 +1,15 @@
 'use client';
 
 import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { AddIcon, EditOutlinedIcon, FavoriteBorderIcon, FavoriteIcon, RemoveIcon } from '@/lib/icons';
+import {
+  AddIcon,
+  EditOutlinedIcon,
+  FavoriteBorderIcon,
+  FavoriteIcon,
+  KeyboardArrowDownIcon,
+  KeyboardArrowUpIcon,
+  RemoveIcon,
+} from '@/lib/icons';
 import {
   Box,
   FormControl,
@@ -86,6 +94,13 @@ export function OverviewTab() {
   const searchKey = `${open}:${item?.id ?? 'new'}:${form.mediaType}`;
   const isTv = form.mediaType === 'Series' || form.mediaType === 'Anime';
   const tmdbShowId = isTv ? parseTmdbShowId(form.externalId) : null;
+  // Episodes from the journal plus the manual correction, kept between 0 and the episode count.
+  const journalEpisodes = Object.values(form.watchedEpisodes).reduce((sum, n) => sum + n, 0);
+  const episodeLimit = form.numberOfEpisodes ?? Infinity;
+  const watched = Math.min(episodeLimit, Math.max(0, journalEpisodes + form.episodesAdjustment));
+  // Steps from the shown value, so an arrow always has a visible effect; journal days stay untouched.
+  const stepEpisodes = (step: number) =>
+    dispatch(patchForm({ episodesAdjustment: watched + step - journalEpisodes }));
 
   const handleIgdbSearchError = useCallback(
     (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'IGDB', t))),
@@ -326,7 +341,9 @@ export function OverviewTab() {
         )}
       </Box>
 
-      <Box sx={rowSx}>
+      <Box
+        sx={isTv ? { ...rowSx, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' } } : rowSx}
+      >
         <DateField
           label={t('modal.startedAt')}
           value={form.startedAt}
@@ -337,6 +354,46 @@ export function OverviewTab() {
           value={form.finishedAt}
           onChange={(finishedAt) => dispatch(patchForm({ finishedAt }))}
         />
+        {isTv && (
+          <TextField
+            label={t('details.episodesWatched')}
+            size="small"
+            fullWidth
+            value={
+              form.numberOfEpisodes != null
+                ? t('details.episodesProgress', { watched, total: form.numberOfEpisodes })
+                : t('details.episodesCount', { watched })
+            }
+            slotProps={{
+              inputLabel: { shrink: true },
+              input: {
+                readOnly: true,
+                sx: { pr: 0.75 },
+                // Stacked like a number spinner so both arrows fit the small field height.
+                endAdornment: (
+                  <Stack>
+                    <IconButton
+                      aria-label={t('details.episodesMore')}
+                      onClick={() => stepEpisodes(1)}
+                      disabled={watched >= episodeLimit}
+                      sx={{ p: 0 }}
+                    >
+                      <KeyboardArrowUpIcon sx={{ fontSize: 18 }} />
+                    </IconButton>
+                    <IconButton
+                      aria-label={t('details.episodesLess')}
+                      onClick={() => stepEpisodes(-1)}
+                      disabled={watched <= 0}
+                      sx={{ p: 0 }}
+                    >
+                      <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />
+                    </IconButton>
+                  </Stack>
+                ),
+              },
+            }}
+          />
+        )}
       </Box>
     </Stack>
   );

@@ -41,6 +41,18 @@ def test_played_minutes_only_for_logged_game_days():
             make(played_dates=[date(2025, 1, 1)], played_minutes={"2025-01-01": minutes})
 
 
+def test_watched_episodes_only_for_logged_series_days():
+    show = {"media_type": "Series", "status": "Watching", "played_dates": [date(2025, 1, 1)]}
+    entry = make(**show, watched_episodes={"2025-01-01": 3, "2025-01-09": 2}, episodes_adjustment=-1)
+    assert entry.watched_episodes == {date(2025, 1, 1): 3} and entry.episodes_adjustment == -1
+    assert make(**{**show, "played_dates": None}, watched_episodes={"2025-01-09": 2}).watched_episodes is None
+    for fields in ({"watched_episodes": {"2025-01-01": 2}}, {"episodes_adjustment": 1}):
+        with pytest.raises(ValidationError, match="series and anime"):
+            make(played_dates=[date(2025, 1, 1)], **fields)
+    with pytest.raises(ValidationError, match="1 and 10000"):
+        make(**show, watched_episodes={"2025-01-01": 0})
+
+
 def test_rewatches_not_allowed_for_books():
     assert make(media_type="Movie", status="Watched", number_of_rewatches=2).number_of_rewatches == 2
     with pytest.raises(ValidationError, match="not allowed for books"):

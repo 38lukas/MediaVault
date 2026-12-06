@@ -148,6 +148,9 @@ export function MediaModal() {
       rewatch_dates: form.rewatchDates.length > 0 ? form.rewatchDates : null,
       played_minutes:
         usesIgdb && Object.keys(form.playedMinutes).length > 0 ? form.playedMinutes : null,
+      watched_episodes:
+        isTv && Object.keys(form.watchedEpisodes).length > 0 ? form.watchedEpisodes : null,
+      episodes_adjustment: isTv ? form.episodesAdjustment || null : null,
       number_of_rewatches: supportsRewatches(form.mediaType) ? form.rewatchCount : null,
       is_favorite: form.isFavorite,
       hide_season_name: form.hideSeasonName,

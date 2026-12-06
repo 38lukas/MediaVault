@@ -53,6 +53,21 @@ def test_played_minutes_round_trip(client, db):
     assert entry.played_minutes is None
 
 
+def test_watched_episodes_round_trip(client, db):
+    setup_users(db)
+    show = {**NEW_ENTRY, "media_type": "Series", "status": "Watched", "external_id": "tmdb_tv_1"}
+    payload = {**show, "watched_episodes": {"2025-04-02": 3}, "episodes_adjustment": -1}
+    response = client.post("/api/entries", json=payload, headers=headers("alice"))
+    assert response.json()["watched_episodes"] == {"2025-04-02": 3}
+    assert response.json()["episodes_adjustment"] == -1
+    entry = db.rows(models.MediaEntry)[0]
+    client.put(f"/api/entries/{entry.id}", json=show, headers=headers("alice"))  # old client: fields missing
+    assert entry.watched_episodes == {"2025-04-02": 3} and entry.episodes_adjustment == -1
+    cleared = {**show, "watched_episodes": {}, "episodes_adjustment": None}
+    client.put(f"/api/entries/{entry.id}", json=cleared, headers=headers("alice"))
+    assert entry.watched_episodes is None and entry.episodes_adjustment is None
+
+
 def test_create_rejects_invalid_status(client, db):
     setup_users(db)
     response = client.post("/api/entries", json={**NEW_ENTRY, "status": "Watched"}, headers=headers("alice"))

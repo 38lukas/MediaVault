@@ -55,6 +55,9 @@ export const INITIAL_MEDIA_FORM = {
   rewatchDates: [] as string[],
   // Games/DLC: minutes played per journal day (YYYY-MM-DD).
   playedMinutes: {} as Record<string, number>,
+  // Series/anime: episodes watched per journal day, plus a manual correction of the total.
+  watchedEpisodes: {} as Record<string, number>,
+  episodesAdjustment: 0,
   rewatchCount: 0,
   isFavorite: false,
   hideSeasonName: false,
@@ -180,6 +183,8 @@ function formFromItem(item: MediaItem): MediaForm {
     playedDates: withPlayedDates(item.played_dates ?? [], startedAt, finishedAt),
     rewatchDates: [...(item.rewatch_dates ?? [])].sort(),
     playedMinutes: { ...(item.played_minutes ?? {}) },
+    watchedEpisodes: { ...(item.watched_episodes ?? {}) },
+    episodesAdjustment: item.episodes_adjustment ?? 0,
     rewatchCount: item.number_of_rewatches ?? 0,
     isFavorite: item.is_favorite ?? false,
     hideSeasonName: item.hide_season_name ?? false,
@@ -234,6 +239,10 @@ const mediaModalSlice = createSlice({
         form.playtimeHours = '';
         form.playtimeMinutes = '';
         form.playedMinutes = {};
+      }
+      if (type !== 'Series' && type !== 'Anime') {
+        form.watchedEpisodes = {};
+        form.episodesAdjustment = 0;
       }
       if (!supportsRewatches(type)) form.rewatchCount = 0;
       const statuses = STATUSES_BY_TYPE[type];
@@ -335,6 +344,7 @@ const mediaModalSlice = createSlice({
         dates.splice(index, 1);
         state.form.rewatchDates = state.form.rewatchDates.filter((day) => day !== key);
         delete state.form.playedMinutes[key];
+        delete state.form.watchedEpisodes[key];
       } else {
         dates.push(key);
         dates.sort();
@@ -344,6 +354,11 @@ const mediaModalSlice = createSlice({
       const { key, minutes } = action.payload;
       if (minutes) state.form.playedMinutes[key] = minutes;
       else delete state.form.playedMinutes[key];
+    },
+    setWatchedEpisodes(state, action: PayloadAction<{ key: string; episodes: number }>) {
+      const { key, episodes } = action.payload;
+      if (episodes) state.form.watchedEpisodes[key] = episodes;
+      else delete state.form.watchedEpisodes[key];
     },
     toggleRewatchDate(state, action: PayloadAction<string>) {
       const key = action.payload;
@@ -381,6 +396,7 @@ export const {
   openLibraryBookLoaded,
   togglePlayedDate,
   setPlayedMinutes,
+  setWatchedEpisodes,
   toggleRewatchDate,
 } = mediaModalSlice.actions;
 
