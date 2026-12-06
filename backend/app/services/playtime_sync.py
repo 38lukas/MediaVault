@@ -80,6 +80,8 @@ class Change:
     status_before: Optional[str] = None
     status_after: Optional[str] = None
     journal_day: Optional[date] = None
+    session_day: Optional[date] = None  # Day the gained minutes go to (linked entries only).
+    session_minutes: int = 0
     first_match: bool = False  # Existing entry linked to this game for the first time.
 
     @property
@@ -103,6 +105,10 @@ def _played_since(game: SourceGame, moment: datetime) -> bool:
     return game.last_played_at is not None and game.last_played_at > moment
 
 
+def _local_day(game: SourceGame, utc_offset: timedelta) -> date:
+    return (game.last_played_at + utc_offset).date()
+
+
 def _journal_allowed(settings: SyncSettings, game: SourceGame, played_since_link: bool) -> bool:
     """Whether the game's last-played day may go into the journal."""
     if game.last_played_at is None or settings.journal_mode == "off":
@@ -119,6 +125,7 @@ def plan(
     linked_at: datetime,
     settings: SyncSettings,
     now: Optional[datetime] = None,
+    utc_offset: timedelta = timedelta(0),
 ) -> list[Change]:
     """Changes a sync would make for the user's entries, most recently played first. Writes nothing."""
     now = now or datetime.now(timezone.utc)
@@ -181,7 +188,7 @@ def plan(
                     playtime_after=game.minutes,
                     status_after=(MediaStatus.PLAYING if played_since_link or recent else MediaStatus.PLAYED).value,
                     journal_day=(
-                        game.last_played_at.date() if _journal_allowed(settings, game, played_since_link) else None
+                        _local_day(game, utc_offset) if _journal_allowed(settings, game, played_since_link) else None
                     ),
                 )
             )
@@ -202,8 +209,12 @@ def plan(
         if _journal_allowed(settings, game, played_since_link) and (
             after > before or first_match or last_played_changed
         ):
-            day = game.last_played_at.date()
+            day = _local_day(game, utc_offset)
             journal_day = None if day in (entry.played_dates or []) else day
+        # Lifetime totals on a first match aren't a session, so only linked entries get minutes.
+        session_day, session_minutes = None, 0
+        if not first_match and gained > 0 and _journal_allowed(settings, game, played_since_link):
+            session_day, session_minutes = _local_day(game, utc_offset), gained
 
         visible = after > before or status_after is not None or journal_day is not None
         if not visible and not first_match and not last_played_changed and row.minutes == game.minutes:
@@ -219,6 +230,8 @@ def plan(
                 status_before=entry.status,
                 status_after=status_after,
                 journal_day=journal_day,
+                session_day=session_day,
+                session_minutes=session_minutes,
                 first_match=first_match,
             )
         )
@@ -245,6 +258,13 @@ def _add_day(entry: models.MediaEntry, day: Optional[date]) -> None:
     if day is None:
         return
     entry.played_dates = sorted(set(entry.played_dates or []) | {day})  # New list so SQLAlchemy sees it.
+
+
+def _add_minutes(entry: models.MediaEntry, day: date, minutes: int) -> None:
+    key = day.isoformat()
+    total = min(1440, (entry.played_minutes or {}).get(key, 0) + minutes)
+    entry.played_minutes = {**(entry.played_minutes or {}), key: total}  # New dict so SQLAlchemy sees it.
+    _add_day(entry, day)
 
 
 def apply(
@@ -310,6 +330,8 @@ def apply(
             if change.journal_day is not None:
                 _add_day(entry, change.journal_day)
                 result.journal_days += 1
+            if change.session_day is not None and change.session_minutes > 0:
+                _add_minutes(entry, change.session_day, change.session_minutes)
             if change.kind == "playtime":
                 result.updated += 1
             if change.first_match:

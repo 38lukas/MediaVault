@@ -94,6 +94,8 @@ export { default as CheckIcon } from '@mui/icons-material/Check';
 export { default as ChevronLeftIcon } from '@mui/icons-material/ChevronLeft';
 export { default as ChevronRightIcon } from '@mui/icons-material/ChevronRight';
 export { default as CloseIcon } from '@mui/icons-material/Close';
+export { default as ContentCopyOutlinedIcon } from '@mui/icons-material/ContentCopyOutlined';
+export { default as ContentPasteOutlinedIcon } from '@mui/icons-material/ContentPasteOutlined';
 export { default as DateRangeOutlinedIcon } from '@mui/icons-material/DateRangeOutlined';
 export { default as DeleteOutlinedIcon } from '@mui/icons-material/DeleteOutlined';
 export { default as DownloadIcon } from '@mui/icons-material/Download';

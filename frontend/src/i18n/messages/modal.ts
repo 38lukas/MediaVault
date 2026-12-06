@@ -106,12 +106,21 @@ export const modalMessages = {
   'details.franchises': { en: 'Franchises', de: 'Franchises' },
   'details.edit': { en: 'Edit details', de: 'Details bearbeiten' },
   'details.doneEditing': { en: 'Done editing', de: 'Bearbeitung beenden' },
+  'details.copy': { en: 'Copy details', de: 'Details kopieren' },
+  'details.paste': { en: 'Paste details', de: 'Details einfügen' },
+  'details.copied': { en: 'Details copied', de: 'Details kopiert' },
+  'details.pasted': { en: 'Details pasted', de: 'Details eingefügt' },
+  'details.pasteUnavailable': {
+    en: 'Nothing copied for this media type',
+    de: 'Nichts für diesen Medientyp kopiert',
+  },
   'details.addValue': { en: 'Add…', de: 'Hinzufügen…' },
   'details.listHint': {
     en: 'Pick a suggestion or type and press Enter.',
     de: 'Vorschlag wählen oder eingeben und Enter drücken.',
   },
   'details.minutesUnit': { en: 'min', de: 'Min.' },
+  'details.hoursUnit': { en: 'hrs', de: 'Std.' },
 
   'friendsTab.title': { en: 'Friends', de: 'Freunde' },
   'friendsTab.pickTitle': {

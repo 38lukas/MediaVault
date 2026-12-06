@@ -34,6 +34,7 @@ export interface MediaItem {
   rating?: number | null;
   played_dates?: string[] | null;
   rewatch_dates?: string[] | null;
+  played_minutes?: Record<string, number> | null; // Games/DLC: journal day -> minutes.
   number_of_rewatches?: number | null;
   is_favorite?: boolean;
   hide_season_name?: boolean;

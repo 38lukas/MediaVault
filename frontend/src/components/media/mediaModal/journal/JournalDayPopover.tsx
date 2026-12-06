@@ -8,13 +8,23 @@ import {
   Paper,
   Popper,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { palette } from '@/lib/palette';
 import { useLocale, useT } from '@/i18n';
 import { logWords } from '@/i18n/labels';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { patchForm, togglePlayedDate, toggleRewatchDate } from '@/redux/slices/mediaModalSlice';
+import {
+  patchForm,
+  setPlayedMinutes,
+  togglePlayedDate,
+  toggleRewatchDate,
+} from '@/redux/slices/mediaModalSlice';
+import { isGameType } from '@/types/media';
+import { sanitizeIntegerInput } from '../constants';
+
+const MAX_DAY_MINUTES = 24 * 60;
 
 interface JournalDayPopoverProps {
   dateKey: string | null;
@@ -41,6 +51,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
   const rewatchDates = useAppSelector((state) => state.mediaModal.form.rewatchDates);
   const startedAt = useAppSelector((state) => state.mediaModal.form.startedAt);
   const finishedAt = useAppSelector((state) => state.mediaModal.form.finishedAt);
+  const playedMinutes = useAppSelector((state) => state.mediaModal.form.playedMinutes);
 
   const open = Boolean(anchorEl && dateKey);
   if (!open || !dateKey) return null;
@@ -50,6 +61,23 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
   const isRewatch = rewatchDates.includes(dateKey);
   const isStarted = startedAt === dateKey;
   const isFinished = finishedAt === dateKey;
+
+  const dayMinutes = playedMinutes[dateKey] ?? 0;
+  const setDayTime = (hours: number, minutes: number) =>
+    dispatch(
+      setPlayedMinutes({ key: dateKey, minutes: Math.min(MAX_DAY_MINUTES, hours * 60 + minutes) }),
+    );
+  // Unit sits inside the field; the full name is only read by screen readers.
+  const timeInputSlotProps = (unit: string, name: string) => ({
+    htmlInput: { inputMode: 'numeric' as const, pattern: '[0-9]*', 'aria-label': name },
+    input: {
+      endAdornment: (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          {unit}
+        </Typography>
+      ),
+    },
+  });
 
   const ensureLogged = () => {
     if (!playedDates.includes(dateKey)) dispatch(togglePlayedDate(dateKey));
@@ -141,6 +169,34 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
               }
               label={labels.finished}
             />
+            {isGameType(mediaType) && isLogged && (
+              <Stack direction="row" spacing={1} useFlexGap sx={{ px: 0.5, pt: 1 }}>
+                <TextField
+                  size="small"
+                  value={dayMinutes ? String(Math.floor(dayMinutes / 60)) : ''}
+                  onChange={(e) =>
+                    setDayTime(
+                      Number(sanitizeIntegerInput(e.target.value).slice(0, 2) || 0),
+                      dayMinutes % 60,
+                    )
+                  }
+                  slotProps={timeInputSlotProps(t('details.hoursUnit'), t('modal.playtimeHours'))}
+                  sx={{ width: 92 }}
+                />
+                <TextField
+                  size="small"
+                  value={dayMinutes ? String(dayMinutes % 60) : ''}
+                  onChange={(e) =>
+                    setDayTime(
+                      Math.floor(dayMinutes / 60),
+                      Number(sanitizeIntegerInput(e.target.value).slice(0, 4) || 0),
+                    )
+                  }
+                  slotProps={timeInputSlotProps(t('details.minutesUnit'), t('modal.playtimeMinutes'))}
+                  sx={{ width: 92 }}
+                />
+              </Stack>
+            )}
           </Stack>
         </Paper>
       </ClickAwayListener>

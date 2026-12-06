@@ -40,6 +40,19 @@ def test_create_assigns_current_user(client, db):
     assert db.rows(models.MediaEntry)[0].username == "alice"
 
 
+def test_played_minutes_round_trip(client, db):
+    setup_users(db)
+    payload = {**NEW_ENTRY, "played_minutes": {"2025-04-02": 90}}
+    response = client.post("/api/entries", json=payload, headers=headers("alice"))
+    assert response.json()["played_minutes"] == {"2025-04-02": 90}
+    entry = db.rows(models.MediaEntry)[0]
+    assert entry.played_minutes == {"2025-04-02": 90}
+    client.put(f"/api/entries/{entry.id}", json=NEW_ENTRY, headers=headers("alice"))  # old client: field missing
+    assert entry.played_minutes == {"2025-04-02": 90}
+    client.put(f"/api/entries/{entry.id}", json={**payload, "played_minutes": {}}, headers=headers("alice"))
+    assert entry.played_minutes is None
+
+
 def test_create_rejects_invalid_status(client, db):
     setup_users(db)
     response = client.post("/api/entries", json={**NEW_ENTRY, "status": "Watched"}, headers=headers("alice"))

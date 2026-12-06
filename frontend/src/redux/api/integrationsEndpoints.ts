@@ -11,6 +11,9 @@ import type {
 // Everything a saved playtime change can affect.
 const LIBRARY_TAGS = ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan'] as const;
 
+// Minutes east of UTC, so the backend puts Steam sessions on the user's local day.
+const utcOffsetMinutes = () => -new Date().getTimezoneOffset();
+
 function changedSomething(counts: SyncCounts): boolean {
   return counts.updated + counts.created + counts.linked > 0;
 }
@@ -41,7 +44,11 @@ export const integrationsEndpoints = mediaApi.injectEndpoints({
 
     // With review on, nothing reaches the library until applySteamReview.
     syncSteam: builder.mutation<PlaytimeSyncResponse, void>({
-      query: () => ({ url: '/integrations/steam/sync', method: 'POST' }),
+      query: () => ({
+        url: '/integrations/steam/sync',
+        method: 'POST',
+        params: { utc_offset_minutes: utcOffsetMinutes() },
+      }),
       invalidatesTags: (response) =>
         response && changedSomething(response.result)
           ? ['LinkedAccounts', 'SteamIgnored', ...LIBRARY_TAGS]
@@ -49,7 +56,11 @@ export const integrationsEndpoints = mediaApi.injectEndpoints({
     }),
 
     applySteamReview: builder.mutation<SyncCounts, SyncApplyItem[]>({
-      query: (items) => ({ url: '/integrations/steam/sync/apply', method: 'POST', body: { items } }),
+      query: (items) => ({
+        url: '/integrations/steam/sync/apply',
+        method: 'POST',
+        body: { items, utc_offset_minutes: utcOffsetMinutes() },
+      }),
       invalidatesTags: ['LinkedAccounts', 'SteamIgnored', ...LIBRARY_TAGS],
     }),
 

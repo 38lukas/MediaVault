@@ -11,7 +11,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from app.core.database import Base
 from app.enums import ALLOWED_STATUSES, MediaType
@@ -95,6 +95,7 @@ class MediaEntry(Base):
     rating = Column(Integer, nullable=True)
     played_dates = Column(ARRAY(Date), nullable=True)
     rewatch_dates = Column(ARRAY(Date), nullable=True)
+    played_minutes = Column(JSONB, nullable=True)  # Journal day "YYYY-MM-DD" -> minutes; games/DLC only.
     number_of_rewatches = Column(Integer, nullable=True)  # Rewatches (movie/series/anime) or replays (game/DLC).
     is_favorite = Column(Boolean, nullable=False, default=False, server_default="false")
     hide_season_name = Column(Boolean, nullable=False, default=False, server_default="false")

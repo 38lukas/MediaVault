@@ -53,6 +53,8 @@ export const INITIAL_MEDIA_FORM = {
   rating: null as number | null,
   playedDates: [] as string[],
   rewatchDates: [] as string[],
+  // Games/DLC: minutes played per journal day (YYYY-MM-DD).
+  playedMinutes: {} as Record<string, number>,
   rewatchCount: 0,
   isFavorite: false,
   hideSeasonName: false,
@@ -177,6 +179,7 @@ function formFromItem(item: MediaItem): MediaForm {
     rating: item.rating ?? null,
     playedDates: withPlayedDates(item.played_dates ?? [], startedAt, finishedAt),
     rewatchDates: [...(item.rewatch_dates ?? [])].sort(),
+    playedMinutes: { ...(item.played_minutes ?? {}) },
     rewatchCount: item.number_of_rewatches ?? 0,
     isFavorite: item.is_favorite ?? false,
     hideSeasonName: item.hide_season_name ?? false,
@@ -230,6 +233,7 @@ const mediaModalSlice = createSlice({
       if (!isGameType(type)) {
         form.playtimeHours = '';
         form.playtimeMinutes = '';
+        form.playedMinutes = {};
       }
       if (!supportsRewatches(type)) form.rewatchCount = 0;
       const statuses = STATUSES_BY_TYPE[type];
@@ -248,9 +252,10 @@ const mediaModalSlice = createSlice({
       if (hadSelection) {
         form.posterUrl = '';
         if (/^(igdb|tmdb|openlibrary)_/.test(form.externalId)) form.externalId = '';
+        // Only drop fetched details; hand-typed ones survive editing the title.
+        Object.assign(form, METADATA_FIELDS_RESET);
       }
       form.title = title;
-      Object.assign(form, METADATA_FIELDS_RESET);
     },
     lookupSelectionChanged(
       state,
@@ -329,10 +334,16 @@ const mediaModalSlice = createSlice({
       if (index >= 0) {
         dates.splice(index, 1);
         state.form.rewatchDates = state.form.rewatchDates.filter((day) => day !== key);
+        delete state.form.playedMinutes[key];
       } else {
         dates.push(key);
         dates.sort();
       }
+    },
+    setPlayedMinutes(state, action: PayloadAction<{ key: string; minutes: number | null }>) {
+      const { key, minutes } = action.payload;
+      if (minutes) state.form.playedMinutes[key] = minutes;
+      else delete state.form.playedMinutes[key];
     },
     toggleRewatchDate(state, action: PayloadAction<string>) {
       const key = action.payload;
@@ -369,6 +380,7 @@ export const {
   tmdbSeasonSelected,
   openLibraryBookLoaded,
   togglePlayedDate,
+  setPlayedMinutes,
   toggleRewatchDate,
 } = mediaModalSlice.actions;
 

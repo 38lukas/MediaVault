@@ -50,6 +50,8 @@ export interface SyncChange extends SyncGameSnapshot {
   status_before: string | null;
   status_after: string | null;
   journal_day: string | null;
+  session_day: string | null; // Day the gained minutes are added to.
+  session_minutes: number;
   first_match: boolean;
 }
 

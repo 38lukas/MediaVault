@@ -148,6 +148,7 @@ export const steamMessages = {
     de: '{time} auf Steam. Füge es von Hand hinzu oder ignoriere es.',
   },
   'steam.review.journalDay': { en: 'Journal: {day}', de: 'Journal: {day}' },
+  'steam.review.journalDayTime': { en: 'Journal: {day} · {time}', de: 'Journal: {day} · {time}' },
   'steam.review.stat.playtime': { en: 'Playtime', de: 'Spielzeit' },
   'steam.review.stat.newGames': { en: 'New games', de: 'Neue Spiele' },
   'steam.review.stat.journalDays': { en: 'Journal days', de: 'Journal-Tage' },

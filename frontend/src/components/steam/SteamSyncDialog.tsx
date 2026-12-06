@@ -157,14 +157,16 @@ function ChangeDetails({ change }: { change: SyncChange }) {
       />,
     );
   }
-  if (change.journal_day) {
-    const day = new Date(`${change.journal_day}T00:00:00`).toLocaleDateString(locale, {
+  const journalDay = change.journal_day ?? change.session_day;
+  if (journalDay) {
+    const day = new Date(`${journalDay}T00:00:00`).toLocaleDateString(locale, {
       day: 'numeric',
       month: 'short',
     });
-    chips.push(
-      <DetailChip key="day" icon={CalendarTodayOutlinedIcon} label={t('steam.review.journalDay', { day })} />,
-    );
+    const label = change.session_minutes
+      ? t('steam.review.journalDayTime', { day, time: formatMinutes(change.session_minutes) })
+      : t('steam.review.journalDay', { day });
+    chips.push(<DetailChip key="day" icon={CalendarTodayOutlinedIcon} label={label} />);
   }
   if (change.first_match) {
     chips.push(<DetailChip key="match" icon={LinkIcon} label={t('steam.review.firstMatch')} />);
@@ -359,7 +361,7 @@ function SteamSyncDialogBody({
         <SummaryStats
           changes={review ? changes.filter((change) => decisions[change.source_game_id] === 'apply') : changes}
         />
-        {!changes.some((change) => change.journal_day) && changes.some((change) => change.kind !== 'unmatched') && (
+        {!changes.some((change) => change.journal_day || change.session_day) && changes.some((change) => change.kind !== 'unmatched') && (
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 1 }}>
             {t('steam.review.noJournalDays')}
           </Typography>

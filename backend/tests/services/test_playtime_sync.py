@@ -27,9 +27,10 @@ def fetch_all(ids):
     return {igdb_id: details(igdb_id) for igdb_id in ids}
 
 
-def plan(db, games, **settings):
+def plan(db, games, utc_offset=timedelta(0), **settings):
     return playtime_sync.plan(
-        db, "alice", "steam", games, linked_at=LINKED, settings=SyncSettings(**settings), now=NOW
+        db, "alice", "steam", games, linked_at=LINKED, settings=SyncSettings(**settings), now=NOW,
+        utc_offset=utc_offset,
     )
 
 
@@ -253,3 +254,36 @@ def test_cleared_last_played_suggests_the_day_for_linked_games():
     db.rows(models.PlaytimeSource)[0].last_played_at = None  # What switching to "all" does.
     run(db, [game(last=BEFORE)], journal_mode="all")
     assert entry.played_dates == [BEFORE.date()]
+
+
+def test_session_minutes_go_to_the_last_played_day_of_linked_entries():
+    db = setup()
+    entry = add_entry(db, "alice", playtime=10)
+    run(db, [game(minutes=120)])  # First match: a lifetime total, not a session.
+    assert entry.played_minutes is None and entry.played_dates == [AFTER.date()]
+
+    (change,) = plan(db, [game(minutes=165)])
+    assert (change.journal_day, change.session_day, change.session_minutes) == (None, AFTER.date(), 45)
+    playtime_sync.apply(db, "alice", "steam", [change], {"620": "apply"}, fetch_games=no_fetch)
+    run(db, [game(minutes=195)])  # Same day again: minutes add up.
+    assert entry.played_minutes == {AFTER.date().isoformat(): 75}
+
+
+def test_session_minutes_not_for_new_games_or_skips():
+    db = setup()
+    (change,) = plan(db, [game(minutes=120)])
+    assert change.kind == "new_game" and change.session_minutes == 0
+    entry = add_entry(db, "alice", external_id="igdb_2")
+    run(db, [game("2", minutes=60, igdb_id=2)])
+    run(db, [game("2", minutes=90, igdb_id=2)], decision="skip")
+    assert entry.played_minutes is None
+
+
+def test_utc_offset_moves_a_late_session_to_the_next_local_day():
+    db = setup()
+    entry = add_entry(db, "alice")
+    late = datetime(2026, 11, 5, 23, 30, tzinfo=timezone.utc)
+    run(db, [game(minutes=60, last=late)], utc_offset=timedelta(minutes=60))
+    run(db, [game(minutes=90, last=late)], utc_offset=timedelta(minutes=60))
+    assert entry.played_dates == [date(2026, 11, 6)]
+    assert entry.played_minutes == {"2026-11-06": 30}

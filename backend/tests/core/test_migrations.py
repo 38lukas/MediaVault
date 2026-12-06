@@ -210,3 +210,9 @@ def test_journal_mode_copies_without_touching_the_old_column(monkeypatch):
     assert "IF NOT EXISTS JOURNAL_MODE" in add and "DEFAULT 'NEW'" in add
     (update,) = [s for s in sql if s.startswith("UPDATE")]
     assert "SET JOURNAL_MODE = 'OFF'" in update and "ADD_JOURNAL_DAYS =" not in update.split("WHERE")[0]
+
+
+def test_journal_minutes_column_is_nullable_without_backfill(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0013_journal_minutes")
+    (add,) = run_upgrade(revision, monkeypatch)
+    assert "ADD COLUMN IF NOT EXISTS PLAYED_MINUTES JSONB" in add and "DEFAULT" not in add and "NOT NULL" not in add

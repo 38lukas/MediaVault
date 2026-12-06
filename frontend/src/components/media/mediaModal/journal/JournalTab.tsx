@@ -8,6 +8,7 @@ import { useLocale, useT } from '@/i18n';
 import { logWords, monthNames, weekdayNames } from '@/i18n/labels';
 import { buildMonthGrid, toDateKey } from '@/utils/calendar';
 import { useAppSelector } from '@/redux/hooks';
+import { formatMinutes } from '@/components/steam/steamSyncUtils';
 import { JournalDayPopover } from './JournalDayPopover';
 
 const YEARS_BACK = 10;
@@ -38,6 +39,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
   const mediaType = useAppSelector((state) => state.mediaModal.form.mediaType);
   const startedAt = useAppSelector((state) => state.mediaModal.form.startedAt);
   const finishedAt = useAppSelector((state) => state.mediaModal.form.finishedAt);
+  const playedMinutes = useAppSelector((state) => state.mediaModal.form.playedMinutes);
   const today = new Date();
   const todayKey = toDateKey(today);
   const [view, setView] = useState(() => {
@@ -230,7 +232,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
                   {isRewatch && (
                     <ReplayIcon sx={{ fontSize: '0.85rem', flexShrink: 0 }} aria-hidden />
                   )}
-                  {label}
+                  {playedMinutes[key] ? formatMinutes(playedMinutes[key]) : label}
                 </Box>
               )}
             </Box>

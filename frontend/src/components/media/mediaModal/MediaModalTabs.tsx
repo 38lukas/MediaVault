@@ -27,18 +27,14 @@ export function MediaModalTabs() {
   const dispatch = useAppDispatch();
   const t = useT();
   const activeTab = useAppSelector((state) => state.mediaModal.activeTab);
-  const isEdit = useAppSelector((state) => state.mediaModal.editingItem != null);
-  const lookupSelected = useAppSelector((state) => state.mediaModal.lookupSelected);
   const externalId = useAppSelector((state) => state.mediaModal.form.externalId);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
-  const detailsAvailable = isEdit || lookupSelected;
   // Friend matches need a provider id; disabled in friend view since the list would be your friends, not theirs.
   const friendsAvailable = !viewingAs && isMatchableExternalId(externalId);
   // Notes are private: the backend never sends a friend's notes.
   const notesAvailable = !viewingAs;
 
   const isDisabled = (id: MediaModalTab) =>
-    (id === 'details' && !detailsAvailable) ||
     (id === 'notes' && !notesAvailable) ||
     (id === 'friends' && !friendsAvailable);
 

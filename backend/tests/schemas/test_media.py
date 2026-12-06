@@ -30,6 +30,17 @@ def test_playtime_only_for_games_and_dlc():
         make(playtime=-1)
 
 
+def test_played_minutes_only_for_logged_game_days():
+    entry = make(played_dates=[date(2025, 1, 1)], played_minutes={"2025-01-01": 45, "2025-01-09": 30})
+    assert entry.played_minutes == {date(2025, 1, 1): 45}
+    assert make(played_minutes={"2025-01-09": 30}).played_minutes is None
+    with pytest.raises(ValidationError, match="games and DLCs"):
+        make(media_type="Movie", status="Watched", played_dates=[date(2025, 1, 1)], played_minutes={"2025-01-01": 5})
+    for minutes in (0, 1441):
+        with pytest.raises(ValidationError, match="1 and 1440"):
+            make(played_dates=[date(2025, 1, 1)], played_minutes={"2025-01-01": minutes})
+
+
 def test_rewatches_not_allowed_for_books():
     assert make(media_type="Movie", status="Watched", number_of_rewatches=2).number_of_rewatches == 2
     with pytest.raises(ValidationError, match="not allowed for books"):

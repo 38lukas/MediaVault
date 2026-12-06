@@ -69,6 +69,8 @@ class SyncChangeResponse(SyncGameSnapshot):
     status_before: Optional[str] = None
     status_after: Optional[str] = None
     journal_day: Optional[date] = None
+    session_day: Optional[date] = None  # Day the gained minutes are added to.
+    session_minutes: int = 0
     first_match: bool
 
 
@@ -96,6 +98,7 @@ class SyncApplyItem(SyncGameSnapshot):
 
 class SyncApplyRequest(BaseModel):
     items: list[SyncApplyItem] = Field(max_length=MAX_APPLY_ITEMS)
+    utc_offset_minutes: int = Field(default=0, ge=-840, le=840)  # Minutes east of UTC, for the local day.
 
 
 class IgnoredGameResponse(BaseModel):

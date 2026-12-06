@@ -31,6 +31,12 @@ def _commit_entry(db: Session) -> None:
         raise
 
 
+def _minutes_json(entry_in: schemas.MediaEntryCreate) -> dict[str, int] | None:
+    """Per-day playtime as JSONB-friendly dict with ISO date keys."""
+    minutes = entry_in.played_minutes
+    return {day.isoformat(): value for day, value in minutes.items()} if minutes else None
+
+
 @router.get("", response_model=List[schemas.MediaEntryResponse])
 @router.get("/", response_model=List[schemas.MediaEntryResponse], include_in_schema=False)
 def get_entries(
@@ -95,6 +101,7 @@ def create_entry(
         rating=entry_in.rating,
         played_dates=entry_in.played_dates,
         rewatch_dates=entry_in.rewatch_dates,
+        played_minutes=_minutes_json(entry_in),
         number_of_rewatches=entry_in.number_of_rewatches,
         is_favorite=entry_in.is_favorite,
         hide_season_name=entry_in.hide_season_name,
@@ -163,6 +170,9 @@ def update_entry(
     entry.rating = entry_in.rating
     entry.played_dates = entry_in.played_dates
     entry.rewatch_dates = entry_in.rewatch_dates
+    # A client that predates per-day playtime doesn't send the field; keep what the sync stored.
+    if "played_minutes" in entry_in.model_fields_set:
+        entry.played_minutes = _minutes_json(entry_in)
     entry.number_of_rewatches = entry_in.number_of_rewatches
     entry.is_favorite = entry_in.is_favorite
     entry.hide_season_name = entry_in.hide_season_name

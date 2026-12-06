@@ -7,13 +7,19 @@ import {
   Chip,
   CircularProgress,
   IconButton,
+  Snackbar,
   Stack,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { CheckIcon, EditOutlinedIcon } from '@/lib/icons';
-import { useLocale, useT, type TFunction } from '@/i18n';
+import {
+  CheckIcon,
+  ContentCopyOutlinedIcon,
+  ContentPasteOutlinedIcon,
+  EditOutlinedIcon,
+} from '@/lib/icons';
+import { useLocale, useT, type TFunction, type TranslationKey } from '@/i18n';
 import { formatDisplayDate, toDateInputValue, toIsoDateOrNull } from '@/utils/date';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery } from '@/redux/api';
@@ -138,6 +144,27 @@ function displayValue(field: FieldSpec, form: MediaForm, locale: string): string
   }
 }
 
+const CLIPBOARD_KEY = 'mediavault:detailsClipboard';
+type DetailsClipboard = { mediaType: string; values: Record<string, unknown> };
+
+// Stored details clipboard; anything unreadable or malformed counts as empty.
+function readClipboard(): DetailsClipboard | null {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CLIPBOARD_KEY) ?? 'null');
+    return typeof parsed?.mediaType === 'string' && parsed.values && typeof parsed.values === 'object'
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function matchesKind(kind: FieldSpec['kind'], value: unknown): boolean {
+  if (kind === 'list') return Array.isArray(value) && value.every((v) => typeof v === 'string');
+  if (kind === 'number') return value === null || typeof value === 'number';
+  return typeof value === 'string';
+}
+
 interface DetailsTabProps {
   readOnly?: boolean;
 }
@@ -155,6 +182,36 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
   const isEditing = editing && !readOnly;
   const { data: libraryItems } = useGetMediaEntriesQuery(undefined, { skip: !isEditing });
   const fields = metadataFields(form, t);
+  const [clipboard, setClipboard] = useState(readClipboard);
+  const [notice, setNotice] = useState<TranslationKey | null>(null);
+  const canPaste = clipboard?.mediaType === form.mediaType;
+  // Season names belong to one specific season, so they are never copied.
+  const copyableFields = fields.filter((field) => field.key !== 'seasonName');
+
+  const copyDetails = () => {
+    const data = {
+      mediaType: form.mediaType,
+      values: Object.fromEntries(copyableFields.map((field) => [field.key, form[field.key]])),
+    };
+    try {
+      localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(data));
+    } catch {
+      return;
+    }
+    setClipboard(data);
+    setNotice('details.copied');
+  };
+
+  const pasteDetails = () => {
+    if (!clipboard || !canPaste) return;
+    const patch = Object.fromEntries(
+      copyableFields
+        .filter((field) => field.key in clipboard.values && matchesKind(field.kind, clipboard.values[field.key]))
+        .map((field) => [field.key, clipboard.values[field.key]]),
+    ) as Partial<MediaForm>;
+    dispatch(patchForm(patch));
+    setNotice('details.pasted');
+  };
 
   // Distinct values per list field across the library, sorted, for dropdown suggestions.
   const suggestions = useMemo(() => {
@@ -256,6 +313,27 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
         <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
           {t('details.heading', { provider: getCoverProvider(form.mediaType) })}
         </Typography>
+        <Tooltip title={t('details.copy')}>
+          <span>
+            <IconButton size="small" aria-label={t('details.copy')} onClick={copyDetails} disabled={loading}>
+              <ContentCopyOutlinedIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+        {!readOnly && (
+          <Tooltip title={canPaste ? t('details.paste') : t('details.pasteUnavailable')}>
+            <span>
+              <IconButton
+                size="small"
+                aria-label={t('details.paste')}
+                onClick={pasteDetails}
+                disabled={loading || !canPaste}
+              >
+                <ContentPasteOutlinedIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+        )}
         {!readOnly && (
           <Tooltip title={isEditing ? t('details.doneEditing') : t('details.edit')}>
             <span>
@@ -297,6 +375,13 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
           })}
         </Stack>
       )}
+      <Snackbar
+        open={notice != null}
+        autoHideDuration={2500}
+        onClose={(_event, reason) => reason !== 'clickaway' && setNotice(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        message={notice ? t(notice) : ''}
+      />
     </Box>
   );
 }

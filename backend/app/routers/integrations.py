@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -106,11 +106,19 @@ def _change_response(change: playtime_sync.Change) -> schemas.SyncChangeResponse
         status_before=change.status_before,
         status_after=change.status_after,
         journal_day=change.journal_day,
+        session_day=change.session_day,
+        session_minutes=change.session_minutes,
         first_match=change.first_match,
     )
 
 
-def _plan(db: Session, username: str, account: models.LinkedAccount, games: list[playtime_sync.SourceGame]):
+def _plan(
+    db: Session,
+    username: str,
+    account: models.LinkedAccount,
+    games: list[playtime_sync.SourceGame],
+    utc_offset_minutes: int,
+):
     return playtime_sync.plan(
         db,
         username,
@@ -118,6 +126,7 @@ def _plan(db: Session, username: str, account: models.LinkedAccount, games: list
         games,
         linked_at=account.linked_at,
         settings=playtime_sync.SyncSettings.from_account(account),
+        utc_offset=timedelta(minutes=utc_offset_minutes),
     )
 
 
@@ -198,6 +207,7 @@ def unlink_steam(
 
 @router.post("/steam/sync", response_model=schemas.PlaytimeSyncResponse)
 def sync_steam(
+    utc_offset_minutes: int = Query(0, ge=-840, le=840),  # Minutes east of UTC, for the local day.
     db: Session = Depends(get_db),
     username: str = Depends(get_current_username),
 ):
@@ -231,7 +241,7 @@ def sync_steam(
         )
         for game in owned
     ]
-    changes = _plan(db, username, account, games)
+    changes = _plan(db, username, account, games, utc_offset_minutes)
     reviewable = [change for change in changes if change.needs_review]
     decisions = {} if account.require_review else {c.game.source_game_id: "apply" for c in reviewable}
     # Bookkeeping ("link") always applies; reviewable changes only without review.
@@ -268,7 +278,7 @@ def apply_steam_review(
         for item in body.items
     ]
     decisions = {item.source_game_id: item.decision for item in body.items}
-    changes = _plan(db, username, account, games)
+    changes = _plan(db, username, account, games, body.utc_offset_minutes)
     result = playtime_sync.apply(db, username, STEAM, changes, decisions, fetch_games=_fetch_games_or_empty)
     _commit(db)
     return _counts(result)

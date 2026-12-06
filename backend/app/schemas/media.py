@@ -44,6 +44,7 @@ class MediaEntryBase(BaseModel):
     rating: Optional[int] = Field(default=None, ge=1, le=10)  # Null (or 0 on input) = unrated; else 1–10.
     played_dates: Optional[list[date]] = None  # Journal days, stored sorted and unique.
     rewatch_dates: Optional[list[date]] = None  # Journal days marked as a rewatch; subset of played_dates.
+    played_minutes: Optional[dict[date, int]] = None  # Games/DLC: minutes per journal day.
     number_of_rewatches: Optional[int] = Field(default=None, ge=0)  # Replays/rewatches; not for books.
     is_favorite: bool = False  # Heart toggle in the media modal.
     hide_season_name: bool = False  # Eye toggle: show only the show title, not "Show: Season".
@@ -98,6 +99,17 @@ class MediaEntryBase(BaseModel):
             played = set(self.played_dates or [])
             rewatch = sorted({day for day in self.rewatch_dates if day in played})
             self.rewatch_dates = rewatch or None
+        if self.played_minutes:
+            if self.media_type not in {MediaType.GAME, MediaType.DLC}:
+                raise ValueError(
+                    "Playtime per journal day is only allowed for games and DLCs, "
+                    f"but the current media type is '{self.media_type.value}'."
+                )
+            played = set(self.played_dates or [])
+            minutes = {day: value for day, value in self.played_minutes.items() if day in played}
+            if any(not 1 <= value <= 1440 for value in minutes.values()):
+                raise ValueError("Playtime per journal day must be between 1 and 1440 minutes.")
+            self.played_minutes = dict(sorted(minutes.items())) or None
         return self
 
 
