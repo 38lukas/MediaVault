@@ -12,6 +12,9 @@ GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
 SCREEN_TYPES = {MediaType.MOVIE.value, MediaType.SERIES.value, MediaType.ANIME.value}
 TOP_LIMIT = 5
 COVER_LIMIT = 48  # Covers on the intro wall.
+# Per-day minutes and episodes are only tracked since Dec 2026; earlier years would be distorted.
+PER_DAY_FROM_YEAR = 2027
+SHOW_TYPES = {MediaType.SERIES.value, MediaType.ANIME.value}
 # A year's recap unlocks at midnight on 1 January of the next year, German time
 # (always CET = UTC+1 on 1 January, no daylight saving).
 REVEAL_TZ = timezone(timedelta(hours=1))
@@ -254,6 +257,93 @@ def year_covers(active: list[tuple[models.MediaEntry, set[date]]], limit: int = 
     return covers
 
 
+DayValues = list[tuple[models.MediaEntry, dict[date, int]]]
+
+
+def day_values(values: object, year: int) -> dict[date, int]:
+    """Per-day journal values ("YYYY-MM-DD" -> amount) in the year; bad keys and non-positive values are skipped."""
+    result: dict[date, int] = {}
+    if not isinstance(values, dict):
+        return result
+    for key, amount in values.items():
+        try:
+            day = date.fromisoformat(str(key))
+        except ValueError:
+            continue
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)):
+            continue
+        if day.year == year and int(amount) > 0:
+            result[day] = int(amount)
+    return result
+
+
+def record_day(per_day: DayValues) -> schemas.RecapRecordDay | None:
+    """The day with the highest sum across entries. Ties go to the earliest day."""
+    totals: Counter[date] = Counter()
+    for _, values in per_day:
+        totals.update(values)
+    if not totals:
+        return None
+    day = min(totals, key=lambda d: (-totals[d], d))
+    on_day = sorted(
+        ((entry, values[day]) for entry, values in per_day if day in values),
+        key=lambda pair: (-pair[1], display_title(pair[0]).lower()),
+    )
+    return schemas.RecapRecordDay(
+        date=day, amount=totals[day], titles=[display_title(entry) for entry, _ in on_day[:TOP_LIMIT]]
+    )
+
+
+def gaming_year(per_day: DayValues, year: int) -> schemas.RecapGaming | None:
+    """Year playtime: per-day minutes, or the stored playtime of a game finished without any."""
+    play_days: set[date] = set()
+    minutes_by_entry: list[tuple[models.MediaEntry, int]] = []
+    contributing_days = 0
+    for entry, values in per_day:
+        days = activity_days(entry, year)
+        play_days |= days
+        if values:
+            minutes = sum(values.values())
+            contributing_days += len(values)
+        else:
+            minutes = (entry.playtime or 0) if finish_day(entry, year) is not None else 0
+            if minutes > 0:
+                contributing_days += max(len(days), 1)
+        if minutes > 0:
+            minutes_by_entry.append((entry, minutes))
+    total = sum(minutes for _, minutes in minutes_by_entry)
+    if not total:
+        return None
+    minutes_by_entry.sort(key=lambda pair: (-pair[1], pair[0].title.lower()))
+    return schemas.RecapGaming(
+        minutes=total,
+        play_days=len(play_days),
+        average_minutes_per_day=round(total / contributing_days) if contributing_days else 0,
+        top=[
+            schemas.RecapGameTime(entry=entry, minutes=minutes)
+            for entry, minutes in minutes_by_entry[:TOP_LIMIT]
+        ],
+    )
+
+
+def watching_year(per_day: DayValues) -> schemas.RecapWatching | None:
+    """Episodes watched in the year, from the per-day values of series and anime."""
+    ranked = sorted(
+        ((entry, sum(values.values())) for entry, values in per_day if values),
+        key=lambda pair: (-pair[1], pair[0].title.lower()),
+    )
+    if not ranked:
+        return None
+    episodes = sum(count for _, count in ranked)
+    watch_days = len({day for _, values in per_day for day in values})
+    return schemas.RecapWatching(
+        episodes=episodes,
+        watch_days=watch_days,
+        average_episodes_per_day=round(episodes / watch_days, 1),
+        top=[schemas.RecapShowEpisodes(entry=entry, episodes=count) for entry, count in ranked[:TOP_LIMIT]],
+    )
+
+
 def build_recap(
     entries: list[models.MediaEntry],
     year: int,
@@ -334,6 +424,19 @@ def build_recap(
         for entry in entries
         if entry.media_type in GAME_TYPES and finish_day(entry, year) is not None
     )
+    gaming = watching = longest_play_day = biggest_episode_day = None
+    if year >= PER_DAY_FROM_YEAR:
+        game_days = [
+            (entry, day_values(entry.played_minutes, year)) for entry in entries if entry.media_type in GAME_TYPES
+        ]
+        show_days = [
+            (entry, day_values(entry.watched_episodes, year)) for entry in entries if entry.media_type in SHOW_TYPES
+        ]
+        gaming = gaming_year(game_days, year)
+        watching = watching_year(show_days)
+        longest_play_day = record_day(game_days)
+        biggest_episode_day = record_day(show_days)
+        playtime = gaming.minutes if gaming else 0
     movie_minutes = sum(
         (entry.runtime or 0) * movie_watches(entry, year)
         for entry in active_entries
@@ -400,4 +503,8 @@ def build_recap(
         eras=release_eras(active_entries, year),
         friends=shared_with_friends(entries, friend_entries or {}, year),
         covers=year_covers(active),
+        gaming=gaming,
+        watching=watching,
+        longest_play_day=longest_play_day,
+        biggest_episode_day=biggest_episode_day,
     )

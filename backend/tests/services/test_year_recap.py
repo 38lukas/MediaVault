@@ -5,6 +5,7 @@ from app.services.year_recap import (
     activity_days,
     available_years,
     build_recap,
+    day_values,
     display_title,
     is_revealed,
     longest_streak,
@@ -229,3 +230,54 @@ def test_covers_are_unique_most_logged_first_and_capped():
     active = [(a, days(1)), (b, days(3)), (same, days(2)), (bare, days(5))]
     assert year_covers(active) == ["b.jpg", "a.jpg"]
     assert year_covers(active, limit=1) == ["b.jpg"]
+
+
+def test_per_day_stats_start_with_2027():
+    game = entry(1, playtime=300, status="Finished", finished_at=utc(2026, 5, 1), played_minutes={"2026-05-01": 90})
+    show = entry(2, media_type="Series", watched_episodes={"2026-05-01": 3})
+    recap = build_recap([game, show], 2026, date(2027, 6, 15))
+    assert recap.playtime_minutes == 300
+    assert (recap.gaming, recap.watching, recap.longest_play_day, recap.biggest_episode_day) == (None,) * 4
+
+
+def test_gaming_year_sums_days_and_falls_back_to_finished_playtime():
+    # Lifetime playtime is not added on top of day values, even when only some days have one.
+    per_day = entry(1, title="B", playtime=900, status="Finished", finished_at=utc(2027, 3, 3),
+                    played_dates=[date(2027, 3, 1), date(2027, 3, 2), date(2027, 3, 3)],
+                    played_minutes={"2027-03-01": 60, "2027-03-02": 120, "2026-12-31": 500})
+    fallback = entry(2, title="A", playtime=400, status="Finished", finished_at=utc(2027, 4, 2),
+                     played_dates=[date(2027, 4, 1)])
+    unfinished = entry(3, playtime=700, played_dates=[date(2027, 3, 1)])
+    recap = build_recap([per_day, fallback, unfinished], 2027, date(2028, 1, 1))
+    gaming = recap.gaming
+    assert recap.playtime_minutes == gaming.minutes == 580
+    assert gaming.play_days == 5
+    assert gaming.average_minutes_per_day == 145  # 580 / (2 day values + 2 fallback days)
+    assert [(item.entry.id, item.minutes) for item in gaming.top] == [(2, 400), (1, 180)]
+    # The marathon day ignores the fallback playtime.
+    day = recap.longest_play_day
+    assert (day.date, day.amount, day.titles) == (date(2027, 3, 2), 120, ["B"])
+
+
+def test_no_gaming_or_marathon_without_playtime():
+    recap = build_recap([entry(1, played_dates=[date(2027, 1, 1)])], 2027, date(2028, 1, 1))
+    assert (recap.gaming, recap.longest_play_day, recap.playtime_minutes) == (None, None, 0)
+
+
+def test_watching_year_counts_episodes_per_day():
+    show = entry(1, title="Show", media_type="Series", status="Watching", season_name="Season 2",
+                 watched_episodes={"2027-02-01": 2, "2027-02-02": 4, "2028-01-01": 9})
+    anime = entry(2, title="Anime", media_type="Anime", status="Watching",
+                  watched_episodes={"2027-02-02": 3, "2027-02-05": 1})
+    recap = build_recap([show, anime], 2027, date(2028, 1, 1))
+    watching = recap.watching
+    assert (watching.episodes, watching.watch_days, watching.average_episodes_per_day) == (10, 3, 3.3)
+    assert [(item.entry.id, item.episodes) for item in watching.top] == [(1, 6), (2, 4)]
+    day = recap.biggest_episode_day
+    assert (day.date, day.amount, day.titles) == (date(2027, 2, 2), 7, ["Show: Season 2", "Anime"])
+
+
+def test_day_values_skips_bad_keys_and_values():
+    values = {"2027-01-01": 30, "bad": 5, "2027-01-02": 0, "2027-01-03": "x", "2026-01-01": 9}
+    assert day_values(values, 2027) == {date(2027, 1, 1): 30}
+    assert day_values(None, 2027) == {}

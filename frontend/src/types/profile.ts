@@ -206,6 +206,27 @@ export interface YearRecap {
   eras: RecapEras | null;
   friends: RecapFriend[]; // Own recap only; empty in friend view.
   covers?: string[]; // Unique cover URLs of the year's titles, most logged first.
+  // Per-day journal stats; null before 2027 or without data.
+  gaming?: {
+    minutes: number;
+    play_days: number;
+    average_minutes_per_day: number;
+    top: { entry: MediaItem; minutes: number }[];
+  } | null;
+  watching?: {
+    episodes: number;
+    watch_days: number;
+    average_episodes_per_day: number;
+    top: { entry: MediaItem; episodes: number }[];
+  } | null;
+  longest_play_day?: RecapRecordDay | null; // amount = minutes
+  biggest_episode_day?: RecapRecordDay | null; // amount = episodes
+}
+
+export interface RecapRecordDay {
+  date: string;
+  amount: number;
+  titles: string[];
 }
 
 export interface RecapComparison {

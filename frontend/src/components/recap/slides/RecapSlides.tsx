@@ -35,6 +35,9 @@ const SLIDE_ORDER = [
   'ratings',
   'types',
   'time',
+  'gaming',
+  'watching',
+  'marathon',
   'totals',
   'compare',
   'outro',
@@ -506,6 +509,119 @@ export function buildRecapSlides(
             totalMinutes={recap.playtime_minutes + recap.movie_minutes + recap.series_minutes + recap.anime_minutes}
             seed={year * 1009 + recap.active_total}
           />
+        </>
+      ),
+    });
+  }
+
+  if (recap.gaming) {
+    const gaming = recap.gaming;
+    slides.push({
+      id: 'gaming',
+      label: t('recap.gaming.label'),
+      content: (
+        <>
+          <SlideHeading
+            eyebrow={t('recap.gaming.eyebrow')}
+            title={richText(t('recap.gaming.title'), {
+              hours: <Highlight>{hours(gaming.minutes)}</Highlight>,
+            })}
+            subtitle={t('recap.gaming.subtitle')}
+          />
+          <StatRow>
+            <BigStat value={count(gaming.play_days, 150)} label={t('recap.gaming.playDays')} />
+            <BigStat value={hours(gaming.average_minutes_per_day, 300)} label={t('recap.gaming.average')} />
+          </StatRow>
+          <Box sx={{ mt: 4, width: '100%' }}>
+            <PosterRow
+              items={gaming.top.map(({ entry, minutes }) => ({
+                entry,
+                caption: t('recap.n.hour', { hours: formatHours(minutes, locale) }),
+              }))}
+            />
+          </Box>
+        </>
+      ),
+    });
+  }
+
+  if (recap.watching) {
+    const watching = recap.watching;
+    slides.push({
+      id: 'watching',
+      label: t('recap.watching.label'),
+      content: (
+        <>
+          <SlideHeading
+            eyebrow={t('recap.watching.eyebrow')}
+            title={richText(t('recap.watching.title', { count: watching.episodes }), {
+              value: <Highlight>{count(watching.episodes)}</Highlight>,
+            })}
+            subtitle={t('recap.watching.subtitle')}
+          />
+          <StatRow>
+            <BigStat value={count(watching.watch_days, 150)} label={t('recap.watching.watchDays')} />
+            <BigStat
+              value={oneDecimal(watching.average_episodes_per_day, locale)}
+              label={t('recap.watching.average')}
+            />
+          </StatRow>
+          <Box sx={{ mt: 4, width: '100%' }}>
+            <PosterRow
+              items={watching.top.map(({ entry, episodes }) => ({
+                entry,
+                caption: t('recap.n.episode', { count: episodes }),
+              }))}
+            />
+          </Box>
+        </>
+      ),
+    });
+  }
+
+  const playDay = recap.longest_play_day;
+  const episodeDay = recap.biggest_episode_day;
+  if (playDay || episodeDay) {
+    slides.push({
+      id: 'marathon',
+      label: t('recap.marathon.label'),
+      content: (
+        <>
+          <SlideHeading
+            eyebrow={t('recap.marathon.eyebrow')}
+            title={
+              playDay
+                ? richText(t('recap.marathon.playTitle'), {
+                    hours: <Highlight>{hours(playDay.amount)}</Highlight>,
+                  })
+                : richText(t('recap.marathon.episodeTitle', { count: episodeDay?.amount ?? 0 }), {
+                    value: <Highlight>{count(episodeDay?.amount ?? 0)}</Highlight>,
+                  })
+            }
+            subtitle={t('recap.marathon.subtitle')}
+          />
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, width: '100%' }}>
+            {playDay && (
+              <FactCard
+                caption={t('recap.marathon.playDay', {
+                  date: formatDay(playDay.date, locale),
+                  amount: t('recap.n.hour', { hours: formatHours(playDay.amount, locale) }),
+                })}
+              >
+                {playDay.titles.join(', ')}
+              </FactCard>
+            )}
+            {episodeDay && (
+              <FactCard
+                caption={t('recap.marathon.episodeDay', {
+                  date: formatDay(episodeDay.date, locale),
+                  amount: t('recap.n.episode', { count: episodeDay.amount }),
+                })}
+              >
+                {episodeDay.titles.join(', ')}
+              </FactCard>
+            )}
+          </Box>
         </>
       ),
     });

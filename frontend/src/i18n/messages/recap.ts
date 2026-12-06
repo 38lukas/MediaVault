@@ -46,6 +46,9 @@ export const recapMessages = {
   'recap.n.activeDay_one': { en: '{count} active day', de: '{count} aktiver Tag' },
   'recap.n.activeDayDat': { en: '{count} active days', de: '{count} aktiven Tagen' },
   'recap.n.activeDayDat_one': { en: '{count} active day', de: '{count} aktiven Tag' },
+  'recap.n.episode': { en: '{count} episodes', de: '{count} Episoden' },
+  'recap.n.episode_one': { en: '{count} episode', de: '{count} Episode' },
+  'recap.n.hour': { en: '{hours} h', de: '{hours} Std.' },
   'recap.n.ratedFinish': { en: '{count} rated finishes', de: '{count} bewertete Abschlüsse' },
   'recap.n.ratedFinish_one': { en: '{count} rated finish', de: '{count} bewerteten Abschluss' },
 
@@ -193,6 +196,37 @@ export const recapMessages = {
   'recap.time.series': { en: 'hours of series', de: 'Stunden Serien' },
   'recap.time.anime': { en: 'hours of anime', de: 'Stunden Anime' },
   'recap.time.rewatches': { en: 'rewatches & replays', de: 'Wiederholungen' },
+
+  // {hours} / {value} are the highlighted numbers; count only picks the plural.
+  'recap.gaming.label': { en: 'Gaming year', de: 'Spieljahr' },
+  'recap.gaming.eyebrow': { en: 'Your gaming year', de: 'Dein Spieljahr' },
+  'recap.gaming.title': { en: '{hours} hours played', de: '{hours} Stunden gespielt' },
+  'recap.gaming.subtitle': {
+    en: 'Playtime from your journal days; finished games without daily values count with their total.',
+    de: 'Spielzeit aus deinen Tagebuch-Tagen; abgeschlossene Spiele ohne Tageswerte zählen mit ihrer Gesamtzeit.',
+  },
+  'recap.gaming.playDays': { en: 'play days', de: 'Spieltage' },
+  'recap.gaming.average': { en: 'hours per play day (avg.)', de: 'Stunden pro Spieltag (Ø)' },
+
+  'recap.watching.label': { en: 'Series year', de: 'Serienjahr' },
+  'recap.watching.eyebrow': { en: 'Your series year', de: 'Dein Serienjahr' },
+  'recap.watching.title': { en: '{value} episodes watched', de: '{value} Episoden geschaut' },
+  'recap.watching.title_one': { en: '{value} episode watched', de: '{value} Episode geschaut' },
+  'recap.watching.subtitle': {
+    en: 'Episodes of series and anime from your journal days.',
+    de: 'Episoden von Serien und Anime aus deinen Tagebuch-Tagen.',
+  },
+  'recap.watching.watchDays': { en: 'watch days', de: 'Serientage' },
+  'recap.watching.average': { en: 'episodes per watch day (avg.)', de: 'Episoden pro Serientag (Ø)' },
+
+  'recap.marathon.label': { en: 'Marathon days', de: 'Marathon-Tage' },
+  'recap.marathon.eyebrow': { en: 'Marathon days', de: 'Marathon-Tage' },
+  'recap.marathon.playTitle': { en: '{hours} hours in a single day', de: '{hours} Stunden an einem einzigen Tag' },
+  'recap.marathon.episodeTitle': { en: '{value} episodes in a single day', de: '{value} Episoden an einem einzigen Tag' },
+  'recap.marathon.episodeTitle_one': { en: '{value} episode in a single day', de: '{value} Episode an einem einzigen Tag' },
+  'recap.marathon.subtitle': { en: 'The days you really went for it.', de: 'Die Tage, an denen du es wissen wolltest.' },
+  'recap.marathon.playDay': { en: 'Longest play day: {date} ({amount})', de: 'Längster Spieltag: {date} ({amount})' },
+  'recap.marathon.episodeDay': { en: 'Most episodes in a day: {date} ({amount})', de: 'Meiste Episoden an einem Tag: {date} ({amount})' },
 
   // Fun equivalents of the year's hours; {count} is the highlighted number.
   'recap.fun.heading': { en: 'In that time you could also have…', de: 'In der Zeit hättest du auch …' },

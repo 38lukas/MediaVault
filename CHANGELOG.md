@@ -16,6 +16,13 @@ benannt wird.
 - Serien und Anime: Jeder Tagebuch-Tag kann die Zahl der gesehenen Episoden haben, per
   Eingabe oder Pfeilen. Die Übersicht zeigt den Fortschritt (z. B. „4 von 12“), mit Pfeilen zum Korrigieren von Hand.
 
+### Recap
+- Drei neue Folien ab dem Recap 2027: „Dein Spieljahr“ (Stunden, Spieltage, Top-Spiele),
+  „Dein Serienjahr“ (Episoden, Serientage, Top-Serien) und „Marathon-Tage“ (längster Spieltag,
+  meiste Episoden an einem Tag).
+- Die Spielzeit im Recap wird ab 2027 aus den Tageswerten des Tagebuchs berechnet und zeigt
+  damit die tatsächlich im Jahr gespielte Zeit.
+
 ### Steam-Sync
 - Eigener Steam-API-Schlüssel in den Sync-Einstellungen: Damit entstehen automatische
   Tagebuch-Tage auch dann, wenn der Server-Schlüssel zu einem anderen Steam-Konto gehört.

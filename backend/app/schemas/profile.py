@@ -257,6 +257,46 @@ class RecapFriend(BaseModel):
     titles: list[MediaEntryResponse]  # All shared titles (the user's own entries), most logged first.
 
 
+class RecapGameTime(BaseModel):
+    """A game and the minutes played in the year."""
+
+    entry: MediaEntryResponse
+    minutes: int
+
+
+class RecapGaming(BaseModel):
+    """The year's playtime from per-day journal values (finished games without them: stored playtime)."""
+
+    minutes: int
+    play_days: int  # Distinct days with any game/DLC activity.
+    average_minutes_per_day: int
+    top: list[RecapGameTime]
+
+
+class RecapShowEpisodes(BaseModel):
+    """A series or anime and the episodes watched in the year."""
+
+    entry: MediaEntryResponse
+    episodes: int
+
+
+class RecapWatching(BaseModel):
+    """The year's watched episodes from per-day journal values."""
+
+    episodes: int
+    watch_days: int
+    average_episodes_per_day: float
+    top: list[RecapShowEpisodes]
+
+
+class RecapRecordDay(BaseModel):
+    """The day with the most minutes played or episodes watched, with up to five of its titles."""
+
+    date: date
+    amount: int  # Minutes or episodes.
+    titles: list[str]
+
+
 class YearRecapResponse(BaseModel):
     """Yearly recap of one user's activity, for the slideshow page."""
 
@@ -285,7 +325,8 @@ class YearRecapResponse(BaseModel):
     first_log: RecapMoment | None
     last_log: RecapMoment | None
     rewatch_days: int
-    playtime_minutes: int  # Stored playtime of games/DLC active in the year.
+    # Stored playtime of games/DLC finished in the year; from 2027 on the per-day year playtime.
+    playtime_minutes: int
     movie_minutes: int
     series_minutes: int = 0  # Total runtime of series finished in the year.
     anime_minutes: int = 0
@@ -293,6 +334,11 @@ class YearRecapResponse(BaseModel):
     eras: RecapEras | None = None
     friends: list[RecapFriend] = []  # Own recap only; empty in friend view.
     covers: list[str] = []  # Unique cover URLs of the year's titles, most logged first; for the intro cover wall.
+    # Per-day journal stats; None before 2027 (see PER_DAY_FROM_YEAR) or without data.
+    gaming: RecapGaming | None = None
+    watching: RecapWatching | None = None
+    longest_play_day: RecapRecordDay | None = None
+    biggest_episode_day: RecapRecordDay | None = None
 
 
 class SecretUnlockResponse(BaseModel):
