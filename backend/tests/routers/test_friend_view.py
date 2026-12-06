@@ -99,3 +99,16 @@ def test_friend_secrets_stay_masked_until_the_viewer_finds_them(client, db):
     assert not by_id["streak"]["masked"]  # only secrets are masked
     own = client.get("/api/profile/stats", headers=ALICE).json()
     assert not any(a["masked"] for a in own["achievements"])
+
+
+def test_friend_recap_leaves_out_secrets_the_viewer_has_not_found(client, db):
+    setup(db)
+    for secret in ("konami", "mirror"):
+        db.add(models.AchievementUnlock(username="bob", achievement_id=secret, unlocked_at=datetime(2025, 11, 1)))
+    db.add(models.AchievementUnlock(username="alice", achievement_id="mirror", unlocked_at=datetime(2025, 11, 2)))
+    path = "/api/friends/bob/profile/recap?year=2025"
+    assert [t["id"] for t in client.get(path, headers=ALICE).json()["achievements"]["rarest"]] == ["mirror"]
+    own = client.get("/api/profile/recap?year=2025", headers=headers("bob")).json()["achievements"]
+    assert {t["id"] for t in own["rarest"]} == {"konami", "mirror"}
+    db.rows(models.User)[1].profile_hidden_sections = ["achievements"]
+    assert client.get(path, headers=ALICE).json()["achievements"] is None

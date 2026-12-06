@@ -43,12 +43,15 @@ def build_year_recap(
     username: str,
     year: int | None,
     include_friends: bool = False,
+    viewer: str | None = None,
 ) -> schemas.YearRecapResponse:
     """Year recap for one user (the logged-in user, or a friend in friend view).
 
     A year stays locked (403) until 1 January of the following year. include_friends adds
     the friends slide data; only the owner's own recap sets it, so friend view never shows
-    a third person's activity.
+    a third person's activity. viewer is the logged-in user in friend view: the achievements
+    slide then leaves out secrets the viewer has not found, and everything if the friend hid
+    their achievements.
     """
     today = year_recap.reveal_today()
     year = year or today.year - 1
@@ -63,7 +66,17 @@ def build_year_recap(
         .all()
     )
     friend_entries = _recap_friend_entries(db, username) if include_friends else None
-    return year_recap.build_recap(entries, year, today, friend_entries)
+    earned = achievements.evaluate(
+        _achievement_context(db, username, entries, datetime.now(timezone.utc).date())
+    )
+    if viewer is not None:
+        owner = db.query(models.User).filter(models.User.username == username).first()
+        if owner is not None and "achievements" in (owner.profile_hidden_sections or []):
+            earned = []
+        else:
+            found = unlocked_secret_ids(db, viewer)
+            earned = [a for a in earned if not a.secret or a.id in found]
+    return year_recap.build_recap(entries, year, today, friend_entries, earned)
 
 
 def _recap_friend_entries(db: Session, username: str) -> dict[str, list[models.MediaEntry]]:

@@ -114,6 +114,7 @@ def get_friend_year_recap(
     year: int | None = Query(default=None, ge=1900, le=2100),
     friend: str = Depends(get_viewable_friend),
     db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
 ):
     """Return the friend's year recap, unless they hid it on their profile."""
     user = db.query(models.User).filter(models.User.username == friend).first()
@@ -123,4 +124,4 @@ def get_friend_year_recap(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="This user hid their year recap",
         )
-    return without_notes(build_year_recap(db, friend, year))
+    return without_notes(build_year_recap(db, friend, year, viewer=username))

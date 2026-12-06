@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from app import models, schemas
 from app.enums import MediaType
+from app.services.achievements.xp import RARITY_POINTS
 from app.services.profile_stats import FINISHED_STATUSES, finished_counts
 
 GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
@@ -344,15 +345,60 @@ def watching_year(per_day: DayValues) -> schemas.RecapWatching | None:
     )
 
 
+def finish_tempo(entries: list[models.MediaEntry], year: int) -> schemas.RecapTempo | None:
+    """Quickest and slowest finish of the year, start to finish day; movies are a single sitting.
+
+    Ties go to the later finish, then the title. None without two different entries.
+    """
+    spans = []
+    for entry in entries:
+        end = finish_day(entry, year)
+        if end is None or entry.started_at is None or entry.media_type == MediaType.MOVIE.value:
+            continue
+        start = to_day(entry.started_at)
+        if start <= end:
+            spans.append(schemas.RecapSpan(entry=entry, days=(end - start).days + 1, start=start, end=end))
+    if len(spans) < 2:
+        return None
+    fastest = min(spans, key=lambda s: (s.days, -s.end.toordinal(), s.entry.title.lower()))
+    longest = min(spans, key=lambda s: (-s.days, -s.end.toordinal(), s.entry.title.lower()))
+    if fastest is longest:  # Every span is equally long.
+        return None
+    return schemas.RecapTempo(fastest=fastest, longest=longest)
+
+
+def year_achievements(
+    achievements: list[schemas.Achievement], year: int, limit: int = 3
+) -> schemas.RecapAchievements | None:
+    """Tiers unlocked in the year, with the rarest ones (then latest unlock, then id) first."""
+    tiers = [
+        schemas.RecapAchievementTier(
+            id=a.id, kind=a.kind, category=a.category, year=a.year, tier=index,
+            threshold=tier.threshold, rarity=tier.rarity, unlocked_at=tier.unlocked_at,
+        )
+        for a in achievements
+        for index, tier in enumerate(a.tiers)
+        if tier.unlocked and tier.unlocked_at is not None and tier.unlocked_at.year == year
+    ]
+    if not tiers:
+        return None
+    tiers.sort(key=lambda t: (-RARITY_POINTS[t.rarity], -t.unlocked_at.toordinal(), t.id))
+    return schemas.RecapAchievements(
+        count=len(tiers), rarity_counts=Counter(t.rarity for t in tiers), rarest=tiers[:limit]
+    )
+
+
 def build_recap(
     entries: list[models.MediaEntry],
     year: int,
     today: date,
     friend_entries: dict[str, list[models.MediaEntry]] | None = None,
+    achievements: list[schemas.Achievement] | None = None,
 ) -> schemas.YearRecapResponse:
     """Everything the recap slides show for one user's year.
 
     friend_entries (username -> entries) feeds the friends slide; leave it out in friend view.
+    achievements are the user's evaluated tracks; the caller drops what the viewer may not see.
     """
     days_by_entry = [(entry, activity_days(entry, year)) for entry in entries]
     active = [(entry, days) for entry, days in days_by_entry if days]
@@ -507,4 +553,6 @@ def build_recap(
         watching=watching,
         longest_play_day=longest_play_day,
         biggest_episode_day=biggest_episode_day,
+        tempo=finish_tempo(entries, year),
+        achievements=year_achievements(achievements or [], year),
     )

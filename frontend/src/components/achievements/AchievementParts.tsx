@@ -33,7 +33,11 @@ export function formatDay(locale: string, day: string): string {
 }
 
 // Name with the year in front for seasonal tracks.
-export function trackTitle(t: ReturnType<typeof useT>, achievement: Achievement, index: number): string {
+export function trackTitle(
+  t: ReturnType<typeof useT>,
+  achievement: Pick<Achievement, 'kind' | 'year'>,
+  index: number,
+): string {
   const name = tierName(t, achievement.kind, index);
   return achievement.year ? `${achievement.year} · ${name}` : name;
 }

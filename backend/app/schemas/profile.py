@@ -297,6 +297,43 @@ class RecapRecordDay(BaseModel):
     titles: list[str]
 
 
+class RecapSpan(BaseModel):
+    """An entry finished in the year and how long it took, start and finish day included."""
+
+    entry: MediaEntryResponse
+    days: int
+    start: date
+    end: date
+
+
+class RecapTempo(BaseModel):
+    """The quickest and the slowest finish of the year (movies excluded)."""
+
+    fastest: RecapSpan
+    longest: RecapSpan
+
+
+class RecapAchievementTier(BaseModel):
+    """One achievement tier unlocked in the year."""
+
+    id: str
+    kind: str
+    category: AchievementCategory
+    year: int | None = None
+    tier: int  # Index of the tier in its track; the frontend names tiers by index.
+    threshold: int
+    rarity: AchievementRarity
+    unlocked_at: date
+
+
+class RecapAchievements(BaseModel):
+    """Achievement tiers unlocked in the year (only tiers with a known unlock day)."""
+
+    count: int
+    rarity_counts: dict[AchievementRarity, int]
+    rarest: list[RecapAchievementTier]  # Up to three, rarest first.
+
+
 class YearRecapResponse(BaseModel):
     """Yearly recap of one user's activity, for the slideshow page."""
 
@@ -339,6 +376,8 @@ class YearRecapResponse(BaseModel):
     watching: RecapWatching | None = None
     longest_play_day: RecapRecordDay | None = None
     biggest_episode_day: RecapRecordDay | None = None
+    tempo: RecapTempo | None = None  # Needs two finishes with a start day.
+    achievements: RecapAchievements | None = None  # None when nothing was unlocked in the year.
 
 
 class SecretUnlockResponse(BaseModel):

@@ -49,6 +49,8 @@ export const recapMessages = {
   'recap.n.episode': { en: '{count} episodes', de: '{count} Episoden' },
   'recap.n.episode_one': { en: '{count} episode', de: '{count} Episode' },
   'recap.n.hour': { en: '{hours} h', de: '{hours} Std.' },
+  'recap.n.month': { en: '{count} months', de: '{count} Monate' },
+  'recap.n.monthDat': { en: '{count} months', de: '{count} Monaten' },
   'recap.n.ratedFinish': { en: '{count} rated finishes', de: '{count} bewertete Abschlüsse' },
   'recap.n.ratedFinish_one': { en: '{count} rated finish', de: '{count} bewerteten Abschluss' },
 
@@ -227,6 +229,17 @@ export const recapMessages = {
   'recap.marathon.subtitle': { en: 'The days you really went for it.', de: 'Die Tage, an denen du es wissen wolltest.' },
   'recap.marathon.playDay': { en: 'Longest play day: {date} ({amount})', de: 'Längster Spieltag: {date} ({amount})' },
   'recap.marathon.episodeDay': { en: 'Most episodes in a day: {date} ({amount})', de: 'Meiste Episoden an einem Tag: {date} ({amount})' },
+  'recap.tempo.label': { en: 'Tempo', de: 'Tempo' },
+  'recap.tempo.eyebrow': { en: 'Sprint and marathon', de: 'Sprint und Marathon' },
+  'recap.tempo.title': { en: 'You raced through {title}', de: 'Durch {title} bist du gerast' },
+  'recap.tempo.subtitle': { en: '{title} stayed with you for {span}.', de: '{title} hat dich {span} begleitet.' },
+  'recap.tempo.fastest': { en: 'Finished in {span}', de: 'In {span} beendet' },
+  'recap.tempo.longest': { en: '{span} together', de: '{span} zusammen' },
+  'recap.achievements.label': { en: 'Achievements', de: 'Erfolge' },
+  'recap.achievements.eyebrow': { en: 'Trophy cabinet', de: 'Trophäenschrank' },
+  'recap.achievements.title': { en: '{value} achievements unlocked', de: '{value} Erfolge freigeschaltet' },
+  'recap.achievements.title_one': { en: '{value} achievement unlocked', de: '{value} Erfolg freigeschaltet' },
+  'recap.achievements.subtitle': { en: 'And these were the rarest of your year.', de: 'Und das waren die seltensten des Jahres.' },
 
   // Fun equivalents of the year's hours; {count} is the highlighted number.
   'recap.fun.heading': { en: 'In that time you could also have…', de: 'In der Zeit hättest du auch …' },

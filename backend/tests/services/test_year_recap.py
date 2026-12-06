@@ -1,12 +1,13 @@
 from datetime import date, datetime, timezone
 
-from app import models
+from app import models, schemas
 from app.services.year_recap import (
     activity_days,
     available_years,
     build_recap,
     day_values,
     display_title,
+    finish_tempo,
     is_revealed,
     longest_streak,
     months_elapsed,
@@ -18,6 +19,7 @@ from app.services.year_recap import (
     shared_with_friends,
     title_key,
     top_counts,
+    year_achievements,
     year_summary,
 )
 
@@ -281,3 +283,47 @@ def test_day_values_skips_bad_keys_and_values():
     values = {"2027-01-01": 30, "bad": 5, "2027-01-02": 0, "2027-01-03": "x", "2026-01-01": 9}
     assert day_values(values, 2027) == {date(2027, 1, 1): 30}
     assert day_values(None, 2027) == {}
+
+
+def finished(id, start, end, **fields):
+    values = {"title": f"T{id}", "status": "Played", **fields}
+    return entry(id, started_at=start, finished_at=end, **values)
+
+
+def test_finish_tempo_needs_two_different_spans_and_skips_movies():
+    quick = finished(1, utc(2025, 3, 1), utc(2025, 3, 2))
+    slow = finished(2, utc(2024, 11, 1), utc(2025, 3, 2))
+    movie = finished(3, utc(2025, 5, 1), utc(2025, 5, 1), media_type="Movie", status="Watched")
+    assert finish_tempo([quick, movie], 2025) is None  # the movie is no candidate
+    assert finish_tempo([quick, finished(4, utc(2025, 6, 1), utc(2025, 6, 2))], 2025) is None  # same length
+    assert finish_tempo([quick, finished(5, utc(2025, 4, 1), utc(2025, 3, 1))], 2025) is None  # start after finish
+    tempo = build_recap([quick, slow, movie], 2025, TODAY).tempo
+    assert (tempo.fastest.entry.id, tempo.fastest.days, tempo.fastest.start) == (1, 2, date(2025, 3, 1))
+    assert (tempo.longest.entry.id, tempo.longest.days) == (2, 122)
+    # Ties go to the later finish.
+    later = finished(6, utc(2025, 6, 1), utc(2025, 6, 2))
+    assert finish_tempo([quick, later, slow], 2025).fastest.entry.id == 6
+
+
+def test_year_achievements_filters_the_year_and_ranks_the_rarest():
+    def track(id, *tiers):
+        return schemas.Achievement(
+            id=id, kind=id, category="collection", value=0,
+            tiers=[
+                schemas.AchievementTier(threshold=n, rarity=rarity, unlocked=day is not None, unlocked_at=day)
+                for n, (rarity, day) in enumerate(tiers, start=1)
+            ],
+        )
+
+    earned = [
+        track("a", ("Bronze", date(2025, 1, 1)), ("Gold", date(2025, 2, 1)), ("Mythic", None)),
+        track("b", ("Gold", date(2025, 3, 1)), ("Platinum", date(2024, 3, 1))),
+        track("c", ("Silver", date(2025, 4, 1))),
+    ]
+    result = year_achievements(earned, 2025)
+    assert result.count == 4
+    assert result.rarity_counts == {"Bronze": 1, "Silver": 1, "Gold": 2}
+    assert [(t.id, t.tier, t.rarity) for t in result.rarest] == [("b", 0, "Gold"), ("a", 1, "Gold"), ("c", 0, "Silver")]
+    assert year_achievements(earned, 2023) is None
+    assert build_recap([], 2025, TODAY).achievements is None
+    assert build_recap([], 2025, TODAY, achievements=earned).achievements.count == 4

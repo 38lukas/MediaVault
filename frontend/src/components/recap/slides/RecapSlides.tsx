@@ -3,6 +3,9 @@
 import { type ReactNode } from 'react';
 import Link from 'next/link';
 import { Box, Button, Typography } from '@mui/material';
+import { AchievementBadge } from '@/components/achievements/AchievementBadge';
+import { RarityLabel, trackTitle } from '@/components/achievements/AchievementParts';
+import { kindIcon } from '@/components/achievements/catalog';
 import { StarRating } from '@/components/common/StarRating';
 import { RecapShareButton } from '@/components/recap/RecapShareCard';
 import { CountUp } from '@/components/recap/CountUp';
@@ -14,7 +17,7 @@ import { LANGUAGE_LOCALES, type Language, type TFunction } from '@/i18n';
 import { mediaPluralLabel } from '@/i18n/labels';
 import { richText } from '@/i18n/rich';
 import { mediaDisplayTitle } from '@/types/media';
-import type { YearRecap } from '@/types/profile';
+import { ACHIEVEMENT_RARITIES, type YearRecap } from '@/types/profile';
 import { percentChange } from '@/utils/recap';
 import { FriendsSlide } from './FriendsSlide';
 import { PosterRow } from './PosterRow';
@@ -32,12 +35,14 @@ const SLIDE_ORDER = [
   'rhythm',
   'months',
   'most-logged',
+  'tempo',
   'ratings',
   'types',
   'time',
   'gaming',
   'watching',
   'marathon',
+  'achievements',
   'totals',
   'compare',
   'outro',
@@ -675,6 +680,88 @@ export function buildRecapSlides(
               caption: t('recap.n.day', { count: days }),
             }))}
           />
+        </>
+      ),
+    });
+  }
+
+  if (recap.tempo) {
+    const { fastest, longest } = recap.tempo;
+    // Days up to two months, then months; dative for the German "In ... beendet".
+    const span = (days: number, dative = false) =>
+      days < 60
+        ? t(dative ? 'recap.n.dayDat' : 'recap.n.day', { count: days })
+        : t(dative ? 'recap.n.monthDat' : 'recap.n.month', { count: Math.round(days / 30.44) });
+    slides.push({
+      id: 'tempo',
+      label: t('recap.tempo.label'),
+      content: (
+        <>
+          <SlideHeading
+            eyebrow={t('recap.tempo.eyebrow')}
+            title={richText(t('recap.tempo.title'), {
+              title: <Highlight>{mediaDisplayTitle(fastest.entry)}</Highlight>,
+            })}
+            subtitle={t('recap.tempo.subtitle', {
+              title: mediaDisplayTitle(longest.entry),
+              span: span(longest.days),
+            })}
+          />
+          <PosterRow
+            items={[
+              { entry: fastest.entry, caption: t('recap.tempo.fastest', { span: span(fastest.days, true) }) },
+              { entry: longest.entry, caption: t('recap.tempo.longest', { span: span(longest.days) }) },
+            ]}
+          />
+        </>
+      ),
+    });
+  }
+
+  if (recap.achievements) {
+    const unlocked = recap.achievements;
+    slides.push({
+      id: 'achievements',
+      label: t('recap.achievements.label'),
+      content: (
+        <>
+          <SlideHeading
+            eyebrow={t('recap.achievements.eyebrow')}
+            title={richText(t('recap.achievements.title', { count: unlocked.count }), {
+              value: <Highlight>{count(unlocked.count)}</Highlight>,
+            })}
+            subtitle={t('recap.achievements.subtitle')}
+          />
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2.5, mb: 4 }}>
+            {[...ACHIEVEMENT_RARITIES].reverse().map((rarity) =>
+              unlocked.rarity_counts[rarity] ? (
+                <Box key={rarity} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <AchievementBadge rarity={rarity} size={18} animated={false} />
+                  <Typography component="span" sx={{ fontWeight: 800 }}>
+                    {num(unlocked.rarity_counts[rarity] ?? 0)}
+                  </Typography>
+                  <RarityLabel rarity={rarity} />
+                </Box>
+              ) : null,
+            )}
+          </Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 2, md: 4 } }}>
+            {unlocked.rarest.map((item) => (
+              <Box
+                key={`${item.id}-${item.tier}`}
+                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: 150, textAlign: 'center' }}
+              >
+                <AchievementBadge rarity={item.rarity} icon={kindIcon(item.kind)} size={84} />
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {trackTitle(t, item, item.tier)}
+                </Typography>
+                <RarityLabel rarity={item.rarity} />
+                <Typography variant="caption" color="text.secondary">
+                  {formatDay(item.unlocked_at, locale)}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
         </>
       ),
     });

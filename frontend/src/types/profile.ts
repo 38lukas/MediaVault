@@ -221,6 +221,31 @@ export interface YearRecap {
   } | null;
   longest_play_day?: RecapRecordDay | null; // amount = minutes
   biggest_episode_day?: RecapRecordDay | null; // amount = episodes
+  tempo?: { fastest: RecapSpan; longest: RecapSpan } | null; // Quickest and slowest finish; movies excluded.
+  // Achievement tiers unlocked in the year; friend view leaves out secrets the viewer has not found.
+  achievements?: {
+    count: number;
+    rarity_counts: Partial<Record<AchievementRarity, number>>;
+    rarest: RecapAchievementTier[]; // Up to three, rarest first.
+  } | null;
+}
+
+export interface RecapSpan {
+  entry: MediaItem;
+  days: number; // Start and finish day included.
+  start: string;
+  end: string;
+}
+
+export interface RecapAchievementTier {
+  id: string;
+  kind: string;
+  category: AchievementCategory;
+  year: number | null;
+  tier: number; // Index of the tier in its track.
+  threshold: number;
+  rarity: AchievementRarity;
+  unlocked_at: string;
 }
 
 export interface RecapRecordDay {

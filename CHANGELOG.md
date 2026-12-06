@@ -20,6 +20,11 @@ benannt wird.
 - Drei neue Folien ab dem Recap 2027: „Dein Spieljahr“ (Stunden, Spieltage, Top-Spiele),
   „Dein Serienjahr“ (Episoden, Serientage, Top-Serien) und „Marathon-Tage“ (längster Spieltag,
   meiste Episoden an einem Tag).
+- Neue Folie „Tempo“: der schnellste und der längste Abschluss des Jahres, vom Start- bis zum
+  Abschlusstag (ohne Filme).
+- Neue Folie „Erfolge“: Zahl der im Jahr freigeschalteten Erfolge, Aufteilung nach Seltenheit
+  und die drei seltensten. In der Freundesansicht bleiben geheime Erfolge verborgen, die man
+  selbst noch nicht gefunden hat.
 - Die Spielzeit im Recap wird ab 2027 aus den Tageswerten des Tagebuchs berechnet und zeigt
   damit die tatsächlich im Jahr gespielte Zeit.
 
