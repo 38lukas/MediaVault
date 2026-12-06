@@ -1,21 +1,19 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git show:*)",
-      "Bash(npm run lint:*)",
-      "Bash(npm run build:*)",
-      "Bash(python -m compileall:*)",
-      "Bash(pytest:*)",
-      "Bash(python -m pytest:*)"
+      "Bash(git:*)", "PowerShell(git:*)",
+      "Bash(gh:*)", "PowerShell(gh:*)",
+      "Bash(npm run lint:*)", "PowerShell(npm run lint:*)",
+      "Bash(npm run build:*)", "PowerShell(npm run build:*)",
+      "Bash(python -m compileall:*)", "PowerShell(python -m compileall:*)",
+      "Bash(pytest:*)", "PowerShell(pytest:*)",
+      "Bash(python -m pytest:*)", "PowerShell(python -m pytest:*)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .\\.claude\\scripts\\validate.ps1:*)"
     ],
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",
-      "Read(./.env.*.local)",
-      "Bash(git push --force:*)"
+      "Read(./.env.*.local)"
     ]
   }
 }
