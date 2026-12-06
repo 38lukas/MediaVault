@@ -6,6 +6,7 @@ import { useLocale, useT } from '@/i18n';
 import { richText } from '@/i18n/rich';
 import { palette } from '@/lib/palette';
 import { funKey, pickFunEquivalents } from '@/utils/funEquivalents';
+import { stagger } from './slides/SlideParts';
 
 // "In that time you could also have…": three silly comparisons for the year's hours, with a dice to reroll.
 export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; seed: number }) {
@@ -14,6 +15,8 @@ export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; s
   const [round, setRound] = useState(0);
   const picks = pickFunEquivalents(totalMinutes, seed + round * 7919);
   if (picks.length === 0) return null;
+  // On slide entry the block follows the (up to five) stats above it; a reroll fades in right away.
+  const first = round === 0 ? 7 : 0;
 
   const format = (times: number) =>
     times < 10
@@ -24,12 +27,12 @@ export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; s
     <Box sx={{ mt: 4, width: '100%' }}>
       <Typography
         variant="overline"
-        sx={{ display: 'block', textAlign: 'center', color: 'text.secondary', fontWeight: 700, letterSpacing: 1.5 }}
+        sx={{ display: 'block', textAlign: 'center', color: 'text.secondary', fontWeight: 700, letterSpacing: 1.5, ...stagger(6) }}
       >
         {t('recap.fun.heading')}
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 1 }}>
-        {picks.map(({ item, times }) => (
+        {picks.map(({ item, times }, index) => (
           <Box
             key={`${round}:${item.id}`}
             sx={{
@@ -43,9 +46,7 @@ export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; s
               borderRadius: 2,
               border: `1px solid ${palette.borderSubtle}`,
               backgroundColor: 'rgba(0,0,0,0.25)',
-              '@keyframes funIn': { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'none' } },
-              animation: 'funIn 0.35s ease both',
-              '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+              ...stagger(first + index),
             }}
           >
             <Box component="span" aria-hidden sx={{ fontSize: '1.9rem', lineHeight: 1 }}>
@@ -63,7 +64,7 @@ export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; s
           </Box>
         ))}
       </Box>
-      <Box sx={{ textAlign: 'center', mt: 1.5 }}>
+      <Box sx={{ textAlign: 'center', mt: 1.5, ...stagger(10) }}>
         <Button size="small" color="inherit" onClick={() => setRound((value) => value + 1)} sx={{ color: 'text.secondary' }}>
           🎲 {t('recap.fun.shuffle')}
         </Button>

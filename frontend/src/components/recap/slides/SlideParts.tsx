@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import { keyframes } from '@emotion/react';
 import { Box, Typography } from '@mui/material';
 import { TYPE_FILTER_ICONS } from '@/lib/icons';
 import { palette } from '@/lib/palette';
@@ -9,9 +10,42 @@ import { type TypeFilter } from '@/types/media';
 import type { RecapCountGroup } from '@/types/profile';
 import { groupLabel } from './format';
 
+const NO_MOTION = { '@media (prefers-reduced-motion: reduce)': { animation: 'none' } };
+
+// Only a start keyframe and fill-mode backwards: hidden during the delay, and afterwards the
+// element is back on its own styles (hover transforms keep working).
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(10px); }
+`;
+const growUp = keyframes`
+  from { transform: scaleY(0); }
+`;
+const growRight = keyframes`
+  from { transform: scaleX(0); }
+`;
+const pulse = keyframes`
+  50% { filter: brightness(1.5); box-shadow: 0 0 14px ${palette.primary}; }
+`;
+
+const STEP_MS = 100;
+const MAX_DELAY_MS = 1100; // 1100 + 350 ms: every element is in place 1.45 s after the slide appears
+const staggerDelay = (index: number) => Math.min(index * STEP_MS, MAX_DELAY_MS);
+const riseAt = (delayMs: number) => ({ animation: `${rise} 0.35s ease ${delayMs}ms backwards`, ...NO_MOTION });
+
+// Staggered slide entrance: the element with this index fades and rises in after the ones before it.
+export const stagger = (index: number) => riseAt(staggerDelay(index));
+
+// Same for parts that don't know their index: each one takes its position among its siblings.
+const staggerSiblings = (start: number) => ({
+  ...stagger(start),
+  ...Object.fromEntries(
+    [2, 3, 4, 5, 6].map((n) => [`&:nth-of-type(${n})`, { animationDelay: `${staggerDelay(start + n - 1)}ms` }]),
+  ),
+});
+
 export function SlideHeading({ eyebrow, title, subtitle }: { eyebrow: string; title: ReactNode; subtitle?: ReactNode }) {
   return (
-    <Box sx={{ textAlign: 'center', mb: { xs: 3, md: 4 } }}>
+    <Box sx={{ textAlign: 'center', mb: { xs: 3, md: 4 }, ...stagger(0) }}>
       <Typography
         variant="overline"
         sx={{ color: palette.primary, fontWeight: 700, letterSpacing: 2, lineHeight: 1.5 }}
@@ -44,7 +78,7 @@ export function Highlight({ children }: { children: ReactNode }) {
 
 export function BigStat({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <Box sx={{ textAlign: 'center', minWidth: 120 }}>
+    <Box sx={{ textAlign: 'center', minWidth: 120, ...staggerSiblings(1) }}>
       <Typography
         component="p"
         sx={{
@@ -78,8 +112,9 @@ export function StatRow({ children }: { children: ReactNode }) {
   );
 }
 
-// Card with a small caption, used for the secondary facts under a chart.
-export function FactCard({ caption, children }: { caption: string; children: ReactNode }) {
+// Card with a small caption, used for the secondary facts under a chart. `start` is the stagger
+// index of the first card in its row (1 = directly after the heading).
+export function FactCard({ caption, children, start = 1 }: { caption: string; children: ReactNode; start?: number }) {
   return (
     <Box
       sx={{
@@ -90,6 +125,7 @@ export function FactCard({ caption, children }: { caption: string; children: Rea
         borderRadius: 2,
         border: `1px solid ${palette.borderSubtle}`,
         backgroundColor: 'rgba(0,0,0,0.25)',
+        ...staggerSiblings(start),
       }}
     >
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>
@@ -100,13 +136,17 @@ export function FactCard({ caption, children }: { caption: string; children: Rea
   );
 }
 
-// Vertical bars with labels; the highest bar is drawn in the primary color.
+// Vertical bars with labels; the highest bar is drawn in the primary color. On entry the bars
+// grow left to right (done after at most 1.1 s), then the highest one pulses once.
 export function ColumnChart({ bars }: { bars: { label: string; value: number; title: string }[] }) {
   const max = Math.max(0, ...bars.map((bar) => bar.value));
+  const step = Math.min(60, 500 / bars.length);
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: { xs: 0.5, sm: 1 }, height: 180, width: '100%' }}>
-      {bars.map((bar) => {
+      {bars.map((bar, index) => {
         const top = max > 0 && bar.value === max;
+        const delay = Math.round(100 + index * step);
+        const grow = `${growUp} 0.5s ease ${delay}ms backwards`;
         return (
           <Box
             key={bar.label}
@@ -122,7 +162,10 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
               gap: 0.5,
             }}
           >
-            <Typography variant="caption" sx={{ color: top ? palette.primary : 'text.secondary', fontWeight: 600 }}>
+            <Typography
+              variant="caption"
+              sx={{ color: top ? palette.primary : 'text.secondary', fontWeight: 600, ...riseAt(delay + 250) }}
+            >
               {bar.value > 0 ? bar.value : ''}
             </Typography>
             <Box
@@ -133,7 +176,9 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
                 minHeight: 3,
                 borderRadius: '4px 4px 1px 1px',
                 backgroundColor: top ? palette.primary : bar.value > 0 ? 'rgba(255,255,255,0.28)' : palette.borderMuted,
-                transition: 'height 0.4s ease',
+                transformOrigin: 'bottom',
+                animation: top ? `${grow}, ${pulse} 0.6s ease ${delay + 500}ms` : grow,
+                ...NO_MOTION,
               }}
             />
             <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>
@@ -147,17 +192,18 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
 }
 
 // Ranked top list with horizontal bars, one per name.
-export function RankList({ group }: { group: RecapCountGroup }) {
+// `start` is the stagger index of the heading; the rows follow it.
+export function RankList({ group, start = 1 }: { group: RecapCountGroup; start?: number }) {
   const t = useT();
   const max = Math.max(1, ...group.items.map((item) => item.count));
   return (
     <Box sx={{ flex: '1 1 15rem', minWidth: 0, maxWidth: 360 }}>
-      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.25, color: palette.primary }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.25, color: palette.primary, ...stagger(start) }}>
         {groupLabel(t, group.label)}
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         {group.items.map((item, index) => (
-          <Box key={item.name}>
+          <Box key={item.name} sx={stagger(start + 1 + index)}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.4 }}>
               <Typography variant="body2" noWrap sx={{ fontWeight: index === 0 ? 700 : 500 }}>
                 {index + 1}. {item.name}
@@ -173,6 +219,9 @@ export function RankList({ group }: { group: RecapCountGroup }) {
                   height: '100%',
                   borderRadius: 3,
                   backgroundColor: index === 0 ? palette.primary : 'rgba(255,255,255,0.35)',
+                  transformOrigin: 'left',
+                  animation: `${growRight} 0.5s ease ${Math.min(staggerDelay(start + 1 + index), 900)}ms backwards`,
+                  ...NO_MOTION,
                 }}
               />
             </Box>
@@ -186,22 +235,24 @@ export function RankList({ group }: { group: RecapCountGroup }) {
 export function GroupColumns({ groups }: { groups: RecapCountGroup[] }) {
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 3, md: 5 }, width: '100%' }}>
-      {groups.map((group) => (
-        <RankList key={group.label} group={group} />
+      {groups.map((group, index) => (
+        <RankList key={group.label} group={group} start={index + 1} />
       ))}
     </Box>
   );
 }
 
-// One card per media type: icon, big number, label.
+// One card per media type: icon, big number, label. `start` is the stagger index of the first card.
 export function TypeCards({
   rows,
+  start = 1,
 }: {
   rows: { key: string; icon: TypeFilter; value: number; label: string; highlight: boolean }[];
+  start?: number;
 }) {
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
-      {rows.map(({ key, icon, value, label, highlight }) => {
+      {rows.map(({ key, icon, value, label, highlight }, index) => {
         const Icon = TYPE_FILTER_ICONS[icon];
         return (
           <Box
@@ -214,6 +265,7 @@ export function TypeCards({
               textAlign: 'center',
               border: `1px solid ${highlight ? palette.primary : palette.borderSubtle}`,
               backgroundColor: 'rgba(0,0,0,0.25)',
+              ...stagger(index + start),
             }}
           >
             <Icon sx={{ color: palette.primary, fontSize: 30, mb: 0.5 }} />

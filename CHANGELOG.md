@@ -25,6 +25,8 @@ benannt wird.
 - Neue Folie „Erfolge“: Zahl der im Jahr freigeschalteten Erfolge, Aufteilung nach Seltenheit
   und die drei seltensten. In der Freundesansicht bleiben geheime Erfolge verborgen, die man
   selbst noch nicht gefunden hat.
+- Die Folien bauen sich animiert auf: Überschrift, Zahlen, Karten und Poster erscheinen
+  nacheinander, Diagrammbalken wachsen und der höchste Balken leuchtet kurz auf.
 - Die Spielzeit im Recap wird ab 2027 aus den Tageswerten des Tagebuchs berechnet und zeigt
   damit die tatsächlich im Jahr gespielte Zeit.
 

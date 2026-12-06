@@ -21,7 +21,7 @@ import { ACHIEVEMENT_RARITIES, type YearRecap } from '@/types/profile';
 import { percentChange } from '@/utils/recap';
 import { FriendsSlide } from './FriendsSlide';
 import { PosterRow } from './PosterRow';
-import { SlideHeading, Highlight, BigStat, StatRow, FactCard, ColumnChart, RankList, GroupColumns, TypeCards } from './SlideParts';
+import { SlideHeading, Highlight, BigStat, StatRow, FactCard, ColumnChart, RankList, GroupColumns, TypeCards, stagger } from './SlideParts';
 import { TYPE_ROWS, formatDay, monthName, weekdayName, oneDecimal, formatHours, verbFor } from './format';
 
 // Display order: this year from softer facts (taste, habits) to the hard totals,
@@ -169,6 +169,7 @@ export function buildRecapSlides(
                     textAlign: 'center',
                     border: `1px solid ${now > before ? palette.primary : palette.borderSubtle}`,
                     backgroundColor: 'rgba(0,0,0,0.25)',
+                    ...stagger(rowIndex + 1),
                   }}
                 >
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -278,6 +279,7 @@ export function buildRecapSlides(
         {finishedRows.length > 0 && (
           <Box sx={{ mt: 4 }}>
             <TypeCards
+              start={4}
               rows={finishedRows.map(({ key, mediaType, icon }) => ({
                 key,
                 icon,
@@ -322,13 +324,13 @@ export function buildRecapSlides(
             }))}
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3, width: '100%' }}>
-            <FactCard caption={t('recap.months.quietest')}>
+            <FactCard start={3} caption={t('recap.months.quietest')}>
               {monthName(quietest.month, locale)} · {t('recap.n.log', { count: quietest.logs })}
             </FactCard>
-            <FactCard caption={t('recap.months.avgActive')}>
+            <FactCard start={3} caption={t('recap.months.avgActive')}>
               {oneDecimal(recap.average_active_per_month, locale)}
             </FactCard>
-            <FactCard caption={t('recap.months.logsTotal')}>{num(recap.total_logs)}</FactCard>
+            <FactCard start={3} caption={t('recap.months.logsTotal')}>{num(recap.total_logs)}</FactCard>
           </Box>
         </>
       ),
@@ -360,6 +362,7 @@ export function buildRecapSlides(
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3, width: '100%' }}>
             <FactCard
+              start={3}
               caption={t('recap.rhythm.busiestDay', {
                 date: formatDay(day.date, locale),
                 titles: t('recap.n.title', { count: day.logs }),
@@ -368,7 +371,7 @@ export function buildRecapSlides(
               {day.titles.join(', ')}
             </FactCard>
             {streak && (
-              <FactCard caption={t('recap.rhythm.longestStreak')}>
+              <FactCard start={3} caption={t('recap.rhythm.longestStreak')}>
                 <CountUp
                   value={streak.days}
                   format={(v) => t('recap.n.day', { count: Math.round(v) })}
@@ -464,11 +467,12 @@ export function buildRecapSlides(
           >
             {!allNew && (
               <PosterRow
+                start={4}
                 items={[{ entry: eras.oldest.entry, caption: String(eras.oldest.release_year) }]}
               />
             )}
             {eras.decades.length > 1 && (
-              <RankList group={{ label: t('recap.eras.byDecade'), items: eras.decades }} />
+              <RankList start={4} group={{ label: t('recap.eras.byDecade'), items: eras.decades }} />
             )}
           </Box>
         </>
@@ -539,6 +543,7 @@ export function buildRecapSlides(
           </StatRow>
           <Box sx={{ mt: 4, width: '100%' }}>
             <PosterRow
+              start={3}
               items={gaming.top.map(({ entry, minutes }) => ({
                 entry,
                 caption: t('recap.n.hour', { hours: formatHours(minutes, locale) }),
@@ -573,6 +578,7 @@ export function buildRecapSlides(
           </StatRow>
           <Box sx={{ mt: 4, width: '100%' }}>
             <PosterRow
+              start={3}
               items={watching.top.map(({ entry, episodes }) => ({
                 entry,
                 caption: t('recap.n.episode', { count: episodes }),
@@ -732,7 +738,7 @@ export function buildRecapSlides(
             })}
             subtitle={t('recap.achievements.subtitle')}
           />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2.5, mb: 4 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2.5, mb: 4, ...stagger(1) }}>
             {[...ACHIEVEMENT_RARITIES].reverse().map((rarity) =>
               unlocked.rarity_counts[rarity] ? (
                 <Box key={rarity} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -746,10 +752,10 @@ export function buildRecapSlides(
             )}
           </Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 2, md: 4 } }}>
-            {unlocked.rarest.map((item) => (
+            {unlocked.rarest.map((item, index) => (
               <Box
                 key={`${item.id}-${item.tier}`}
-                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: 150, textAlign: 'center' }}
+                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: 150, textAlign: 'center', ...stagger(index + 2) }}
               >
                 <AchievementBadge rarity={item.rarity} icon={kindIcon(item.kind)} size={84} />
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -797,7 +803,7 @@ export function buildRecapSlides(
             </FactCard>
           )}
         </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1.5, ...stagger(2) }}>
           <Button variant="outlined" startIcon={<ReplayIcon />} onClick={actions.onRestart}>
             {t('recap.outro.watchAgain')}
           </Button>

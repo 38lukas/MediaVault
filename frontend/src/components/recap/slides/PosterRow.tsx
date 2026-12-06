@@ -5,6 +5,7 @@ import { Box, Typography } from '@mui/material';
 import { palette } from '@/lib/palette';
 import { mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { FALLBACK_POSTER } from '@/lib/images';
+import { stagger } from './SlideParts';
 
 // Horizontal strip that scrolls with the mouse (click and drag) or the themed scrollbar;
 // touch devices keep their native swipe.
@@ -79,13 +80,15 @@ export function DragScroll({ children }: { children: ReactNode }) {
 }
 
 // Row of posters; display only, they cannot be clicked. With scroll the row is a
-// drag-to-scroll strip.
+// drag-to-scroll strip. `start` is the stagger index of the first poster.
 export function PosterRow({
   items,
   scroll = false,
+  start = 1,
 }: {
   items: { entry: MediaItem; caption: ReactNode }[];
   scroll?: boolean;
+  start?: number;
 }) {
   const posters = items.map(({ entry, caption }, index) => {
     const title = mediaDisplayTitle(entry);
@@ -98,7 +101,8 @@ export function PosterRow({
           // Hover lift as a visual touch only; the cards are not clickable.
           transition: 'transform 0.2s ease',
           '&:hover': { transform: 'translateY(-4px)' },
-          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+          ...stagger(index + start),
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none', animation: 'none' },
         }}
       >
         <Box

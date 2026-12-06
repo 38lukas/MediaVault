@@ -9,7 +9,7 @@ import { richText } from '@/i18n/rich';
 import { mediaDisplayTitle } from '@/types/media';
 import type { RecapFriend } from '@/types/profile';
 import { PosterRow } from './PosterRow';
-import { SlideHeading, Highlight } from './SlideParts';
+import { SlideHeading, Highlight, stagger } from './SlideParts';
 import { verbFor } from './format';
 
 // Friends who logged the same titles: one chip per friend, all shared titles in a scroll strip.
@@ -35,7 +35,7 @@ export function FriendsSlide({ friends }: { friends: RecapFriend[] }) {
         }
       />
       {friends.length > 1 && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1, mb: 3 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1, mb: 3, ...stagger(1) }}>
           {friends.map((item) => {
             const active = item.username === friend.username;
             return (
@@ -62,6 +62,7 @@ export function FriendsSlide({ friends }: { friends: RecapFriend[] }) {
       <PosterRow
         key={friend.username}
         scroll
+        start={friends.length > 1 ? 2 : 1}
         items={friend.titles.map((entry) => ({ entry, caption: mediaTypeLabel(t, entry.media_type) }))}
       />
     </>
