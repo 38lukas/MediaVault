@@ -3,7 +3,7 @@ import type {
   IgnoredGame,
   LinkedAccount,
   PlaytimeSyncResponse,
-  SteamSyncSettings,
+  SteamSettingsUpdate,
   SyncApplyItem,
   SyncCounts,
 } from '@/types/steam';
@@ -32,7 +32,7 @@ export const integrationsEndpoints = mediaApi.injectEndpoints({
       invalidatesTags: ['LinkedAccounts', 'SteamIgnored'],
     }),
 
-    updateSteamSettings: builder.mutation<LinkedAccount, Partial<SteamSyncSettings>>({
+    updateSteamSettings: builder.mutation<LinkedAccount, SteamSettingsUpdate>({
       query: (body) => ({ url: '/integrations/steam/settings', method: 'PATCH', body }),
       invalidatesTags: ['LinkedAccounts'],
     }),

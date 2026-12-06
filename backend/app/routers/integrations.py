@@ -178,7 +178,9 @@ def update_steam_settings(
 ):
     """Change Steam sync settings; only the fields sent are changed."""
     account = _steam_account(db, username)
-    updates = body.model_dump(exclude_none=True)
+    updates = body.model_dump(exclude_none=True, exclude={"api_key"})
+    if "api_key" in body.model_fields_set:
+        account.api_key = (body.api_key or "").strip() or None
     if updates.get("journal_mode") == "all" and account.journal_mode != "all":
         # Forget the last-played moments seen so far, so the next sync suggests the
         # last-played day of games that are already linked too.
@@ -219,7 +221,7 @@ def sync_steam(
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Synced a moment ago; try again in a minute")
 
     try:
-        owned = _steam_call(steam.fetch_owned_games, account.account_id)
+        owned = _steam_call(steam.fetch_owned_games, account.account_id, account.api_key)
         known = {row.source_game_id for row in _rows(db, username, STEAM) if row.entry_id is not None or row.ignored}
         to_map = [game.app_id for game in owned if game.minutes > 0 and game.app_id not in known]
         try:

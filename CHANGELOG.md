@@ -14,6 +14,10 @@ benannt wird.
 - Spiele und DLC: Jeder Tagebuch-Tag kann eine eigene Spielzeit haben; von Hand eintragbar,
   der Steam-Sync addiert neue Spielzeit automatisch zum zuletzt gespielten Tag.
 
+### Steam-Sync
+- Eigener Steam-API-Schlüssel in den Sync-Einstellungen: Damit entstehen automatische
+  Tagebuch-Tage auch dann, wenn der Server-Schlüssel zu einem anderen Steam-Konto gehört.
+
 ## [1.0.2] - 2026-12-06
 
 ### Behoben

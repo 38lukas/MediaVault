@@ -61,7 +61,7 @@ export function SettingRow({
   highlight,
 }: {
   title: string;
-  hint: string;
+  hint: ReactNode;
   control: ReactNode;
   highlight?: boolean;
 }) {

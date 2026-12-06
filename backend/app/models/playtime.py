@@ -39,6 +39,12 @@ class LinkedAccount(Base):
     linked_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     last_synced_at = Column(DateTime(timezone=True), nullable=True)
     last_sync_error = Column(String, nullable=True)
+    # The user's own Steam Web API key (plaintext), used instead of the server's; never sent to clients.
+    api_key = Column(String, nullable=True)
+
+    @property
+    def has_api_key(self) -> bool:
+        return bool(self.api_key)
 
     # Sync settings (Settings → Steam Sync).
     require_review = Column(Boolean, nullable=False, default=True, server_default="true")  # Confirm changes first.

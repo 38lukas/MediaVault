@@ -25,7 +25,11 @@ export interface LinkedAccount extends SteamSyncSettings {
   linked_at: string;
   last_synced_at: string | null;
   last_sync_error: string | null;
+  has_api_key: boolean; // An own Steam API key is stored; the key itself is never sent back.
 }
+
+// Only the settings that changed. api_key: a string sets the user's own key, null removes it.
+export type SteamSettingsUpdate = Partial<SteamSyncSettings> & { api_key?: string | null };
 
 // A game as Steam reported it; sent back unchanged when applying a review.
 export interface SyncGameSnapshot {

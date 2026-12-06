@@ -48,6 +48,24 @@ def test_private_game_details_raise():
         steam.parse_owned_games({})
 
 
+def test_user_key_wins_over_server_key(monkeypatch):
+    sent = []
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": {"games": []}}
+
+    monkeypatch.setattr(steam.httpx, "get", lambda url, params, timeout: sent.append(params["key"]) or Response())
+    monkeypatch.setenv("STEAM_API_KEY", "server")
+    steam.fetch_owned_games("76561197960287930", " mine ")
+    steam.fetch_owned_games("76561197960287930")
+    steam.fetch_owned_games("76561197960287930", "  ")
+    assert sent == ["mine", "server", "server"]
+
+
 def test_missing_api_key(monkeypatch):
     monkeypatch.delenv("STEAM_API_KEY")
     with pytest.raises(steam.SteamNotConfigured):

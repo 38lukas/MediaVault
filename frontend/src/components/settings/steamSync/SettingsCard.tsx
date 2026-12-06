@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Box, Button, Divider, MenuItem, Select, Stack, Switch } from '@mui/material';
+import { Alert, Box, Button, Divider, Link, MenuItem, Select, Stack, Switch, TextField } from '@mui/material';
 import {
   AddIcon,
   BlockIcon,
@@ -73,12 +73,20 @@ export function SettingsCard({ steam }: { steam: LinkedAccount }) {
   const changes = Object.fromEntries(
     Object.entries(draft).filter(([key, value]) => steam[key as keyof SteamSyncSettings] !== value),
   ) as Partial<SteamSyncSettings>;
-  const dirty = Object.keys(changes).length > 0;
+  // Typed key: replace; null: remove the saved key; undefined: leave it alone.
+  const [keyDraft, setKeyDraft] = useState<string | null>();
+  const newKey = keyDraft === null ? null : keyDraft?.trim() || undefined;
+  const dirty = Object.keys(changes).length > 0 || newKey !== undefined;
+
+  const handleDiscard = () => {
+    setDraft({});
+    setKeyDraft(undefined);
+  };
 
   const handleApply = async () => {
     try {
-      await updateSettings(changes).unwrap();
-      setDraft({});
+      await updateSettings(newKey === undefined ? changes : { ...changes, api_key: newKey }).unwrap();
+      handleDiscard();
     } catch {
       // Keep the draft so the user can try again.
     }
@@ -156,6 +164,41 @@ export function SettingsCard({ steam }: { steam: LinkedAccount }) {
             </Select>
           }
         />
+        <SettingRow
+          title={t('steam.settings.apiKey')}
+          hint={
+            <>
+              {t('steam.settings.apiKeyHint')}{' '}
+              <Link href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">
+                {t('steam.settings.apiKeyLink')}
+              </Link>
+            </>
+          }
+          control={
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+              <TextField
+                size="small"
+                type="password"
+                autoComplete="new-password"
+                value={keyDraft ?? ''}
+                onChange={(e) => setKeyDraft(e.target.value)}
+                placeholder={t(steam.has_api_key ? 'steam.settings.apiKeyReplace' : 'steam.settings.apiKeyPlaceholder')}
+                helperText={
+                  steam.has_api_key
+                    ? t(keyDraft === null ? 'steam.settings.apiKeyRemoving' : 'steam.settings.apiKeySaved')
+                    : undefined
+                }
+                slotProps={{ htmlInput: { 'aria-label': t('steam.settings.apiKey'), maxLength: 200 } }}
+                sx={{ width: { xs: 150, sm: 230 } }}
+              />
+              {steam.has_api_key && keyDraft !== null && (
+                <Button color="inherit" onClick={() => setKeyDraft(null)} sx={{ color: 'text.secondary' }}>
+                  {t('common.remove')}
+                </Button>
+              )}
+            </Box>
+          }
+        />
       </Stack>
       {updateState.isError && (
         <Alert severity="error" sx={{ mt: 2 }}>
@@ -167,7 +210,7 @@ export function SettingsCard({ steam }: { steam: LinkedAccount }) {
           {updateState.isLoading ? t('common.applying') : t('common.apply')}
         </Button>
         {dirty && !updateState.isLoading && (
-          <Button color="inherit" onClick={() => setDraft({})} sx={{ color: 'text.secondary' }}>
+          <Button color="inherit" onClick={handleDiscard} sx={{ color: 'text.secondary' }}>
             {t('common.discard')}
           </Button>
         )}

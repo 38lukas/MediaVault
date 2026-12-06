@@ -126,6 +126,16 @@ export const steamMessages = {
     de: 'So viel neue Spielzeit braucht es, bevor ein Spiel hinzugefügt oder sein Status geändert wird. Kurzes Starten zählt nicht.',
   },
   'steam.settings.minMinutesOff': { en: 'Any', de: 'Beliebig' },
+  'steam.settings.apiKey': { en: 'Own Steam API key', de: 'Eigener Steam-API-Schlüssel' },
+  'steam.settings.apiKeyHint': {
+    en: 'Steam only reports when you last played to a key that belongs to your own account. Without your own key, playtime is synced but no journal days are added automatically if the server key belongs to someone else.',
+    de: 'Steam verrät nur einem Schlüssel deines eigenen Kontos, wann du zuletzt gespielt hast. Ohne eigenen Schlüssel wird die Spielzeit abgeglichen, aber es entstehen keine automatischen Tagebuch-Tage, wenn der Server-Schlüssel jemand anderem gehört.',
+  },
+  'steam.settings.apiKeyLink': { en: 'Get your key from Steam', de: 'Schlüssel bei Steam holen' },
+  'steam.settings.apiKeyPlaceholder': { en: 'Paste key', de: 'Schlüssel einfügen' },
+  'steam.settings.apiKeyReplace': { en: 'Paste a new key to replace', de: 'Neuen Schlüssel einfügen zum Ersetzen' },
+  'steam.settings.apiKeySaved': { en: 'Key saved', de: 'Schlüssel gespeichert' },
+  'steam.settings.apiKeyRemoving': { en: 'Will be removed on Apply', de: 'Wird beim Übernehmen entfernt' },
   'steam.settings.saveFailed': { en: 'Settings could not be saved.', de: 'Einstellungen konnten nicht gespeichert werden.' },
 
   'steam.ignored.title': { en: 'Ignored games', de: 'Ignorierte Spiele' },

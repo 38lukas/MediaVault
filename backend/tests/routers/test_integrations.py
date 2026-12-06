@@ -16,12 +16,12 @@ def fake_steam(monkeypatch):
     owned = [steam.OwnedGame("620", "Portal 2", 90, NOW)]
     monkeypatch.setattr(steam, "resolve_steam_id", lambda profile: OTHER_ID if profile == "other" else STEAM_ID)
     monkeypatch.setattr(steam, "fetch_display_name", lambda steam_id: "Gabe")
-    monkeypatch.setattr(steam, "fetch_owned_games", lambda steam_id: owned)
+    monkeypatch.setattr(steam, "fetch_owned_games", lambda steam_id, api_key=None: owned)
     monkeypatch.setattr(igdb, "game_ids_for_steam_apps", lambda app_ids: {"620": 1})
     return owned
 
 
-def private(_):
+def private(*_):
     raise steam.SteamProfileError("Game details are private")
 
 
@@ -88,6 +88,27 @@ def test_update_settings_changes_only_sent_fields(client, db):
     assert (account.require_review, account.min_minutes, account.auto_sync) == (False, 30, True)
     bad = client.patch("/api/integrations/steam/settings", json={"min_minutes": 9999}, headers=headers("alice"))
     assert bad.status_code == 422
+
+
+def test_own_api_key_is_saved_used_and_never_returned(client, db, monkeypatch, fake_steam):
+    add_user(db, "alice")
+    account = link(db)
+    auth = headers("alice")
+    saved = client.patch("/api/integrations/steam/settings", json={"api_key": "  SECRET  "}, headers=auth)
+    assert account.api_key == "SECRET"
+    assert saved.json()["has_api_key"] is True and "SECRET" not in saved.text and "api_key" not in saved.json()
+    assert "SECRET" not in client.get("/api/integrations", headers=auth).text
+
+    client.patch("/api/integrations/steam/settings", json={"min_minutes": 30}, headers=auth)
+    assert account.api_key == "SECRET"  # Left out: unchanged.
+
+    used = []
+    monkeypatch.setattr(steam, "fetch_owned_games", lambda steam_id, api_key=None: used.append(api_key) or fake_steam)
+    assert client.post("/api/integrations/steam/sync", headers=auth).status_code == 200
+    assert used == ["SECRET"]
+
+    cleared = client.patch("/api/integrations/steam/settings", json={"api_key": None}, headers=auth)
+    assert account.api_key is None and cleared.json()["has_api_key"] is False
 
 
 def test_sync_with_review_returns_changes_without_applying(client, db, fake_steam):

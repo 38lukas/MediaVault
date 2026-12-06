@@ -32,9 +32,12 @@ class SteamSyncSettingsUpdate(BaseModel):
     journal_mode: Optional[JournalMode] = None
     adopt_steam_total: Optional[bool] = None
     min_minutes: Optional[int] = Field(default=None, ge=0, le=MIN_MINUTES_MAX)
+    # Own Steam Web API key; unlike the others, an explicit null (or "") removes it.
+    api_key: Optional[str] = Field(default=None, max_length=200)
 
 
 class LinkedAccountResponse(SteamSyncSettings):
+    has_api_key: bool = False  # The key itself is never returned.
     provider: str
     account_id: str
     display_name: Optional[str] = None

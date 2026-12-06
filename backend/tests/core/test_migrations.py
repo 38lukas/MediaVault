@@ -216,3 +216,9 @@ def test_journal_minutes_column_is_nullable_without_backfill(monkeypatch):
     revision = next(r for r in revisions() if r.revision == "0013_journal_minutes")
     (add,) = run_upgrade(revision, monkeypatch)
     assert "ADD COLUMN IF NOT EXISTS PLAYED_MINUTES JSONB" in add and "DEFAULT" not in add and "NOT NULL" not in add
+
+
+def test_steam_api_key_column_is_nullable_without_backfill(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0014_steam_user_api_key")
+    (add,) = run_upgrade(revision, monkeypatch)
+    assert "ADD COLUMN IF NOT EXISTS API_KEY VARCHAR" in add and "DEFAULT" not in add and "NOT NULL" not in add

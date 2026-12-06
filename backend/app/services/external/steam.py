@@ -18,7 +18,7 @@ _VANITY = re.compile(r"^[A-Za-z0-9_-]{2,32}$")
 
 
 class SteamNotConfigured(RuntimeError):
-    """STEAM_API_KEY is missing on the server."""
+    """Neither the user nor the server (STEAM_API_KEY) has an API key."""
 
 
 class SteamProfileError(ValueError):
@@ -33,15 +33,16 @@ class OwnedGame:
     last_played_at: Optional[datetime]
 
 
-def _api_key() -> str:
-    key = os.getenv("STEAM_API_KEY", "").strip()
+def _api_key(api_key: Optional[str] = None) -> str:
+    """The user's own key if set, else the server's."""
+    key = (api_key or "").strip() or os.getenv("STEAM_API_KEY", "").strip()
     if not key:
         raise SteamNotConfigured("Steam sync is not configured on the server")
     return key
 
 
-def _get(path: str, **params: Any) -> dict[str, Any]:
-    response = httpx.get(f"{API_BASE}{path}", params={"key": _api_key(), **params}, timeout=20.0)
+def _get(path: str, api_key: Optional[str] = None, **params: Any) -> dict[str, Any]:
+    response = httpx.get(f"{API_BASE}{path}", params={"key": _api_key(api_key), **params}, timeout=20.0)
     response.raise_for_status()
     return response.json().get("response") or {}
 
@@ -100,10 +101,12 @@ def parse_owned_games(data: dict[str, Any]) -> list[OwnedGame]:
     return games
 
 
-def fetch_owned_games(steam_id: str) -> list[OwnedGame]:
-    """All games on the account, including played free-to-play titles."""
+def fetch_owned_games(steam_id: str, api_key: Optional[str] = None) -> list[OwnedGame]:
+    """All games on the account, including played free-to-play titles. Steam only reports
+    last-played times when the key belongs to this account, hence the user's own `api_key`."""
     data = _get(
         "/IPlayerService/GetOwnedGames/v1/",
+        api_key,
         steamid=steam_id,
         include_appinfo=1,
         include_played_free_games=1,
