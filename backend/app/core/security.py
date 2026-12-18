@@ -47,20 +47,8 @@ def burn_password_check(password: str) -> None:
 
 
 def check_user_password(user: models.User, password: str) -> bool:
-    """Check a login password; upgrades a legacy plain-text user to a hash on success.
-
-    The plain-text column is left untouched (it is cleared in a later, separate step).
-    The caller commits, so an upgraded hash is saved together with the request.
-    """
-    if user.password_hash:
-        return verify_password(password, user.password_hash)
-    if user.password is None:
-        return False
-    if not hmac.compare_digest(user.password.encode("utf-8"), password.encode("utf-8")):
-        return False
-    if len(password.encode("utf-8")) <= MAX_PASSWORD_BYTES:
-        user.password_hash = hash_password(password)
-    return True
+    """Check a password against the user's hash; False for a user without one."""
+    return bool(user.password_hash) and verify_password(password, user.password_hash)
 
 
 def password_problem(password: str) -> str | None:
@@ -94,7 +82,7 @@ def password_stamp(user: models.User) -> str:
     Stored in every token, so changing the password invalidates all older tokens.
     Keyed with the secret, so the readable token payload reveals nothing about the password.
     """
-    source = (user.password_hash or user.password or "").encode("utf-8")
+    source = (user.password_hash or "").encode("utf-8")
     return hmac.new(_auth_secret().encode("utf-8"), source, hashlib.sha256).hexdigest()[:16]
 
 

@@ -22,25 +22,10 @@ def test_password_rules():
 
 
 def test_hashed_user():
-    user = models.User(username="a", password=None, password_hash=hash_password("secret123"))
+    user = models.User(username="a", password_hash=hash_password("secret123"))
     assert check_user_password(user, "secret123")
     assert not check_user_password(user, "secret124")
 
 
-def test_legacy_user_is_upgraded_and_plain_text_kept():
-    user = models.User(username="a", password="legacy-pw", password_hash=None)
-    assert not check_user_password(user, "wrong")
-    assert user.password_hash is None
-    assert check_user_password(user, "legacy-pw")
-    assert verify_password("legacy-pw", user.password_hash)
-    assert user.password == "legacy-pw"  # cleared only in a later, separate step
-
-
-def test_legacy_password_too_long_for_bcrypt_still_logs_in():
-    user = models.User(username="a", password="p" * 80, password_hash=None)
-    assert check_user_password(user, "p" * 80)
-    assert user.password_hash is None
-
-
 def test_user_without_any_password_cannot_log_in():
-    assert not check_user_password(models.User(username="a", password=None, password_hash=None), "")
+    assert not check_user_password(models.User(username="a", password_hash=None), "")

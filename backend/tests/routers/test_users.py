@@ -1,6 +1,6 @@
 from sqlalchemy.exc import IntegrityError
 
-from app.core.security import hash_password, verify_password
+from app.core.security import verify_password
 from app.routers import users as users_router
 from tests.fakes import add_user, headers
 
@@ -44,7 +44,7 @@ def change_password(client, user, current, new):
 
 
 def test_password_change_needs_current_password(client, db):
-    user = add_user(db, "alice", password=None, password_hash=hash_password("old-password"))
+    user = add_user(db, "alice", password="old-password")
     old_hash = user.password_hash
     for current in (None, "wrong"):
         assert change_password(client, user, current, "new-password").status_code == 401
@@ -53,18 +53,11 @@ def test_password_change_needs_current_password(client, db):
     assert verify_password("new-password", user.password_hash)
 
 
-def test_password_change_from_legacy_plain_text_clears_it(client, db):
-    user = add_user(db, "alice", password="legacy")
-    assert change_password(client, user, "legacy", "new-password").status_code == 200
-    assert user.password is None
-    assert verify_password("new-password", user.password_hash)
-
-
 def test_new_password_must_follow_rules(client, db):
     user = add_user(db, "alice", password="legacy")
     response = change_password(client, user, "legacy", "short")
     assert response.status_code == 400
-    assert user.password == "legacy"
+    assert verify_password("legacy", user.password_hash)
 
 
 def test_rename_returns_a_token_for_the_new_name(client, db):

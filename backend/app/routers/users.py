@@ -81,7 +81,6 @@ def update_account(
         if problem:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
         user.password_hash = hash_password(payload.new_password)
-        user.password = None  # The user replaced it; no plain-text copy of the new one.
 
     # Validates if the new username is already taken
     new_username = payload.new_username.strip() if payload.new_username else ""

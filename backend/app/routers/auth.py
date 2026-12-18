@@ -53,7 +53,6 @@ def register(credentials: schemas.RegisterRequest, db: Session = Depends(get_db)
 
     user = models.User(
         username=username,
-        password=None,
         password_hash=hash_password(password),
         joined_date=datetime.now(timezone.utc),
     )
@@ -82,5 +81,4 @@ def login(credentials: schemas.LoginRequest, db: Session = Depends(get_db)):
             detail="Invalid username or password",
         )
 
-    db.commit()  # Saves the hash if a legacy plain-text password was just upgraded.
     return _token_response(user)

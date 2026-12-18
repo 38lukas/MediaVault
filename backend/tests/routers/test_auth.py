@@ -1,5 +1,5 @@
 from app import models
-from app.core.security import hash_password, verify_password
+from app.core.security import verify_password
 from tests.fakes import add_user
 
 
@@ -18,7 +18,6 @@ def test_register_creates_hashed_account(client, db):
     token = {"Authorization": f"Bearer {response.json()['access_token']}"}
     assert client.get("/api/users/me", headers=token).json()["username"] == "newbie"
     (user,) = db.rows(models.User)
-    assert user.password is None
     assert verify_password("secret123", user.password_hash)
 
 
@@ -45,7 +44,7 @@ def test_login_never_creates_accounts(client, db):
 
 
 def test_login_with_hashed_password(client, db):
-    add_user(db, "alice", password=None, password_hash=hash_password("secret123"))
+    add_user(db, "alice", password="secret123")
     response = post(client, "login", "alice", "secret123")
     assert response.status_code == 200
     assert "password" not in response.json()
@@ -53,13 +52,6 @@ def test_login_with_hashed_password(client, db):
     token = {"Authorization": f"Bearer {response.json()['access_token']}"}
     assert client.get("/api/users/me", headers=token).status_code == 200
     assert post(client, "login", "alice", "nope").status_code == 401
-
-
-def test_login_upgrades_legacy_plain_text_password(client, db):
-    user = add_user(db, "alice", password="old-plain")
-    assert post(client, "login", "alice", "old-plain").status_code == 200
-    assert verify_password("old-plain", user.password_hash)
-    assert db.commits == 1
 
 
 def test_wrong_password_and_unknown_user_look_the_same(client, db):

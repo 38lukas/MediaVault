@@ -230,3 +230,18 @@ def test_journal_episodes_columns_are_nullable_without_backfill(monkeypatch):
     assert "ADD COLUMN IF NOT EXISTS WATCHED_EPISODES JSONB" in episodes
     assert "ADD COLUMN IF NOT EXISTS EPISODES_ADJUSTMENT INTEGER" in adjustment
     assert all("DEFAULT" not in s and "NOT NULL" not in s for s in (episodes, adjustment))
+
+
+def test_plaintext_passwords_are_cleared_then_dropped(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0016_drop_plaintext_password")
+    _, clear, drop = run_upgrade(revision, monkeypatch)
+    assert clear.startswith('UPDATE "USER" SET PASSWORD = NULL')
+    assert drop == 'ALTER TABLE "USER" DROP COLUMN IF EXISTS PASSWORD'
+
+
+def test_plaintext_passwords_stay_while_a_user_has_no_hash(monkeypatch):
+    revision = next(r for r in revisions() if r.revision == "0016_drop_plaintext_password")
+    connection = RecordingConnection(select_rows=[("long",)])
+    with pytest.raises(RuntimeError, match="long"):
+        run_upgrade(revision, monkeypatch, connection)
+    assert len(connection.statements) == 1  # only the check ran

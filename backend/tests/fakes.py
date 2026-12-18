@@ -13,12 +13,13 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any
 
+import bcrypt
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.sql import operators
 from sqlalchemy.sql.elements import BinaryExpression, BindParameter, BooleanClauseList, UnaryExpression
 
 from app import models
-from app.core.security import create_access_token
+from app.core.security import create_access_token, hash_password
 
 _OPS = {
     operators.eq: operator.eq,
@@ -175,10 +176,14 @@ class FakeSession:
         return list(self.data[model.__tablename__])
 
 
+# Fixed hash of add_user's default password "pw", so headers("name") matches the seeded user.
+DEFAULT_PASSWORD_HASH = bcrypt.hashpw(b"pw", bcrypt.gensalt(rounds=4)).decode("ascii")
+
+
 def add_user(db: FakeSession, username: str, password: str = "pw", **fields: Any) -> models.User:
     user = models.User(
         username=username,
-        password=password,
+        password_hash=DEFAULT_PASSWORD_HASH if password == "pw" else hash_password(password),
         joined_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
         **fields,
     )
@@ -204,5 +209,5 @@ def headers(user: str | models.User) -> dict[str, str]:
     """Bearer token header. A plain name stands for a user seeded with add_user's defaults;
     pass the User itself when it was seeded with a different password."""
     if isinstance(user, str):
-        user = models.User(username=user, password="pw")
+        user = models.User(username=user, password_hash=DEFAULT_PASSWORD_HASH)
     return {"Authorization": f"Bearer {create_access_token(user)}"}

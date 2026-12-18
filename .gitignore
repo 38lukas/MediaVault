@@ -36,6 +36,7 @@ keepalive/.wrangler/
 keepalive/node_modules/
 
 # Scratch / local notes
+internal-docs/
 PROJECT_EXPLAINER.md
 AGENT.md
 AGENTS.md
