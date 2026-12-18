@@ -7,7 +7,6 @@ import {
   Button,
   ButtonBase,
   Checkbox,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -20,6 +19,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import {
   CheckCircleOutlineOutlinedIcon,
   CloseIcon,
@@ -160,12 +160,7 @@ export function LibraryCheckDialog({ open, onClose }: { open: boolean; onClose: 
   const renderScan = () => {
     if (scan.isFetching && !scan.data) {
       return (
-        <Stack spacing={2} sx={{ py: 8, alignItems: 'center' }}>
-          <CircularProgress size={32} />
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('settings.check.scanning')}
-          </Typography>
-        </Stack>
+        <Loader label={t('settings.check.scanning')} />
       );
     }
     if (scan.isError) {

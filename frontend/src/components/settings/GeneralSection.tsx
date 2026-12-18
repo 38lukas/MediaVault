@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Checkbox,
-  CircularProgress,
   Divider,
   FormControl,
   FormHelperText,
@@ -15,6 +14,7 @@ import {
   Select,
   Stack,
 } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { LibraryCheckCard } from '@/components/settings/libraryCheck/LibraryCheck';
 import { SORT_FIELD_ICONS } from '@/lib/icons';
 import { useAppSelector } from '@/redux/hooks';
@@ -99,9 +99,7 @@ export function GeneralSection() {
 
   if (isLoading && !settings) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-        <CircularProgress size={28} />
-      </Box>
+      <Loader label={t('loading.settings')} size="section" />
     );
   }
 

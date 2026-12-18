@@ -5,7 +5,6 @@ import {
   Autocomplete,
   Box,
   Chip,
-  CircularProgress,
   IconButton,
   Snackbar,
   Stack,
@@ -13,6 +12,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import {
   CheckIcon,
   ContentCopyOutlinedIcon,
@@ -351,7 +351,7 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
         )}
       </Stack>
       {loading ? (
-        <CircularProgress size={18} />
+        <Loader label={t('loading.details')} size="inline" />
       ) : isEditing ? (
         <Stack spacing={2}>
           {fields.map((field) => (

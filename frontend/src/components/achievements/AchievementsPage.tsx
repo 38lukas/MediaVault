@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Alert, Box, CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, Typography } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { useLocale, useT } from '@/i18n';
 import { useGetProfileStatsQuery } from '@/redux/api';
@@ -58,9 +59,7 @@ export function AchievementsPage() {
       <SectionDivider label={t('achievements.title')} />
 
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
+        <Loader label={t('loading.achievements')} />
       )}
       {isError && <Alert severity="error">{getApiErrorMessage(error, t('achievements.loadFailed'), t)}</Alert>}
 

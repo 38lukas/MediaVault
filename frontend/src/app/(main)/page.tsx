@@ -1,6 +1,7 @@
 'use client';
 
-import { Alert, Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { Achievements } from '@/components/profile/Achievements';
 import { FavoriteMedia } from '@/components/profile/favorites/FavoriteMedia';
@@ -43,9 +44,7 @@ export default function ProfilePage() {
       <SectionDivider label={t('profile.title')} />
 
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
+        <Loader label={t('loading.profile')} />
       )}
 
       {isError && (

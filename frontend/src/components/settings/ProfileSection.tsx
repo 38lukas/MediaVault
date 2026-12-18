@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Box, Button, ButtonBase, Checkbox, CircularProgress, Stack, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Checkbox, Stack, Typography } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { ProfileBackground } from '@/components/profile/backgrounds/ProfileBackground';
 import { AvatarFrame } from '@/components/profile/frames/AvatarFrame';
 import { VisibilityIcon, VisibilityOffIcon } from '@/lib/icons';
@@ -160,9 +161,7 @@ export function ProfileSection() {
 
   if (isLoading && !settings) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-        <CircularProgress size={28} />
-      </Box>
+      <Loader label={t('loading.settings')} size="section" />
     );
   }
 

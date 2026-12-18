@@ -1,6 +1,7 @@
 'use client';
 
-import { Box, Button, CircularProgress, Divider, Stack, Typography } from '@mui/material';
+import { Box, Button, Divider, Stack, Typography } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { BlockIcon, ReplayIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useT } from '@/i18n';
@@ -16,9 +17,7 @@ export function IgnoredCard() {
   return (
     <Card icon={BlockIcon} title={t('steam.ignored.title')} subtitle={t('steam.ignored.subtitle')}>
       {isLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-          <CircularProgress size={22} />
-        </Box>
+        <Loader label={t('loading.steamIgnored')} size="section" />
       ) : !ignored || ignored.length === 0 ? (
         <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', py: 2 }}>
           {t('steam.ignored.empty')}

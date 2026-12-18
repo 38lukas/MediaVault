@@ -6,10 +6,10 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   Stack,
   TextField,
 } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { clearUsername, setUsername } from '@/redux/slices/authSlice';
 import {
@@ -124,9 +124,7 @@ export function AccountSection() {
 
   if (settingsLoading && !settings) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-        <CircularProgress size={28} />
-      </Box>
+      <Loader label={t('loading.settings')} size="section" />
     );
   }
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { useT } from '@/i18n';
 import { useGetLinkedAccountsQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
@@ -17,9 +18,7 @@ export function SteamSyncSection() {
 
   if (isLoading && !accounts) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-        <CircularProgress size={28} />
-      </Box>
+      <Loader label={t('loading.steam')} size="section" />
     );
   }
 

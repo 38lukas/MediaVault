@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { LoadingScreen } from '@/components/layout/LoadingScreen';
+import { Loader } from '@/components/layout/Loader';
 import { useT } from '@/i18n';
 import { useAppPreload } from './useAppPreload';
 
@@ -16,14 +16,16 @@ export function AppPreloader({
   children: ReactNode;
 }) {
   const t = useT();
-  const { ready, progress } = useAppPreload(username, viewingAs);
+  const { ready, progress, step } = useAppPreload(username, viewingAs);
 
   if (!ready) {
     return (
-      <LoadingScreen
-        message={
+      <Loader
+        size="screen"
+        label={
           viewingAs ? t('loading.friendLibrary', { name: viewingAs }) : t('loading.ownLibrary')
         }
+        detail={step ? t(`loading.step.${step}`) : undefined}
         progress={progress}
       />
     );

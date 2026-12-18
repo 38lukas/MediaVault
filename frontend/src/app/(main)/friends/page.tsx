@@ -6,7 +6,6 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   IconButton,
   List,
   ListItem,
@@ -16,6 +15,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { CloseIcon, PersonAddOutlinedIcon, PersonOutlinedIcon } from '@/lib/icons';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { palette } from '@/lib/palette';
@@ -131,9 +131,7 @@ export default function FriendsPage() {
       )}
 
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress />
-        </Box>
+        <Loader label={t('loading.friends')} />
       )}
 
       {isError && (

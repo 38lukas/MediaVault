@@ -1,6 +1,7 @@
 'use client';
 
-import { Alert, Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { PersonOutlinedIcon } from '@/lib/icons';
 import { StarRating } from '@/components/common/StarRating';
 import { palette } from '@/lib/palette';
@@ -127,7 +128,7 @@ export function FriendsTab() {
           {t('friendsTab.pickTitle')}
         </Typography>
       ) : isFetching ? (
-        <CircularProgress size={18} />
+        <Loader label={t('loading.friendEntries')} size="inline" />
       ) : isError ? (
         <Alert severity="error">
           {getApiErrorMessage(error, t('friendsTab.loadFailed'), t)}

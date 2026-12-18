@@ -8,9 +8,13 @@ import { profileEndpoints } from '@/redux/api/profileEndpoints';
 import { userEndpoints } from '@/redux/api/userEndpoints';
 import { useAppDispatch } from '@/redux/hooks';
 
+export type PreloadStep = 'settings' | 'entries' | 'profile' | 'lists' | 'friends';
+
 interface PreloadState {
   ready: boolean;
   progress: number;
+  // First request still running
+  step: PreloadStep | null;
 }
 
 // The preload result belongs to one viewed library; a different key means it is stale.
@@ -26,7 +30,7 @@ interface KeyedPreloadState extends PreloadState {
 export function useAppPreload(username: string | null, viewingAs: string | null): PreloadState {
   const dispatch = useAppDispatch();
   const key = `${username ?? ''}|${viewingAs ?? ''}`;
-  const [state, setState] = useState<KeyedPreloadState>({ key, ready: false, progress: 0 });
+  const [state, setState] = useState<KeyedPreloadState>({ key, ready: false, progress: 0, step: null });
 
   useEffect(() => {
     if (!username) return;
@@ -34,32 +38,42 @@ export function useAppPreload(username: string | null, viewingAs: string | null)
     const subscriptions: { unsubscribe: () => void }[] = [];
 
     const run = async () => {
-      const tasks = [
-        dispatch(userEndpoints.endpoints.getUserSettings.initiate()),
-        dispatch(entriesEndpoints.endpoints.getMediaEntries.initiate()),
-        dispatch(profileEndpoints.endpoints.getProfileStats.initiate()),
-        dispatch(listsEndpoints.endpoints.getMediaLists.initiate()),
-        dispatch(friendsEndpoints.endpoints.getFriends.initiate()),
+      const tasks: { step: PreloadStep; request: PromiseLike<unknown> & { unsubscribe: () => void } }[] = [
+        { step: 'settings', request: dispatch(userEndpoints.endpoints.getUserSettings.initiate()) },
+        { step: 'entries', request: dispatch(entriesEndpoints.endpoints.getMediaEntries.initiate()) },
+        { step: 'profile', request: dispatch(profileEndpoints.endpoints.getProfileStats.initiate()) },
+        { step: 'lists', request: dispatch(listsEndpoints.endpoints.getMediaLists.initiate()) },
+        { step: 'friends', request: dispatch(friendsEndpoints.endpoints.getFriends.initiate()) },
       ];
-      subscriptions.push(...tasks);
+      subscriptions.push(...tasks.map((task) => task.request));
 
-      let done = 0;
+      const pending = tasks.map((task) => task.step);
       const total = tasks.length;
+      const report = () => {
+        if (cancelled) return;
+        setState({
+          key,
+          ready: false,
+          progress: ((total - pending.length) / total) * 100,
+          step: pending[0] ?? null,
+        });
+      };
+      report();
       await Promise.all(
         tasks.map((task) =>
-          task
+          Promise.resolve(task.request)
             .then(
               () => undefined,
               () => undefined,
             )
             .then(() => {
-              done += 1;
-              if (!cancelled) setState({ key, ready: false, progress: (done / total) * 100 });
+              pending.splice(pending.indexOf(task.step), 1);
+              report();
             }),
         ),
       );
       if (cancelled) return;
-      setState({ key, ready: true, progress: 100 });
+      setState({ key, ready: true, progress: 100, step: null });
     };
     void run();
 
@@ -70,5 +84,5 @@ export function useAppPreload(username: string | null, viewingAs: string | null)
   }, [dispatch, username, viewingAs, key]);
 
   // Right after the viewed library changes, the old result must not count as ready.
-  return state.key === key ? state : { ready: false, progress: 0 };
+  return state.key === key ? state : { ready: false, progress: 0, step: null };
 }

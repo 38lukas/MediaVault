@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { Container } from '@mui/material';
-import { LoadingScreen } from '@/components/layout/LoadingScreen';
+import { Loader } from '@/components/layout/Loader';
 import { useT } from '@/i18n';
 import { AppPreloader } from '../layout/AppPreloader';
 import { LoginForm } from './LoginForm';
@@ -30,7 +30,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     }
   }, [dispatch]);
 
-  if (!hydrated) return <LoadingScreen message={t('loading.connecting')} />;
+  if (!hydrated) return <Loader size="screen" label={t('loading.connecting')} />;
 
   if (username) {
     return (

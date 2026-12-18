@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { Alert, Box, CircularProgress, Stack } from '@mui/material';
+import { Alert, Box, Stack } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { MediaGrid } from '@/components/media/MediaGrid';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { LibraryToolbar } from '@/components/library/LibraryToolbar';
@@ -206,7 +207,11 @@ export function LibraryView() {
               borderRadius: 2,
             }}
           >
-            <CircularProgress size={isLoading ? 40 : 28} />
+            <Loader
+              label={t(isLoading ? 'loading.library' : 'loading.libraryUpdating')}
+              size={isLoading ? 'page' : 'section'}
+              sx={{ py: 0 }}
+            />
           </Box>
         )}
 

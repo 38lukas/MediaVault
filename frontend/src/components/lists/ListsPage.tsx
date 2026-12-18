@@ -5,7 +5,6 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -14,6 +13,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { AddIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
@@ -136,9 +136,7 @@ export function ListsPage() {
         )}
 
         {isLoading && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-            <CircularProgress />
-          </Box>
+          <Loader label={t('loading.lists')} />
         )}
 
         {!isLoading && !isError && (

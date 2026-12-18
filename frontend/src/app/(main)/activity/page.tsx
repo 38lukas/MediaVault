@@ -1,6 +1,7 @@
 'use client';
 
-import { Alert, Box, CircularProgress } from '@mui/material';
+import { Alert } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { ActivityLogList } from '@/components/profile/activity/ActivityLogList';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -22,9 +23,7 @@ export default function ActivityPage() {
     <>
       <SectionDivider label={t('activity.title')} />
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
+        <Loader label={t('loading.activity')} />
       )}
       {isError && (
         <Alert severity="error">{getApiErrorMessage(error, t('activity.loadFailed'), t)}</Alert>

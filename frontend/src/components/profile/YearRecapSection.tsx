@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { RecapYearSelect } from '@/components/recap/RecapYearSelect';
 import { PlayCircleOutlineOutlinedIcon } from '@/lib/icons';
@@ -89,7 +90,7 @@ export function YearRecapSection() {
                   <TeaserStat value={recap.logged_days} label={t('recap.activeDays')} />
                 </>
               ) : (
-                isFetching && <CircularProgress size={22} />
+                isFetching && <Loader label={t('loading.recap')} size="inline" />
               )}
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>

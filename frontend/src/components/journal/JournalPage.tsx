@@ -5,13 +5,13 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   MenuItem,
   Select,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Loader } from '@/components/layout/Loader';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { ArrowBackIcon, ArrowForwardIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
@@ -159,7 +159,7 @@ export function JournalPage() {
                 zIndex: 1,
               }}
             >
-              <CircularProgress />
+              <Loader label={t('loading.journal')} sx={{ py: 0 }} />
             </Box>
           )}
 

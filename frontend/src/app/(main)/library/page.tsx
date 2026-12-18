@@ -1,14 +1,14 @@
 'use client';
 
 import { startTransition, useEffect, useState } from 'react';
-import { PageLoader } from '@/components/layout/PageLoader';
+import { Loader } from '@/components/layout/Loader';
 import { LibraryView } from '@/components/library/LibraryView';
+import { useT } from '@/i18n';
 
 // Library page listing the user's media collection.
-// The data is already preloaded (see AppPreloader); what takes time is drawing all the covers. The library
-// therefore mounts in a transition after the first paint: the page switches immediately with a spinner,
-// and React renders the covers in small slices so the spinner keeps animating meanwhile.
+// Data is preloaded; mounting in a transition keeps the loader animating while the covers render.
 export default function LibraryPage() {
+  const t = useT();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -16,5 +16,5 @@ export default function LibraryPage() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  return ready ? <LibraryView /> : <PageLoader />;
+  return ready ? <LibraryView /> : <Loader label={t('loading.library')} />;
 }

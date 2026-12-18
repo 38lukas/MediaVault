@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keyframes } from '@emotion/react';
 import { Alert, Box, IconButton, Typography } from '@mui/material';
-import { PageLoader } from '@/components/layout/PageLoader';
+import { Loader } from '@/components/layout/Loader';
 import { buildRecapSlides } from '@/components/recap/slides/RecapSlides';
 import { Confetti } from '@/components/recap/Confetti';
 import { SectionDivider } from '@/components/common/SectionDivider';
@@ -165,7 +165,7 @@ export function YearRecap() {
       />
 
       {isError && <Alert severity="error">{getApiErrorMessage(error, t('recap.loadFailed'), t)}</Alert>}
-      {!isError && !recap && isFetching && <PageLoader />}
+      {!isError && !recap && isFetching && <Loader label={t('loading.recap')} />}
 
       {slide && (
         <Box>
