@@ -1,0 +1,15 @@
+# Cloudflare Worker that pings the backend so the free host never puts it to sleep.
+# Deploy: cd keepalive && npx wrangler deploy
+
+name = "mediavault-keepalive"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/10 * * * *"] # every 10 minutes
+
+[vars]
+HEALTH_URL = "https://mediavault-6rgz.onrender.com/health"
+
+[observability]
+enabled = true

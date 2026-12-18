@@ -31,6 +31,10 @@ frontend/yarn-error.log*
 frontend/*.tsbuildinfo
 frontend/next-env.d.ts
 
+# Cloudflare Worker (keepalive)
+keepalive/.wrangler/
+keepalive/node_modules/
+
 # Scratch / local notes
 PROJECT_EXPLAINER.md
 AGENT.md
