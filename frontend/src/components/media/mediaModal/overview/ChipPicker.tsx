@@ -55,7 +55,7 @@ export function ChipPicker<T extends string>({
                 color: colors?.color ?? 'text.secondary',
                 borderRadius: 999,
                 px: 1.5,
-                py: 0.6,
+                py: { xs: 1, sm: 0.6 },
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 fontFamily: 'inherit',

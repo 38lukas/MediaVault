@@ -105,7 +105,9 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
           sx={{
             px: 1.5,
             py: 1.25,
-            minWidth: 220,
+            minWidth: { xs: 0, sm: 220 },
+            width: { xs: 'min(280px, calc(100vw - 16px))', sm: 'auto' },
+            maxWidth: 'calc(100vw - 16px)',
             borderRadius: 2,
             backgroundImage: 'none',
             backgroundColor: palette.surfaceElevated,
@@ -118,7 +120,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
             </Typography>
             <Divider sx={{ borderColor: palette.borderMuted }} />
             <FormControlLabel
-              sx={{ mx: 0, px: 0.5 }}
+              sx={{ mx: 0, px: 0.5, minHeight: { xs: 40, sm: 'auto' } }}
               control={
                 <Checkbox
                   size="small"
@@ -139,7 +141,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
               label={labels.log}
             />
             <FormControlLabel
-              sx={{ mx: 0, px: 0.5 }}
+              sx={{ mx: 0, px: 0.5, minHeight: { xs: 40, sm: 'auto' } }}
               control={
                 <Checkbox
                   size="small"
@@ -150,7 +152,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
               label={labels.rewatch}
             />
             <FormControlLabel
-              sx={{ mx: 0, px: 0.5 }}
+              sx={{ mx: 0, px: 0.5, minHeight: { xs: 40, sm: 'auto' } }}
               control={
                 <Checkbox
                   size="small"
@@ -164,7 +166,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
               label={labels.started}
             />
             <FormControlLabel
-              sx={{ mx: 0, px: 0.5 }}
+              sx={{ mx: 0, px: 0.5, minHeight: { xs: 40, sm: 'auto' } }}
               control={
                 <Checkbox
                   size="small"
@@ -189,7 +191,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
                     )
                   }
                   slotProps={timeInputSlotProps(t('details.hoursUnit'), t('modal.playtimeHours'))}
-                  sx={{ width: 92 }}
+                  sx={{ width: { xs: 'auto', sm: 92 }, flex: { xs: 1, sm: 'none' }, minWidth: 0 }}
                 />
                 <TextField
                   size="small"
@@ -201,7 +203,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
                     )
                   }
                   slotProps={timeInputSlotProps(t('details.minutesUnit'), t('modal.playtimeMinutes'))}
-                  sx={{ width: 92 }}
+                  sx={{ width: { xs: 'auto', sm: 92 }, flex: { xs: 1, sm: 'none' }, minWidth: 0 }}
                 />
               </Stack>
             )}
@@ -220,21 +222,21 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
                     )
                   }
                   slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]*' } }}
-                  sx={{ width: 124, mr: 0.5 }}
+                  sx={{ width: { xs: 'auto', sm: 124 }, flex: { xs: 1, sm: 'none' }, minWidth: 0, mr: 0.5 }}
                 />
                 <IconButton
-                  size="small"
                   aria-label={t('details.episodesMore')}
                   onClick={() => stepDayEpisodes(1)}
                   disabled={dayEpisodes >= 9999}
+                  sx={{ width: { xs: 40, sm: 34 }, height: { xs: 40, sm: 34 } }}
                 >
                   <KeyboardArrowUpIcon fontSize="small" />
                 </IconButton>
                 <IconButton
-                  size="small"
                   aria-label={t('details.episodesLess')}
                   onClick={() => stepDayEpisodes(-1)}
                   disabled={dayEpisodes <= 0}
+                  sx={{ width: { xs: 40, sm: 34 }, height: { xs: 40, sm: 34 } }}
                 >
                   <KeyboardArrowDownIcon fontSize="small" />
                 </IconButton>

@@ -145,7 +145,7 @@ export function TmdbTitleSearch({
       getOptionKey={(option) => option.id}
       isOptionEqualToValue={(option, value) => option.id === value.id}
       filterOptions={(options) => options}
-      slotProps={{ listbox: { sx: { maxHeight: LISTBOX_MAX_HEIGHT } } }}
+      slotProps={{ listbox: { sx: { maxHeight: LISTBOX_MAX_HEIGHT, '& .MuiAutocomplete-option': { overflowWrap: 'anywhere' } } } }}
       loading={isSearching}
       noOptionsText={
         title.trim().length < MIN_QUERY_LENGTH

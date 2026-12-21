@@ -301,7 +301,7 @@ export function OverviewTab() {
               aria-pressed={form.isFavorite}
               title={form.isFavorite ? t('modal.favorite') : t('modal.markFavorite')}
               onClick={() => dispatch(patchForm({ isFavorite: !form.isFavorite }))}
-              sx={{ p: 0.5, color: form.isFavorite ? palette.primary : 'grey.600' }}
+              sx={{ p: { xs: 1, sm: 0.5 }, color: form.isFavorite ? palette.primary : 'grey.600' }}
             >
               {form.isFavorite ? (
                 <FavoriteIcon sx={{ fontSize: '1.6rem' }} />
@@ -319,7 +319,7 @@ export function OverviewTab() {
                 aria-label={supportsPlaytime ? t('modal.decreaseReplays') : t('modal.decreaseRewatches')}
                 disabled={form.rewatchCount <= 0}
                 onClick={() => dispatch(patchForm({ rewatchCount: Math.max(0, form.rewatchCount - 1) }))}
-                sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2 }}
+                sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
               >
                 <RemoveIcon fontSize="small" />
               </IconButton>
@@ -332,7 +332,7 @@ export function OverviewTab() {
                 size="small"
                 aria-label={supportsPlaytime ? t('modal.increaseReplays') : t('modal.increaseRewatches')}
                 onClick={() => dispatch(patchForm({ rewatchCount: form.rewatchCount + 1 }))}
-                sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2 }}
+                sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
               >
                 <AddIcon fontSize="small" />
               </IconButton>
@@ -371,12 +371,12 @@ export function OverviewTab() {
                 sx: { pr: 0.75 },
                 // Stacked like a number spinner so both arrows fit the small field height.
                 endAdornment: (
-                  <Stack>
+                  <Stack direction={{ xs: 'row-reverse', sm: 'column' }}>
                     <IconButton
                       aria-label={t('details.episodesMore')}
                       onClick={() => stepEpisodes(1)}
                       disabled={watched >= episodeLimit}
-                      sx={{ p: 0 }}
+                      sx={{ p: 0, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
                     >
                       <KeyboardArrowUpIcon sx={{ fontSize: 18 }} />
                     </IconButton>
@@ -384,7 +384,7 @@ export function OverviewTab() {
                       aria-label={t('details.episodesLess')}
                       onClick={() => stepEpisodes(-1)}
                       disabled={watched <= 0}
-                      sx={{ p: 0 }}
+                      sx={{ p: 0, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
                     >
                       <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />
                     </IconButton>

@@ -21,7 +21,7 @@ const markerSx = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  fontSize: '0.6rem',
+  fontSize: { xs: '0.6875rem', md: '0.6rem' },
   fontWeight: 700,
   backgroundColor: palette.primary,
   color: palette.primaryContrast,
@@ -70,12 +70,12 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+      <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} sx={{ alignItems: 'center' }}>
         <Select
           size="small"
           value={view.month}
           onChange={(e) => setView((prev) => ({ ...prev, month: Number(e.target.value) }))}
-          sx={{ minWidth: 140 }}
+          sx={{ minWidth: { xs: 0, sm: 140 }, flex: { xs: 1, sm: 'none' } }}
         >
           {MONTHS.map((name, month) => (
             <MenuItem
@@ -95,7 +95,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
             const maxMonth = year === today.getFullYear() ? today.getMonth() : 11;
             setView((prev) => ({ year, month: Math.min(prev.month, maxMonth) }));
           }}
-          sx={{ minWidth: 100 }}
+          sx={{ minWidth: { xs: 0, sm: 100 }, flex: { xs: 'none', sm: 'none' } }}
         >
           {years.map((year) => (
             <MenuItem key={year} value={year}>
@@ -103,12 +103,12 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
             </MenuItem>
           ))}
         </Select>
-        <Box sx={{ flex: 1 }} />
+        <Box sx={{ flex: 1, display: { xs: 'none', sm: 'block' } }} />
         <Button
           variant="contained"
           aria-label={t('calendar.previousMonth')}
           onClick={() => shiftMonth(-1)}
-          sx={{ minWidth: 48 }}
+          sx={{ minWidth: { xs: 44, sm: 48 }, px: { xs: 1, sm: 2 }, minHeight: 40, flexShrink: 0 }}
         >
           <ArrowBackIcon fontSize="small" />
         </Button>
@@ -117,7 +117,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
           aria-label={t('calendar.nextMonth')}
           onClick={() => shiftMonth(1)}
           disabled={isCurrentMonth}
-          sx={{ minWidth: 48 }}
+          sx={{ minWidth: { xs: 44, sm: 48 }, px: { xs: 1, sm: 2 }, minHeight: 40, flexShrink: 0 }}
         >
           <ArrowForwardIcon fontSize="small" />
         </Button>
@@ -172,8 +172,9 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
                 );
               }}
               sx={{
-                minHeight: 64,
-                p: 0.75,
+                minHeight: { xs: 56, sm: 64 },
+                minWidth: 0,
+                p: { xs: 0.4, sm: 0.75 },
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 0.5,
@@ -183,7 +184,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
                 backgroundColor: key === todayKey ? palette.selectedBg : 'transparent',
                 color: inMonth && !isFuture ? 'text.primary' : palette.textDisabled,
                 fontFamily: 'inherit',
-                fontSize: '0.9rem',
+                fontSize: { xs: '0.8rem', sm: '0.9rem' },
                 cursor: clickable ? 'pointer' : 'default',
                 transition: 'background-color 0.15s ease',
                 '&:hover:not(:disabled)': { backgroundColor: palette.borderMuted },
@@ -217,9 +218,12 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
                   sx={{
                     width: '100%',
                     px: 0.5,
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    whiteSpace: 'nowrap',
                     borderRadius: 1,
                     textAlign: 'left',
-                    fontSize: '0.75rem',
+                    fontSize: { xs: '0.6875rem', sm: '0.75rem' },
                     fontWeight: 600,
                     backgroundColor: palette.primary,
                     color: palette.primaryContrast,

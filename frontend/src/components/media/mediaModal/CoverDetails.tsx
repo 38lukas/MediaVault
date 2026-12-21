@@ -203,9 +203,17 @@ export function CoverDetails({
               opacity: 0,
               transition: 'opacity 0.15s ease',
               color: palette.textOnDark,
+              // Touch devices have no hover: keep only a small edit badge in the corner.
+              '@media (hover: none)': {
+                inset: 'auto 6px 6px auto',
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                opacity: 1,
+              },
             }}
           >
-            <EditOutlinedIcon sx={{ fontSize: 36 }} />
+            <EditOutlinedIcon sx={{ fontSize: { xs: 20, md: 36 } }} />
           </Box>
         </Box>
       </Box>

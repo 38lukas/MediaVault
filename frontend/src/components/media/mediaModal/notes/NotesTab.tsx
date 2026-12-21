@@ -17,7 +17,7 @@ export function NotesTab() {
       label={t('modal.notes')}
       placeholder={t('modal.notesPlaceholder')}
       multiline
-      minRows={8}
+      minRows={6}
       maxRows={20}
       fullWidth
       value={notes}

@@ -64,6 +64,7 @@ function FriendEntryRow({ entry }: { entry: FriendEntry }) {
       sx={{
         display: 'flex',
         alignItems: 'center',
+        flexWrap: { xs: 'wrap', sm: 'nowrap' },
         gap: 1.5,
         p: 1.5,
         borderRadius: 2,
@@ -72,7 +73,7 @@ function FriendEntryRow({ entry }: { entry: FriendEntry }) {
       }}
     >
       <FriendAvatar src={entry.avatar_path} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={{ flex: 1, minWidth: { xs: 'calc(100% - 60px)', sm: 0 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
             {entry.username}

@@ -144,6 +144,9 @@ function displayValue(field: FieldSpec, form: MediaForm, locale: string): string
   }
 }
 
+// Header icon buttons reach 40px touch size on phones.
+const touchSx = { width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } };
+
 const CLIPBOARD_KEY = 'mediavault:detailsClipboard';
 type DetailsClipboard = { mediaType: string; values: Record<string, unknown> };
 
@@ -315,7 +318,7 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
         </Typography>
         <Tooltip title={t('details.copy')}>
           <span>
-            <IconButton size="small" aria-label={t('details.copy')} onClick={copyDetails} disabled={loading}>
+            <IconButton size="small" aria-label={t('details.copy')} onClick={copyDetails} disabled={loading} sx={touchSx}>
               <ContentCopyOutlinedIcon fontSize="small" />
             </IconButton>
           </span>
@@ -327,6 +330,7 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
                 size="small"
                 aria-label={t('details.paste')}
                 onClick={pasteDetails}
+                sx={touchSx}
                 disabled={loading || !canPaste}
               >
                 <ContentPasteOutlinedIcon fontSize="small" />
@@ -341,6 +345,7 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
                 size="small"
                 aria-label={isEditing ? t('details.doneEditing') : t('details.edit')}
                 onClick={() => setEditing((prev) => !prev)}
+                sx={touchSx}
                 disabled={loading}
                 color={isEditing ? 'primary' : 'default'}
               >
@@ -380,6 +385,7 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
         autoHideDuration={2500}
         onClose={(_event, reason) => reason !== 'clickaway' && setNotice(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        sx={{ bottom: { xs: 'calc(88px + env(safe-area-inset-bottom))', sm: 24 } }}
         message={notice ? t(notice) : ''}
       />
     </Box>

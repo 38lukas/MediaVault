@@ -8,6 +8,7 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  IconButton,
   Stack,
   Typography,
 } from '@mui/material';
@@ -20,6 +21,8 @@ import { JournalTab } from './journal/JournalTab';
 import { FriendsTab } from './friends/FriendsTab';
 import { NotesTab } from './notes/NotesTab';
 import { palette } from '@/lib/palette';
+import { CloseIcon } from '@/lib/icons';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { formatMediaTitle, isGameType, supportsRewatches } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
@@ -57,6 +60,7 @@ const FIELDSET_STYLE = { border: 'none', margin: 0, padding: 0, minInlineSize: 0
 export function MediaModal() {
   const dispatch = useAppDispatch();
   const t = useT();
+  const isMobile = useIsMobile();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const readOnly = Boolean(viewingAs);
   const { isOpen: open, editingItem: item, activeTab, form, lookupLoading, fetchError } =
@@ -205,13 +209,14 @@ export function MediaModal() {
       open={open}
       onClose={handleClose}
       fullWidth
+      fullScreen={isMobile}
       maxWidth="md"
-      sx={{ '& .MuiDialog-container': { alignItems: 'flex-start' } }}
+      sx={{ '& .MuiDialog-container': { alignItems: isMobile ? 'stretch' : 'flex-start' } }}
       slotProps={{
         paper: {
           sx: {
-            mt: '5vh',
-            maxHeight: '90vh',
+            mt: { xs: 0, sm: '5vh' },
+            maxHeight: { xs: '100dvh', sm: '90vh' },
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
@@ -232,18 +237,32 @@ export function MediaModal() {
       >
         <Box
           sx={{
-            px: 3,
-            pt: 2.5,
+            position: 'relative',
+            px: { xs: 2, sm: 3 },
+            pt: { xs: 'max(16px, env(safe-area-inset-top))', sm: 2.5 },
             pb: 0,
             flexShrink: 0,
             borderBottom: `1px solid ${palette.borderSubtle}`,
             backgroundColor: palette.surface,
           }}
         >
+          {isMobile && (
+            <IconButton
+              aria-label={t('common.close')}
+              onClick={handleClose}
+              disabled={isBusy}
+              sx={{ position: 'absolute', top: 'max(6px, env(safe-area-inset-top))', right: 6, width: 44, height: 44 }}
+            >
+              <CloseIcon />
+            </IconButton>
+          )}
           <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1.2 }}>
             {readOnly ? t('modal.viewEntry') : isEdit ? t('modal.editEntry') : t('modal.newEntry')}
           </Typography>
-          <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.5 }}>
+          <Typography
+            variant="h5"
+            sx={{ fontWeight: 700, mt: 0.5, pr: { xs: 5, sm: 0 }, fontSize: { xs: '1.25rem', sm: '1.5rem' }, overflowWrap: 'anywhere' }}
+          >
             {formatMediaTitle(form.title.trim(), form.hideSeasonName ? null : form.seasonName) ||
               (readOnly ? t('modal.media') : isEdit ? t('modal.editMedia') : t('modal.addMedia'))}
           </Typography>
@@ -252,12 +271,13 @@ export function MediaModal() {
 
         <DialogContent
           sx={{
-            px: 3,
-            py: 3,
+            px: { xs: 2, sm: 3 },
+            py: { xs: 2, sm: 3 },
             flex: '1 1 auto',
             minHeight: 0,
             overflowY: 'auto',
-            scrollbarGutter: 'stable',
+            overflowX: 'hidden',
+            scrollbarGutter: { xs: 'auto', sm: 'stable' },
           }}
         >
           <Stack spacing={2.5}>
@@ -283,10 +303,10 @@ export function MediaModal() {
 
             <Stack
               direction={{ xs: 'column', md: 'row' }}
-              spacing={3}
+              spacing={{ xs: 2, md: 3 }}
               sx={{ alignItems: { md: 'flex-start' } }}
             >
-              <Box sx={{ width: { xs: '100%', md: 220 }, flexShrink: 0 }}>
+              <Box sx={{ width: { xs: '100%', md: 220 }, maxWidth: '100%', flexShrink: 0 }}>
                 <fieldset disabled={readOnly} style={FIELDSET_STYLE}>
                   <CoverDetails
                     key={partKey}
@@ -333,11 +353,16 @@ export function MediaModal() {
 
         <DialogActions
           sx={{
-            px: 3,
+            px: { xs: 2, sm: 3 },
             py: 2,
+            pb: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 2 },
             flexShrink: 0,
+            flexWrap: 'wrap',
+            gap: 1,
+            '& > :not(style) ~ :not(style)': { ml: 0 },
             borderTop: `1px solid ${palette.borderSubtle}`,
             backgroundColor: palette.footerBg,
+            '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' } },
           }}
         >
           {!readOnly && isEdit && item && (
