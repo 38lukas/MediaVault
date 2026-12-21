@@ -23,6 +23,8 @@ import { getApiErrorMessage } from '@/utils/apiError';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { openEditMediaModal, setMediaModalTab } from '@/redux/slices/mediaModalSlice';
+import { useIsMobile } from '@/lib/useIsMobile';
+import { DayAgenda } from './DayAgenda';
 import { DayTooltip, DayCell } from './DayCell';
 import { logsByDate } from './dayLogs';
 
@@ -42,6 +44,7 @@ export function JournalPage() {
   const locale = useLocale();
   const WEEKDAYS = weekdayNames(t);
   const MONTHS = monthNames(locale);
+  const isMobile = useIsMobile();
   const username = useAppSelector((state) => state.auth.username);
   const { data: items = [], isLoading, isError, error } = useGetMediaEntriesQuery(undefined, {
     skip: !username,
@@ -62,6 +65,9 @@ export function JournalPage() {
     thisMonthDays += 1;
     thisMonthLogs += logs.length;
   }
+  const agendaDays = isMobile
+    ? [...byDate.entries()].filter(([key]) => key.startsWith(monthPrefix)).sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    : [];
   const isCurrentMonth = view.year === today.getFullYear() && view.month === today.getMonth();
   const firstYear = Math.min(view.year, today.getFullYear() - YEARS_BACK);
   const years = Array.from(
@@ -87,12 +93,16 @@ export function JournalPage() {
           <Alert severity="error">{getApiErrorMessage(error, t('journal.loadFailed'), t)}</Alert>
         )}
 
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <Stack
+          direction="row"
+          useFlexGap
+          sx={{ alignItems: 'center', flexWrap: 'wrap', gap: { xs: 1, sm: 1.5 } }}
+        >
           <Select
             size="small"
             value={view.month}
             onChange={(e) => setView((prev) => ({ ...prev, month: Number(e.target.value) }))}
-            sx={{ ...selectSx, minWidth: 160 }}
+            sx={{ ...selectSx, minWidth: { xs: 0, sm: 160 }, flex: { xs: '1 1 130px', sm: '0 0 auto' } }}
           >
             {MONTHS.map((name, month) => (
               <MenuItem
@@ -112,7 +122,7 @@ export function JournalPage() {
               const maxMonth = year === today.getFullYear() ? today.getMonth() : 11;
               setView((prev) => ({ year, month: Math.min(prev.month, maxMonth) }));
             }}
-            sx={{ ...selectSx, minWidth: 110 }}
+            sx={{ ...selectSx, minWidth: { xs: 0, sm: 110 }, flex: { xs: '0 0 104px', sm: '0 0 auto' } }}
           >
             {years.map((year) => (
               <MenuItem key={year} value={year}>
@@ -124,6 +134,7 @@ export function JournalPage() {
             variant="contained"
             onClick={() => setView({ year: today.getFullYear(), month: today.getMonth() })}
             disabled={isCurrentMonth}
+            sx={{ minHeight: 40 }}
           >
             {t('journal.today')}
           </Button>
@@ -132,7 +143,7 @@ export function JournalPage() {
             variant="contained"
             aria-label={t('calendar.previousMonth')}
             onClick={() => shiftMonth(-1)}
-            sx={{ minWidth: 48 }}
+            sx={{ minWidth: { xs: 44, sm: 48 }, minHeight: 40 }}
           >
             <ArrowBackIcon fontSize="small" />
           </Button>
@@ -141,7 +152,7 @@ export function JournalPage() {
             aria-label={t('calendar.nextMonth')}
             onClick={() => shiftMonth(1)}
             disabled={isCurrentMonth}
-            sx={{ minWidth: 48 }}
+            sx={{ minWidth: { xs: 44, sm: 48 }, minHeight: 40 }}
           >
             <ArrowForwardIcon fontSize="small" />
           </Button>
@@ -163,9 +174,14 @@ export function JournalPage() {
             </Box>
           )}
 
+          {isMobile && (
+            <Box sx={{ opacity: isLoading ? 0.4 : 1 }}>
+              <DayAgenda days={agendaDays} onOpen={openEntry} />
+            </Box>
+          )}
           <Box
             sx={{
-              display: 'grid',
+              display: isMobile ? 'none' : 'grid',
               gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
               border: `1px solid ${palette.borderMuted}`,
               borderRadius: 2,

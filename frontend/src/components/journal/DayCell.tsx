@@ -11,6 +11,17 @@ import { type DayLog, markerSx, replayLabel } from './dayLogs';
 
 export const MAX_VISIBLE_COVERS = 3;
 
+// Touch devices showing the narrow grid (landscape phones): the whole day cell is tappable.
+const TOUCH_CELL_QUERY = '(hover: none) and (min-width: 600px) and (max-width: 899.95px)';
+
+// Larger markers on small screens so the letters stay readable.
+const cellMarkerSx = {
+  ...markerSx,
+  width: { xs: 16, md: 14 },
+  height: { xs: 16, md: 14 },
+  fontSize: { xs: '0.6875rem', md: '0.55rem' },
+};
+
 export function DayTooltip({ logs }: { logs: DayLog[] }) {
   return (
     <Stack spacing={0.25} sx={{ py: 0.25, px: 0.25 }}>
@@ -53,7 +64,18 @@ export const DayCell = forwardRef<
       ref={ref}
       {...props}
       aria-label={titles ? `${dayName}, ${titles}` : dayName}
+      onClick={(event) => {
+        // Touch phones in landscape: covers are too narrow to tap, so the whole cell is the target.
+        if (logs.length === 0 || !event.currentTarget.contains(event.target as Node)) return;
+        if (!window.matchMedia(TOUCH_CELL_QUERY).matches) return;
+        if (logs.length === 1) onOpen(logs[0].item);
+        else setMoreAnchor(event.currentTarget);
+      }}
       sx={{
+        [`@media ${TOUCH_CELL_QUERY}`]: {
+          cursor: 'pointer',
+          '& button': { pointerEvents: 'none' },
+        },
         minHeight: { xs: 72, sm: 96 },
         p: 0.75,
         display: 'flex',
@@ -162,23 +184,24 @@ export const DayCell = forwardRef<
                       right: 2,
                       zIndex: 2,
                       display: 'flex',
+                      flexWrap: 'wrap',
                       gap: 0.25,
                       pointerEvents: 'none',
                     }}
                   >
                     {log.started && (
-                      <Box component="span" title={t('activity.started')} sx={markerSx}>
+                      <Box component="span" title={t('activity.started')} sx={cellMarkerSx}>
                         {t('calendar.startedMarker')}
                       </Box>
                     )}
                     {log.finished && (
-                      <Box component="span" title={t('activity.finished')} sx={markerSx}>
+                      <Box component="span" title={t('activity.finished')} sx={cellMarkerSx}>
                         {t('calendar.finishedMarker')}
                       </Box>
                     )}
                     {log.rewatch && (
-                      <Box component="span" title={replayLabel(t, log.item.media_type)} sx={markerSx}>
-                        <ReplayIcon sx={{ fontSize: '0.7rem' }} />
+                      <Box component="span" title={replayLabel(t, log.item.media_type)} sx={cellMarkerSx}>
+                        <ReplayIcon sx={{ fontSize: { xs: '0.75rem', md: '0.7rem' } }} />
                       </Box>
                     )}
                   </Box>

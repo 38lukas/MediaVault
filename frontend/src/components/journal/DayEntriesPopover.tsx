@@ -42,7 +42,8 @@ export function DayEntriesPopover({
           elevation={0}
           sx={{
             p: 1.25,
-            width: 280,
+            width: { xs: 'calc(100vw - 32px)', sm: 280 },
+            maxWidth: 'calc(100vw - 32px)',
             maxHeight: 360,
             overflowY: 'auto',
             borderRadius: 2,
@@ -72,6 +73,7 @@ export function DayEntriesPopover({
                   width: '100%',
                   px: 0.5,
                   py: 0.5,
+                  minHeight: 40,
                   border: 'none',
                   borderRadius: 1,
                   backgroundColor: 'transparent',

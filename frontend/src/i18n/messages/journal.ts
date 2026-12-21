@@ -20,5 +20,9 @@ export const journalMessages = {
     en: 'Show all {count} entries logged this day',
     de: 'Alle {count} Einträge dieses Tages anzeigen',
   },
+  'journal.noEntriesMonth': {
+    en: 'No entries logged this month',
+    de: 'Keine Einträge in diesem Monat',
+  },
   'journal.open': { en: 'Open {title}', de: '{title} öffnen' },
 } satisfies Messages;
