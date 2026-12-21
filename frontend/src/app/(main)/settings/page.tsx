@@ -36,8 +36,8 @@ export default function SettingsPage() {
         sx={{
           display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
-          gap: 3,
-          alignItems: 'flex-start',
+          gap: { xs: 2, sm: 3 },
+          alignItems: { xs: 'stretch', sm: 'flex-start' },
         }}
       >
         <SettingsSidebar />
@@ -45,7 +45,7 @@ export default function SettingsPage() {
           sx={{
             flex: 1,
             minWidth: 0,
-            p: 3,
+            p: { xs: 2, sm: 3 },
             borderRadius: 2,
             backgroundImage: 'none',
             backgroundColor: palette.surface,

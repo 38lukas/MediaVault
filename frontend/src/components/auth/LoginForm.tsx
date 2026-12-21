@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { LANGUAGES, LANGUAGE_NAMES, isLanguage, useLanguage, useT } from '@/i18n';
 import { palette } from '@/lib/palette';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { useAppDispatch } from '@/redux/hooks';
 import { setUsername } from '@/redux/slices/authSlice';
 import { setLanguage } from '@/redux/slices/settingsSlice';
@@ -26,6 +27,7 @@ const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/
 export function LoginForm() {
   const dispatch = useAppDispatch();
   const t = useT();
+  const isMobile = useIsMobile();
   const language = useLanguage();
   const [login, loginState] = useLoginMutation();
   const [register, registerState] = useRegisterMutation();
@@ -71,13 +73,13 @@ export function LoginForm() {
   return (
     <Box
       sx={{
-        minHeight: '70vh',
+        minHeight: ['70vh', '70dvh'],
         display: 'flex',
-        alignItems: 'center',
+        alignItems: { xs: 'flex-start', sm: 'center' },
         justifyContent: 'center',
       }}
     >
-      <Stack spacing={3} sx={{ width: '100%', maxWidth: 400, alignItems: 'center' }}>
+      <Stack spacing={{ xs: 2, sm: 3 }} sx={{ width: '100%', maxWidth: 400, alignItems: 'center', pt: { xs: 1, sm: 0 } }}>
         <Typography
           variant="h3"
           component="h1"
@@ -86,6 +88,7 @@ export function LoginForm() {
             color: palette.primary,
             textAlign: 'center',
             letterSpacing: 0.5,
+            fontSize: { xs: '2.25rem', sm: '3rem' },
           }}
         >
           MediaVault
@@ -96,7 +99,7 @@ export function LoginForm() {
           onSubmit={handleSubmit}
           sx={{
             width: '100%',
-            p: 4,
+            p: { xs: 2.5, sm: 4 },
             borderRadius: 3,
             backgroundImage: 'none',
             backgroundColor: palette.surface,
@@ -118,7 +121,7 @@ export function LoginForm() {
               value={username}
               onChange={(e) => setUsernameField(e.target.value)}
               autoComplete="username"
-              autoFocus
+              autoFocus={!isMobile}
               fullWidth
             />
             <TextField
@@ -164,7 +167,7 @@ export function LoginForm() {
                   ? t('auth.signingIn')
                   : t('auth.signIn')}
             </Button>
-            <Button variant="text" onClick={switchMode}>
+            <Button variant="text" onClick={switchMode} sx={{ minHeight: 40 }}>
               {isSignUp ? t('auth.switchToSignIn') : t('auth.switchToSignUp')}
             </Button>
           </Stack>
@@ -180,7 +183,7 @@ export function LoginForm() {
           }}
         >
           {LANGUAGES.map((code) => (
-            <ToggleButton key={code} value={code} sx={{ px: 2, textTransform: 'none' }}>
+            <ToggleButton key={code} value={code} sx={{ px: 2, minHeight: 40, textTransform: 'none' }}>
               {LANGUAGE_NAMES[code]}
             </ToggleButton>
           ))}

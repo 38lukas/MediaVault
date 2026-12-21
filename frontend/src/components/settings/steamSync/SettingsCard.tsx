@@ -175,7 +175,7 @@ export function SettingsCard({ steam }: { steam: LinkedAccount }) {
             </>
           }
           control={
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1 }}>
               <TextField
                 size="small"
                 type="password"
@@ -189,7 +189,7 @@ export function SettingsCard({ steam }: { steam: LinkedAccount }) {
                     : undefined
                 }
                 slotProps={{ htmlInput: { 'aria-label': t('steam.settings.apiKey'), maxLength: 200 } }}
-                sx={{ width: { xs: 150, sm: 230 } }}
+                sx={{ width: { xs: 'min(230px, 100%)', sm: 230 } }}
               />
               {steam.has_api_key && keyDraft !== null && (
                 <Button color="inherit" onClick={() => setKeyDraft(null)} sx={{ color: 'text.secondary' }}>

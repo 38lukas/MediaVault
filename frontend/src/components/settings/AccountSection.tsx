@@ -130,7 +130,7 @@ export function AccountSection() {
 
   return (
     <Stack spacing={3} sx={{ flex: 1, minWidth: 0 }}>
-      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
         <TextField
           label={t('settings.account.username')}
           value={usernameDraft}
@@ -142,13 +142,13 @@ export function AccountSection() {
         <Button
           variant="contained"
           onClick={handleUsernameEditToggle}
-          sx={{ flexShrink: 0, minWidth: 88 }}
+          sx={{ flexShrink: 0, minWidth: 88, minHeight: { xs: 44, sm: 'auto' } }}
         >
           {editingUsername ? t('common.cancel') : t('common.edit')}
         </Button>
       </Box>
 
-      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
         <TextField
           label={t('settings.account.currentPassword')}
           type="password"
@@ -162,7 +162,7 @@ export function AccountSection() {
         <Button
           variant="contained"
           onClick={handlePasswordEditToggle}
-          sx={{ flexShrink: 0, minWidth: 88 }}
+          sx={{ flexShrink: 0, minWidth: 88, minHeight: { xs: 44, sm: 'auto' } }}
         >
           {editingPassword ? t('common.cancel') : t('common.edit')}
         </Button>

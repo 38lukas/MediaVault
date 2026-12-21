@@ -41,7 +41,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Container maxWidth="xl" sx={{ py: 4 }}>
+    <Container maxWidth="xl" sx={{ py: { xs: 2, sm: 4 } }}>
       <LoginForm />
     </Container>
   );

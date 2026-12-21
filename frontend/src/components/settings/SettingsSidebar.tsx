@@ -2,7 +2,8 @@
 
 import type { ElementType } from 'react';
 import { useT, type TranslationKey } from '@/i18n';
-import { List, ListItemButton, ListItemIcon, ListItemText, Paper } from '@mui/material';
+import { List, ListItemButton, ListItemIcon, ListItemText, Paper, Tab, Tabs } from '@mui/material';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { BookshelfIcon, PaletteIcon, SyncIcon, PersonIcon, PersonOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -23,6 +24,40 @@ export function SettingsSidebar() {
   const dispatch = useAppDispatch();
   const t = useT();
   const activeSection = useAppSelector((state) => state.settings.activeSection);
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return (
+      <Paper
+        sx={{
+          width: '100%',
+          borderRadius: 2,
+          backgroundImage: 'none',
+          backgroundColor: palette.surface,
+          border: `1px solid ${palette.border}`,
+        }}
+      >
+        <Tabs
+          value={activeSection}
+          onChange={(_, value: SettingsSection) => dispatch(setActiveSection(value))}
+          variant="scrollable"
+          scrollButtons={false}
+          allowScrollButtonsMobile
+        >
+          {SECTIONS.map(({ id, label, icon: Icon }) => (
+            <Tab
+              key={id}
+              value={id}
+              icon={<Icon fontSize="small" />}
+              iconPosition="start"
+              label={t(label)}
+              sx={{ minHeight: 48, minWidth: 0, px: 1.5, textTransform: 'none' }}
+            />
+          ))}
+        </Tabs>
+      </Paper>
+    );
+  }
 
   return (
     <Paper

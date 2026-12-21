@@ -60,6 +60,7 @@ export function EntryRow({ item, checked, disabled, onToggle, poster, detail, ch
       sx={{
         display: 'flex',
         alignItems: 'center',
+        flexWrap: { xs: 'wrap', sm: 'nowrap' },
         gap: 1.5,
         px: 1,
         py: 0.75,
@@ -84,7 +85,11 @@ export function EntryRow({ item, checked, disabled, onToggle, poster, detail, ch
           {detail}
         </Typography>
       </Box>
-      {chips && <Box sx={{ display: 'flex', gap: 0.75, flexShrink: 0 }}>{chips}</Box>}
+      {chips && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, flexShrink: 0, flexBasis: { xs: '100%', sm: 'auto' }, pl: { xs: 10, sm: 0 } }}>
+          {chips}
+        </Box>
+      )}
     </Box>
   );
 }
@@ -118,7 +123,7 @@ export function GroupHeader({
         />
       )}
       <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: color }} />
-      <Typography variant="overline" sx={{ lineHeight: 1.5, letterSpacing: 0.8 }}>
+      <Typography variant="overline" sx={{ lineHeight: 1.5, letterSpacing: 0.8, minWidth: 0, overflowWrap: 'anywhere' }}>
         {label}
       </Typography>
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>

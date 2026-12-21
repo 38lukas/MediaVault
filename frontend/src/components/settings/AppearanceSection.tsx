@@ -31,7 +31,7 @@ export function AppearanceSection() {
           onChange={(event) => {
             if (isLanguage(event.target.value)) dispatch(setLanguage(event.target.value));
           }}
-          sx={{ width: 220 }}
+          sx={{ width: { xs: '100%', sm: 220 } }}
         >
           {LANGUAGES.map((code) => (
             <MenuItem key={code} value={code}>
@@ -50,7 +50,7 @@ export function AppearanceSection() {
             {t('settings.appearance.colorHint')}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
           <TextField
             label={t('settings.appearance.selectColor')}
             type="color"
@@ -63,7 +63,7 @@ export function AppearanceSection() {
                 sx: { width: 76, height: 52, p: 0.5, cursor: 'pointer' },
               },
             }}
-            sx={{ width: 140 }}
+            sx={{ width: { xs: '100%', sm: 140 } }}
           />
           <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
             {primaryColor.toUpperCase()}

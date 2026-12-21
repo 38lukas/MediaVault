@@ -16,9 +16,8 @@ import {
   Stack,
   Tooltip,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { Loader } from '@/components/layout/Loader';
 import {
   CheckCircleOutlineOutlinedIcon,
@@ -65,8 +64,7 @@ export function defaultSelection(items: LibraryScanItem[]): Set<number> {
 // Full-screen-on-mobile dialog: scan → pick entries → fetch → review → apply.
 export function LibraryCheckDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
-  const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useIsMobile();
   const scan = useScanLibraryQuery(undefined, { skip: !open, refetchOnMountOrArgChange: true });
   const [previewRepair] = usePreviewLibraryRepairMutation();
   const [applyRepair, applyState] = useApplyLibraryRepairMutation();
@@ -209,7 +207,7 @@ export function LibraryCheckDialog({ open, onClose }: { open: boolean; onClose: 
                 }}
               >
                 <Icon sx={{ color, mt: 0.25 }} />
-                <Box sx={{ flex: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.1 }}>
                     {ids.length}
                   </Typography>
@@ -473,25 +471,25 @@ export function LibraryCheckDialog({ open, onClose }: { open: boolean; onClose: 
     >
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pr: 1.5 }}>
         <ManageSearchIcon sx={{ color: palette.primary }} />
-        <Box component="span" sx={{ flex: 1 }}>
+        <Box component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
           {t('settings.check.title')}
         </Box>
         <IconButton
           aria-label={t('settings.check.close')}
           onClick={handleClose}
           disabled={phase === 'fetching' || applyState.isLoading}
-          size="small"
+          sx={{ width: 40, height: 40 }}
         >
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ borderColor: palette.border, minHeight: 320 }}>
+      <DialogContent dividers sx={{ borderColor: palette.border, minHeight: { xs: 0, sm: 320 }, px: { xs: 1.5, sm: 3 } }}>
         {phase === 'scan' && renderScan()}
         {phase === 'fetching' && renderFetching()}
         {phase === 'review' && renderReview()}
         {phase === 'done' && renderDone()}
       </DialogContent>
-      <DialogActions sx={{ px: 3, py: 1.5, gap: 1 }}>{actions()}</DialogActions>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, gap: 1, flexWrap: 'wrap', '& > :not(style)': { ml: 0 } }}>{actions()}</DialogActions>
     </Dialog>
   );
 }

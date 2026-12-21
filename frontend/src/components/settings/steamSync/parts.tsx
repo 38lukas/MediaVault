@@ -24,7 +24,7 @@ export function Card({
         overflow: 'hidden',
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, py: 2, borderBottom: `1px solid ${palette.borderSubtle}` }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 1.5, sm: 2.5 }, py: 2, borderBottom: `1px solid ${palette.borderSubtle}` }}>
         <Box
           sx={{
             width: 36,
@@ -49,7 +49,7 @@ export function Card({
           )}
         </Box>
       </Box>
-      <Box sx={{ px: 2.5, py: 2 }}>{children}</Box>
+      <Box sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2 }}>{children}</Box>
     </Box>
   );
 }
@@ -70,7 +70,9 @@ export function SettingRow({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 2,
+        flexWrap: 'wrap',
+        columnGap: 2,
+        rowGap: 1,
         py: 1.5,
         px: highlight ? 1.5 : 0,
         my: highlight ? 0.5 : 0,
@@ -79,7 +81,7 @@ export function SettingRow({
         backgroundColor: highlight ? `color-mix(in srgb, ${palette.primary} 6%, transparent)` : 'transparent',
       }}
     >
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={{ flex: '1 1 180px', minWidth: 0 }}>
         <Typography variant="body1" sx={{ fontWeight: 600 }}>
           {title}
         </Typography>
@@ -87,7 +89,7 @@ export function SettingRow({
           {hint}
         </Typography>
       </Box>
-      <Box sx={{ flexShrink: 0 }}>{control}</Box>
+      <Box sx={{ flexShrink: 0, maxWidth: '100%' }}>{control}</Box>
     </Box>
   );
 }

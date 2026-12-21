@@ -9,14 +9,14 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  IconButton,
   Stack,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
+import { useIsMobile } from '@/lib/useIsMobile';
 import {
   AddIcon,
   BlockIcon,
@@ -230,7 +230,7 @@ function ChangeRow({ change, decision, onDecide }: ChangeRowProps) {
               <ToggleButton
                 value={value}
                 aria-label={t(label)}
-                sx={{ px: 1.25, '&.Mui-selected': { color, backgroundColor: palette.selectedBg } }}
+                sx={{ px: 1.25, minWidth: { xs: 44, sm: 0 }, minHeight: { xs: 40, sm: 0 }, '&.Mui-selected': { color, backgroundColor: palette.selectedBg } }}
               >
                 <Icon sx={{ fontSize: 18 }} />
               </ToggleButton>
@@ -342,17 +342,26 @@ function SteamSyncDialogBody({
     <>
       <Box
         sx={{
-          px: 3,
+          position: 'relative',
+          px: { xs: 2, sm: 3 },
           pt: 2.5,
           pb: 2,
           borderBottom: `1px solid ${palette.borderSubtle}`,
           background: `linear-gradient(135deg, color-mix(in srgb, ${palette.primary} 14%, transparent), transparent 60%)`,
         }}
       >
+        <IconButton
+          aria-label={t('common.close')}
+          onClick={onClose}
+          disabled={applyState.isLoading}
+          sx={{ position: 'absolute', top: 8, right: 8, width: 40, height: 40 }}
+        >
+          <CloseIcon fontSize="small" />
+        </IconButton>
         <Typography variant="overline" sx={{ color: palette.primary, letterSpacing: 1.2, fontWeight: 700 }}>
           {t('steam.title')}
         </Typography>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
+        <Typography variant="h5" sx={{ fontWeight: 700, pr: 5, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
           {review ? t('steam.review.title') : t('steam.report.title')}
         </Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
@@ -367,7 +376,7 @@ function SteamSyncDialogBody({
           </Typography>
         )}
         {review && (
-          <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+          <Stack direction="row" sx={{ mt: 1.5, gap: 1, flexWrap: 'wrap' }}>
             <Button size="small" variant="outlined" startIcon={<CheckIcon />} onClick={() => setAll('apply')}>
               {t('steam.review.applyAll')}
             </Button>
@@ -385,7 +394,7 @@ function SteamSyncDialogBody({
         )}
       </Box>
 
-      <DialogContent sx={{ px: 3, py: 2.5 }}>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, py: 2.5 }}>
         <Stack spacing={3}>
           {applyState.isError && <Alert severity="error">{t('steam.review.applyFailed')}</Alert>}
           {GROUPS.map(({ kind, label, icon: Icon }) => {
@@ -393,7 +402,7 @@ function SteamSyncDialogBody({
             if (group.length === 0) return null;
             return (
               <Box key={kind}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25, minWidth: 0 }}>
                   <Icon sx={{ fontSize: 18, color: palette.primary }} />
                   <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                     {t(label)}
@@ -423,10 +432,11 @@ function SteamSyncDialogBody({
 
       <DialogActions
         sx={{
-          px: 3,
+          px: { xs: 2, sm: 3 },
           py: 2,
           gap: 1,
           flexWrap: 'wrap',
+          '& > :not(style)': { ml: 0 },
           borderTop: `1px solid ${palette.borderSubtle}`,
           backgroundColor: palette.footerBg,
         }}
@@ -461,8 +471,7 @@ function SteamSyncDialogBody({
 export function SteamSyncDialog() {
   const dispatch = useAppDispatch();
   const dialog = useAppSelector((state) => state.steamSync.dialog);
-  const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useIsMobile();
   const close = () => dispatch(closeSteamDialog());
 
   return (
@@ -472,7 +481,7 @@ export function SteamSyncDialog() {
       fullWidth
       maxWidth="md"
       fullScreen={fullScreen}
-      slotProps={{ paper: { sx: { maxHeight: { sm: '88vh' }, backgroundImage: 'none' } } }}
+      slotProps={{ paper: { sx: { maxHeight: { sm: '88vh' }, overflowX: 'hidden', backgroundImage: 'none' } } }}
     >
       {dialog && (
         <SteamSyncDialogBody
