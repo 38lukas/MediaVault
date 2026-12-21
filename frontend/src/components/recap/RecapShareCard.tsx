@@ -105,9 +105,20 @@ export function RecapShareButton({ recap }: { recap: YearRecap }) {
     setFailed(false);
     try {
       const url = await toPng(cardRef.current, { pixelRatio: 2, width: CARD_WIDTH });
+      const fileName = t('recap.card.fileName', { year: recap.year });
+      // Phones: open the native share sheet when it accepts files; otherwise fall back to a download.
+      try {
+        const file = new File([await (await fetch(url)).blob()], fileName, { type: 'image/png' });
+        if (window.matchMedia('(hover: none)').matches && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file] });
+          return;
+        }
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return; // Share sheet dismissed.
+      }
       const link = document.createElement('a');
       link.href = url;
-      link.download = t('recap.card.fileName', { year: recap.year });
+      link.download = fileName;
       link.click();
     } catch {
       setFailed(true);
@@ -118,7 +129,7 @@ export function RecapShareButton({ recap }: { recap: YearRecap }) {
 
   return (
     <>
-      <Button variant="outlined" startIcon={<DownloadIcon />} onClick={download} disabled={busy}>
+      <Button variant="outlined" startIcon={<DownloadIcon />} onClick={download} disabled={busy} sx={{ minHeight: 44 }}>
         {busy ? t('recap.card.creating') : t('recap.card.download')}
       </Button>
       {failed && (

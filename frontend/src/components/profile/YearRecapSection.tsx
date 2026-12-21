@@ -63,8 +63,8 @@ export function YearRecapSection() {
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: 3,
-            px: { xs: 2.5, sm: 4 },
+            gap: { xs: 2, sm: 3 },
+            px: { xs: 2, sm: 4 },
             py: 3,
             borderRadius: 3,
             border: `1px solid ${palette.border}`,
@@ -102,6 +102,7 @@ export function YearRecapSection() {
             href={`/recap?year=${year}`}
             variant="contained"
             size="large"
+            sx={{ width: { xs: '100%', sm: 'auto' }, minHeight: 48 }}
             startIcon={<PlayCircleOutlineOutlinedIcon />}
           >
             {t('recap.start')}

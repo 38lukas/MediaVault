@@ -47,6 +47,8 @@ export function FriendsSlide({ friends }: { friends: RecapFriend[] }) {
                 variant={active ? 'filled' : 'outlined'}
                 sx={{
                   fontWeight: 600,
+                  height: { xs: 40, sm: 32 },
+                  maxWidth: '100%',
                   ...(active && {
                     backgroundColor: palette.primary,
                     color: palette.primaryContrast,

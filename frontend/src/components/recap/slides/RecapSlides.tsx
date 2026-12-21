@@ -153,7 +153,7 @@ export function buildRecapSlides(
                   })
             }
           />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: '100%' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.5, md: 2 }, width: '100%' }}>
             {rows.map(({ label, now, before }, rowIndex) => {
               const change = percentChange(now, before);
               const top = Math.max(now, before, 1);
@@ -166,7 +166,7 @@ export function buildRecapSlides(
                     flex: '1 1 10rem',
                     maxWidth: 220,
                     px: 2,
-                    py: 2.25,
+                    py: { xs: 1.25, md: 2.25 },
                     borderRadius: 2,
                     textAlign: 'center',
                     border: `1px solid ${now > before ? palette.primary : palette.borderSubtle}`,
@@ -198,7 +198,7 @@ export function buildRecapSlides(
                       {t('recap.compare.beat', { year: previous.year })}
                     </Box>
                   )}
-                  <Typography sx={{ fontWeight: 800, fontSize: '2.2rem', lineHeight: 1.15, color: palette.primary }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: { xs: '1.5rem', sm: '2.2rem' }, lineHeight: 1.15, color: palette.primary }}>
                     {count(now, rowIndex * 150)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
@@ -284,7 +284,7 @@ export function buildRecapSlides(
           <BigStat value={count(recap.logged_days, 600)} label={t('recap.activeDays')} />
         </StatRow>
         {finishedRows.length > 0 && (
-          <Box sx={{ mt: 4 }}>
+          <Box sx={{ mt: { xs: 2, md: 4 } }}>
             <TypeCards
               start={4}
               rows={finishedRows.map(({ key, mediaType, icon }) => ({
@@ -330,7 +330,7 @@ export function buildRecapSlides(
               }),
             }))}
           />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3, width: '100%' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 1, md: 1.5 }, mt: { xs: 2, md: 3 }, width: '100%' }}>
             <FactCard start={3} caption={t('recap.months.quietest')}>
               {monthName(quietest.month, locale)} · {t('recap.n.log', { count: quietest.logs })}
             </FactCard>
@@ -367,7 +367,7 @@ export function buildRecapSlides(
               title: `${weekdayName(index, locale)}: ${t('recap.n.log', { count: value })}`,
             }))}
           />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3, width: '100%' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 1, md: 1.5 }, mt: { xs: 2, md: 3 }, width: '100%' }}>
             <FactCard
               start={3}
               caption={t('recap.rhythm.busiestDay', {
@@ -468,8 +468,8 @@ export function buildRecapSlides(
               flexWrap: 'wrap',
               justifyContent: 'center',
               alignItems: 'flex-start',
-              gap: { xs: 3, md: 6 },
-              mt: 4,
+              gap: { xs: 2, md: 6 },
+              mt: { xs: 2, md: 4 },
               width: '100%',
             }}
           >
@@ -549,7 +549,7 @@ export function buildRecapSlides(
             <BigStat value={count(gaming.play_days, 150)} label={t('recap.gaming.playDays')} />
             <BigStat value={hours(gaming.average_minutes_per_day, 300)} label={t('recap.gaming.average')} />
           </StatRow>
-          <Box sx={{ mt: 4, width: '100%' }}>
+          <Box sx={{ mt: { xs: 2, md: 4 }, width: '100%' }}>
             <PosterRow
               start={3}
               reveal="countdown"
@@ -585,7 +585,7 @@ export function buildRecapSlides(
               label={t('recap.watching.average')}
             />
           </StatRow>
-          <Box sx={{ mt: 4, width: '100%' }}>
+          <Box sx={{ mt: { xs: 2, md: 4 }, width: '100%' }}>
             <PosterRow
               start={3}
               reveal="countdown"
@@ -750,7 +750,7 @@ export function buildRecapSlides(
             })}
             subtitle={t('recap.achievements.subtitle')}
           />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2.5, mb: 4, ...stagger(1) }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2.5, mb: { xs: 2, md: 4 }, ...stagger(1) }}>
             {[...ACHIEVEMENT_RARITIES].reverse().map((rarity) =>
               unlocked.rarity_counts[rarity] ? (
                 <Box key={rarity} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -758,7 +758,9 @@ export function buildRecapSlides(
                   <Typography component="span" sx={{ fontWeight: 800 }}>
                     {num(unlocked.rarity_counts[rarity] ?? 0)}
                   </Typography>
-                  <RarityLabel rarity={rarity} />
+                  <Box component="span" sx={{ display: 'inline-flex', '& span': { fontSize: { xs: '0.7rem', md: '0.68rem' } } }}>
+                    <RarityLabel rarity={rarity} />
+                  </Box>
                 </Box>
               ) : null,
             )}
@@ -767,7 +769,7 @@ export function buildRecapSlides(
             {unlocked.rarest.map((item, index) => (
               <Box
                 key={`${item.id}-${item.tier}`}
-                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: 150, textAlign: 'center', ...flipIn(200 + index * 180) }}
+                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: { xs: 130, sm: 150 }, textAlign: 'center', ...flipIn(200 + index * 180) }}
               >
                 <Box sx={{ position: 'relative' }}>
                   <AchievementBadge rarity={item.rarity} icon={kindIcon(item.kind)} size={84} />
@@ -776,7 +778,9 @@ export function buildRecapSlides(
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {trackTitle(t, item, item.tier)}
                 </Typography>
-                <RarityLabel rarity={item.rarity} />
+                <Box component="span" sx={{ '& span': { fontSize: { xs: '0.7rem', md: '0.68rem' } } }}>
+                  <RarityLabel rarity={item.rarity} />
+                </Box>
                 <Typography variant="caption" color="text.secondary">
                   {formatDay(item.unlocked_at, locale)}
                 </Typography>
@@ -811,7 +815,7 @@ export function buildRecapSlides(
             finished: recap.finished.total,
           })}
         />
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, width: '100%', mb: 4 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, width: '100%', mb: { xs: 2, md: 4 } }}>
           {recap.last_log && (
             <FactCard caption={t('recap.outro.latestLog', { date: formatDay(recap.last_log.date, locale) })}>
               {mediaDisplayTitle(recap.last_log.entry)}

@@ -24,14 +24,14 @@ export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; s
       : Math.round(times).toLocaleString(locale);
 
   return (
-    <Box sx={{ mt: 4, width: '100%' }}>
+    <Box sx={{ mt: { xs: 2, md: 4 }, width: '100%' }}>
       <Typography
         variant="overline"
         sx={{ display: 'block', textAlign: 'center', color: 'text.secondary', fontWeight: 700, letterSpacing: 1.5, ...stagger(6) }}
       >
         {t('recap.fun.heading')}
       </Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 1 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 1, md: 1.5 }, mt: 1 }}>
         {picks.map(({ item, times }, index) => (
           <Box
             key={`${round}:${item.id}`}
@@ -42,14 +42,16 @@ export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; s
               alignItems: 'center',
               gap: 1.5,
               px: 2,
-              py: 1.5,
+              py: { xs: 1, md: 1.5 },
               borderRadius: 2,
               border: `1px solid ${palette.borderSubtle}`,
               backgroundColor: 'rgba(0,0,0,0.25)',
+              // Phones: two comparisons are enough.
+              '&:nth-of-type(3)': { display: { xs: 'none', md: 'flex' } },
               ...stagger(first + index),
             }}
           >
-            <Box component="span" aria-hidden sx={{ fontSize: '1.9rem', lineHeight: 1 }}>
+            <Box component="span" aria-hidden sx={{ fontSize: { xs: '1.6rem', md: '1.9rem' }, lineHeight: 1 }}>
               {item.emoji}
             </Box>
             <Typography sx={{ fontWeight: 600, lineHeight: 1.35 }}>
@@ -64,8 +66,8 @@ export function FunEquivalents({ totalMinutes, seed }: { totalMinutes: number; s
           </Box>
         ))}
       </Box>
-      <Box sx={{ textAlign: 'center', mt: 1.5, ...stagger(10) }}>
-        <Button size="small" color="inherit" onClick={() => setRound((value) => value + 1)} sx={{ color: 'text.secondary' }}>
+      <Box sx={{ textAlign: 'center', mt: { xs: 0.5, md: 1.5 }, ...stagger(10) }}>
+        <Button size="small" color="inherit" onClick={() => setRound((value) => value + 1)} sx={{ color: 'text.secondary', minHeight: 40 }}>
           🎲 {t('recap.fun.shuffle')}
         </Button>
       </Box>

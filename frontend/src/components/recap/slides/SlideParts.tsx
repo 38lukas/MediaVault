@@ -79,7 +79,7 @@ const staggerSiblings = (start: number) => ({
 
 export function SlideHeading({ eyebrow, title, subtitle }: { eyebrow: string; title: ReactNode; subtitle?: ReactNode }) {
   return (
-    <Box sx={{ textAlign: 'center', mb: { xs: 3, md: 4 }, ...stagger(0) }}>
+    <Box sx={{ textAlign: 'center', mb: { xs: 'clamp(8px, 2.2dvh, 24px)', md: 4 }, ...stagger(0) }}>
       <Typography
         variant="overline"
         sx={{ color: palette.primary, fontWeight: 700, letterSpacing: 2, lineHeight: 1.5 }}
@@ -89,12 +89,12 @@ export function SlideHeading({ eyebrow, title, subtitle }: { eyebrow: string; ti
       <Typography
         variant="h4"
         component="h2"
-        sx={{ fontWeight: 800, lineHeight: 1.15, fontSize: { xs: '1.6rem', md: '2.2rem' } }}
+        sx={{ fontWeight: 800, lineHeight: 1.15, fontSize: { xs: 'clamp(1.3rem, 3.3dvh, 1.6rem)', md: '2.2rem' } }}
       >
         {title}
       </Typography>
       {subtitle && (
-        <Typography color="text.secondary" sx={{ mt: 1 }}>
+        <Typography color="text.secondary" sx={{ mt: { xs: 0.5, md: 1 }, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: { xs: 1.35, md: 1.5 } }}>
           {subtitle}
         </Typography>
       )}
@@ -112,19 +112,19 @@ export function Highlight({ children }: { children: ReactNode }) {
 
 export function BigStat({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <Box sx={{ textAlign: 'center', minWidth: 120, ...staggerSiblings(1) }}>
+    <Box sx={{ textAlign: 'center', minWidth: { xs: 72, sm: 120 }, ...staggerSiblings(1) }}>
       <Typography
         component="p"
         sx={{
           fontWeight: 800,
           color: palette.primary,
           lineHeight: 1,
-          fontSize: { xs: '2.6rem', md: '3.6rem' },
+          fontSize: { xs: 'clamp(1.6rem, 4.6dvh, 2.2rem)', md: '3.6rem' },
         }}
       >
         {value}
       </Typography>
-      <Typography color="text.secondary" sx={{ mt: 0.75 }}>
+      <Typography color="text.secondary" sx={{ mt: 0.75, fontSize: { xs: '0.85rem', md: '1rem' } }}>
         {label}
       </Typography>
     </Box>
@@ -138,7 +138,7 @@ export function StatRow({ children }: { children: ReactNode }) {
         display: 'flex',
         flexWrap: 'wrap',
         justifyContent: 'center',
-        gap: { xs: 3, md: 6 },
+        gap: { xs: '1.25rem 1.75rem', md: 6 },
       }}
     >
       {children}
@@ -155,7 +155,7 @@ export function FactCard({ caption, children, start = 1 }: { caption: string; ch
         flex: '1 1 12rem',
         minWidth: 0,
         px: 2,
-        py: 1.5,
+        py: { xs: 1, md: 1.5 },
         borderRadius: 2,
         border: `1px solid ${palette.borderSubtle}`,
         backgroundColor: 'rgba(0,0,0,0.25)',
@@ -165,7 +165,7 @@ export function FactCard({ caption, children, start = 1 }: { caption: string; ch
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>
         {caption}
       </Typography>
-      <Typography sx={{ fontWeight: 700 }}>{children}</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: { xs: '0.9rem', md: '1rem' }, lineHeight: { xs: 1.35, md: 1.5 } }}>{children}</Typography>
     </Box>
   );
 }
@@ -176,7 +176,7 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
   const max = Math.max(0, ...bars.map((bar) => bar.value));
   const step = Math.min(60, 500 / bars.length);
   return (
-    <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: { xs: 0.5, sm: 1 }, height: 180, width: '100%' }}>
+    <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: { xs: 0.5, sm: 1 }, height: { xs: 'clamp(90px, 16dvh, 180px)', md: 180 }, width: '100%' }}>
       {bars.map((bar, index) => {
         const top = max > 0 && bar.value === max;
         const delay = Math.round(100 + index * step);
@@ -269,7 +269,7 @@ export function YearTimeline({ from, to, marker }: { from: number; to: number; m
   if (from >= to) return null;
   const position = Math.min(1, Math.max(0, (marker - from) / (to - from))) * 100;
   return (
-    <Box sx={{ width: '100%', maxWidth: 520, px: 3, mb: 4 }}>
+    <Box sx={{ width: '100%', maxWidth: 520, px: 3, mb: { xs: 2, md: 4 } }}>
       <Box sx={{ position: 'relative', height: 44 }}>
         <Box
           sx={{
@@ -321,7 +321,7 @@ export function RankList({ group, start = 1 }: { group: RecapCountGroup; start?:
       <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.25, color: palette.primary, ...stagger(start) }}>
         {groupLabel(t, group.label)}
       </Typography>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 0.75, md: 1 } }}>
         {group.items.map((item, index) => (
           <Box key={item.name} sx={stagger(start + 1 + index)}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.4 }}>
@@ -346,7 +346,7 @@ export function RankList({ group, start = 1 }: { group: RecapCountGroup; start?:
 
 export function GroupColumns({ groups }: { groups: RecapCountGroup[] }) {
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 3, md: 5 }, width: '100%' }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 2, md: 5 }, width: '100%' }}>
       {groups.map((group, index) => (
         <RankList key={group.label} group={group} start={index + 1} />
       ))}
@@ -363,16 +363,17 @@ export function TypeCards({
   start?: number;
 }) {
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.25, md: 2 } }}>
       {rows.map(({ key, icon, value, label, highlight }, index) => {
         const Icon = TYPE_FILTER_ICONS[icon];
         return (
           <Box
             key={key}
             sx={{
-              width: 150,
+              width: { xs: 'calc(50% - 5px)', sm: 150 },
+              boxSizing: 'border-box',
               px: 2,
-              py: 2.25,
+              py: { xs: 1.25, md: 2.25 },
               borderRadius: 2,
               textAlign: 'center',
               border: `1px solid ${highlight ? palette.primary : palette.borderSubtle}`,
@@ -380,8 +381,11 @@ export function TypeCards({
               ...stagger(index + start),
             }}
           >
-            <Icon sx={{ color: palette.primary, fontSize: 30, mb: 0.5 }} />
-            <Typography sx={{ fontWeight: 800, fontSize: '2rem', lineHeight: 1.1 }}>{value}</Typography>
+            {/* Phones: icon and number side by side to save height. */}
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: 'center', justifyContent: 'center', gap: { xs: 1, sm: 0 } }}>
+              <Icon sx={{ color: palette.primary, fontSize: { xs: 24, md: 30 }, mb: { xs: 0, md: 0.5 } }} />
+              <Typography sx={{ fontWeight: 800, fontSize: { xs: '1.45rem', sm: '2rem' }, lineHeight: 1.1 }}>{value}</Typography>
+            </Box>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
               {label}
             </Typography>

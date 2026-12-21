@@ -5,6 +5,7 @@ import { DEFAULT_PRIMARY_COLOR } from '@/lib/palette';
 import { prefersReducedMotion } from '@/utils/recap';
 
 const PIECES_PER_SIDE = 70;
+const PHONE_PIECES_PER_SIDE = 28;
 const DURATION_MS = 3800;
 const FADE_MS = 900;
 const EXTRA_COLORS = ['#ffffff', '#ff5d8f', '#4cc9f0', '#80ed99', '#c77dff'];
@@ -48,9 +49,10 @@ export function Confetti() {
     const colors = [accent, accent, ...EXTRA_COLORS];
     // Launch speed scales with the box so the pieces reach about the upper third on any size.
     const power = Math.sqrt(height) * 0.75;
+    const perSide = width < 600 ? PHONE_PIECES_PER_SIDE : PIECES_PER_SIDE;
     const pieces: Piece[] = [];
     for (const side of [-1, 1]) {
-      for (let i = 0; i < PIECES_PER_SIDE; i++) {
+      for (let i = 0; i < perSide; i++) {
         pieces.push({
           x: side < 0 ? 0 : width,
           y: height,

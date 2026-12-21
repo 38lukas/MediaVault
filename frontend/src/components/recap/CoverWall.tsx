@@ -3,8 +3,10 @@
 import { keyframes } from '@emotion/react';
 import { Box } from '@mui/material';
 import { palette } from '@/lib/palette';
+import { useIsMobile } from '@/lib/useIsMobile';
 
 const COLUMNS = 8;
+const PHONE_COLUMNS = 4; // Fewer, larger covers on phones so they stay recognizable.
 const MIN_PER_COLUMN = 5; // Short lists repeat so every column is filled.
 
 const driftUp = keyframes`
@@ -17,21 +19,23 @@ const driftDown = keyframes`
 `;
 
 // Spreads covers over the columns (round robin), repeating them until each column has enough.
-function columnsOf(covers: readonly string[]): string[][] {
-  const columns: string[][] = Array.from({ length: COLUMNS }, () => []);
-  const total = Math.max(covers.length, COLUMNS * MIN_PER_COLUMN);
+function columnsOf(covers: readonly string[], count: number): string[][] {
+  const columns: string[][] = Array.from({ length: count }, () => []);
+  const total = Math.max(covers.length, count * MIN_PER_COLUMN);
   for (let i = 0; i < total; i++) {
     // Offset each lap so repeated covers don't line up in the same column.
     const lap = Math.floor(i / covers.length);
-    columns[(i + lap) % COLUMNS].push(covers[i % covers.length]);
+    columns[(i + lap) % count].push(covers[i % covers.length]);
   }
   return columns;
 }
 
 // Slowly drifting mosaic of the year's covers, tilted and dimmed, behind the intro slide.
 export function CoverWall({ covers }: { covers: readonly string[] }) {
+  const isMobile = useIsMobile();
   if (covers.length === 0) return null;
-  const columns = columnsOf(covers);
+  const count = isMobile ? PHONE_COLUMNS : COLUMNS;
+  const columns = columnsOf(covers, count);
 
   return (
     <Box aria-hidden sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
@@ -40,7 +44,7 @@ export function CoverWall({ covers }: { covers: readonly string[] }) {
           position: 'absolute',
           inset: '-35% -15%',
           display: 'grid',
-          gridTemplateColumns: `repeat(${COLUMNS}, 1fr)`,
+          gridTemplateColumns: `repeat(${count}, 1fr)`,
           gap: 1.5,
           transform: 'rotate(-10deg)',
           opacity: 0.4,

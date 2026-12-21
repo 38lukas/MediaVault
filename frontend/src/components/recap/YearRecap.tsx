@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keyframes } from '@emotion/react';
@@ -12,6 +12,7 @@ import { SectionDivider } from '@/components/common/SectionDivider';
 import { RecapYearSelect } from '@/components/recap/RecapYearSelect';
 import { ArrowBackIcon, ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayArrowIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
 import { useGetYearRecapQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
 import { getApiErrorMessage } from '@/utils/apiError';
@@ -21,6 +22,7 @@ import { parseRecapYear, prefersReducedMotion } from '@/utils/recap';
 const SLIDE_MS = 6000; // Autoplay time per slide.
 const HOLD_MS = 250; // A press longer than this is a hold (pause), not a tap.
 // Elements inside a slide that keep their own click; tapping them never changes slides.
+const SWIPE_PX = 50; // Horizontal distance that counts as a swipe.
 const NO_TAP_SELECTOR = 'button, a, input, select, textarea, [role="button"], [data-no-tap]';
 
 const slideInFromRight = keyframes`
@@ -50,17 +52,42 @@ function isNoTapTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(NO_TAP_SELECTOR) != null;
 }
 
+// True when the touch started inside a horizontally scrollable element (e.g. the poster strip),
+// so its own scrolling wins over the slide swipe.
+function inHorizontalScroller(target: EventTarget | null, boundary: Element): boolean {
+  let el = target instanceof Element ? target : null;
+  while (el && el !== boundary) {
+    if (el.scrollWidth > el.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+
+// Landscape phones/small tablets: short viewport, no bottom nav (sm+), so the page may scroll a little.
+const LANDSCAPE = '@media (max-height: 500px) and (min-width: 600px) and (max-width: 899.95px)';
+const GAP_ABOVE_NAV = 8;
+
+// Previous / next buttons beside the slide (sm+); on phones they sit in the counter row under it.
 const arrowSx = {
   position: 'absolute',
   top: '50%',
   transform: 'translateY(-50%)',
   zIndex: 2,
+  width: 48,
+  height: 48,
+  color: palette.textOnDark,
+  border: `1px solid ${palette.borderMuted}`,
+  backgroundColor: 'rgba(0,0,0,0.45)',
+  '&:hover': { backgroundColor: 'rgba(0,0,0,0.7)', borderColor: palette.borderStrong },
+  '&.Mui-disabled': { opacity: 0.3, color: palette.textOnDark },
+} as const;
+
+const rowArrowSx = {
   width: 44,
   height: 44,
   color: palette.textOnDark,
   border: `1px solid ${palette.borderMuted}`,
   backgroundColor: 'rgba(0,0,0,0.45)',
-  '&:hover': { backgroundColor: 'rgba(0,0,0,0.7)', borderColor: palette.borderStrong },
   '&.Mui-disabled': { opacity: 0.3, color: palette.textOnDark },
 } as const;
 
@@ -88,6 +115,8 @@ export function YearRecap() {
   const [holding, setHolding] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const pressStart = useRef(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
 
   const slides = useMemo(
     () =>
@@ -132,6 +161,18 @@ export function YearRecap() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [slides.length, year]);
 
+  // The slide area fills the screen under the page header: remember where it starts (CSS reads --recap-top).
+  const hasSlide = slide != null;
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const measure = () => el.style.setProperty('--recap-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [hasSlide]);
+
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.visibilityState === 'hidden');
     document.addEventListener('visibilitychange', onVisibility);
@@ -146,12 +187,29 @@ export function YearRecap() {
     goTo(event.clientX - box.left < box.width / 3 ? current - 1 : current + 1);
   };
 
+  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    const ignore = event.touches.length !== 1 || inHorizontalScroller(event.target, event.currentTarget);
+    touchStart.current = ignore ? null : { x: touch.clientX, y: touch.clientY };
+  };
+  // Swipe left = next, right = previous; mostly vertical gestures are scrolling, not swiping.
+  const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    goTo(dx < 0 ? current + 1 : current - 1);
+  };
+
   return (
     <>
       <SectionDivider
         label={t('recap.title')}
         startAction={
-          <IconButton component={Link} href="/" size="small" aria-label={t('recap.backToProfile')} sx={{ p: 0.5 }}>
+          <IconButton component={Link} href="/" size="small" aria-label={t('recap.backToProfile')} sx={{ p: { xs: 1.25, md: 0.5 }, m: { xs: -0.75, md: 0 } }}>
             <ArrowBackIcon fontSize="small" />
           </IconButton>
         }
@@ -168,13 +226,32 @@ export function YearRecap() {
       {!isError && !recap && isFetching && <Loader label={t('loading.recap')} />}
 
       {slide && (
-        <Box>
+        <Box
+          ref={stage}
+          sx={{
+            // Phones: fill the screen between the header and the bottom nav; the slide takes the leftover height.
+            display: 'flex',
+            flexDirection: 'column',
+            height: {
+              xs: `max(240px, calc(100dvh - var(--recap-top, 200px) - ${MOBILE_NAV_HEIGHT}px - env(safe-area-inset-bottom) - ${GAP_ABOVE_NAV}px))`,
+              sm: 'auto',
+            },
+            // The page keeps room for the nav plus 24px: cancel what the gap above the nav does not use.
+            mb: { xs: `${GAP_ABOVE_NAV - 24}px`, sm: 0 },
+            [LANDSCAPE]: { height: 'max(300px, calc(100dvh - 16px))' },
+          }}
+        >
           <Box
             role="region"
             aria-roledescription="carousel"
             aria-label={t('recap.carouselAria', { year })}
             sx={{
               position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+              flex: { xs: 1, sm: 'none' },
+              [LANDSCAPE]: { flex: 1 },
+              minHeight: 0,
               borderRadius: 3,
               border: `1px solid ${palette.border}`,
               overflow: 'hidden',
@@ -196,7 +273,7 @@ export function YearRecap() {
                 alignItems: 'center',
                 gap: 0.5,
                 px: { xs: 1.5, md: 2 },
-                pt: 0.75,
+                pt: { xs: 0.25, sm: 0.75 },
               }}
             >
               {slides.map((item, itemIndex) => (
@@ -210,7 +287,8 @@ export function YearRecap() {
                   sx={{
                     flex: 1,
                     minWidth: 0,
-                    py: 1,
+                    // Phones: a 36px tall hit area around the 4px segment.
+                    py: { xs: 2, sm: 1 },
                     px: 0,
                     border: 'none',
                     background: 'none',
@@ -256,7 +334,7 @@ export function YearRecap() {
                   aria-label={paused ? t('recap.play') : t('recap.pause')}
                   aria-pressed={paused}
                   onClick={() => setPaused((value) => !value)}
-                  sx={{ ml: 0.5, p: 0.25, color: palette.textOnDark }}
+                  sx={{ ml: 0.5, p: { xs: 1, sm: 0.25 }, color: palette.textOnDark }}
                 >
                   {paused ? <PlayArrowIcon fontSize="small" /> : <PauseIcon fontSize="small" />}
                 </IconButton>
@@ -267,7 +345,7 @@ export function YearRecap() {
               aria-label={t('recap.previousSlide')}
               onClick={() => goTo(current - 1)}
               disabled={current === 0}
-              sx={{ ...arrowSx, left: { xs: 8, md: 16 } }}
+              sx={{ ...arrowSx, display: { xs: 'none', sm: 'inline-flex' }, left: { sm: 8, md: 16 } }}
             >
               <ChevronLeftIcon />
             </IconButton>
@@ -275,7 +353,7 @@ export function YearRecap() {
               aria-label={t('recap.nextSlide')}
               onClick={() => goTo(current + 1)}
               disabled={current === slides.length - 1}
-              sx={{ ...arrowSx, right: { xs: 8, md: 16 } }}
+              sx={{ ...arrowSx, display: { xs: 'none', sm: 'inline-flex' }, right: { sm: 8, md: 16 } }}
             >
               <ChevronRightIcon />
             </IconButton>
@@ -291,8 +369,26 @@ export function YearRecap() {
               onPointerCancel={endHold}
               onPointerLeave={endHold}
               onClick={onSlideClick}
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
+              onTouchCancel={() => (touchStart.current = null)}
               onContextMenu={(event) => holding && event.preventDefault()}
-              sx={{ position: 'relative', zIndex: 1, userSelect: 'none', WebkitTouchCallout: 'none' }}
+              sx={{
+                position: 'relative',
+                zIndex: 1,
+                userSelect: 'none',
+                WebkitTouchCallout: 'none',
+                // Phones: the slide fills the leftover height; longer content scrolls inside it.
+                flex: { xs: 1, sm: 'none' },
+                minHeight: 0,
+                overflowY: { xs: 'auto', sm: 'visible' },
+                overscrollBehaviorY: 'contain',
+                // Horizontal swipes belong to the slideshow, not to the browser's swipe-back / pull gestures.
+                touchAction: 'pan-y',
+                overscrollBehaviorX: 'none',
+                // Landscape: fit the slide in the short viewport; content scrolls inside.
+                [LANDSCAPE]: { flex: 1, overflowY: 'auto' },
+              }}
             >
               <Box
                 key={`${year}:${slide.id}`}
@@ -304,13 +400,20 @@ export function YearRecap() {
                   label: slide.label,
                 })}
                 sx={{
-                  minHeight: { xs: 520, md: 560 },
+                  minHeight: { xs: '100%', sm: 520, md: 560 },
+                  boxSizing: 'border-box',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  px: { xs: 7, md: 12 },
-                  py: { xs: 6, md: 7 },
+                  justifyContent: { xs: 'safe center', sm: 'center' },
+                  px: { xs: 2, sm: 7, md: 12 },
+                  pt: { xs: 4, md: 7 },
+                  pb: { xs: 1.5, md: 7 },
+                  [LANDSCAPE]: {
+                    minHeight: '100%',
+                    pt: 3,
+                    pb: 2,
+                  },
                   maxWidth: 1100,
                   mx: 'auto',
                   animation: `${direction > 0 ? slideInFromRight : slideInFromLeft} 0.35s ease`,
@@ -322,9 +425,29 @@ export function YearRecap() {
             </Box>
           </Box>
 
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 1.5 }}>
-            {current + 1} / {slides.length} · {t('recap.navHint')}
-          </Typography>
+          {/* Phones: arrows + counter under the slide; sm+: counter with the navigation hint. */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, mt: { xs: 1, sm: 1.5 }, flexShrink: 0 }}>
+            <IconButton
+              aria-label={t('recap.previousSlide')}
+              onClick={() => goTo(current - 1)}
+              disabled={current === 0}
+              sx={{ ...rowArrowSx, display: { xs: 'inline-flex', sm: 'none' } }}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', fontSize: { xs: '0.875rem', sm: '0.75rem' }, minWidth: { xs: 56, sm: 0 } }}>
+              {current + 1} / {slides.length}
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}> · {t('recap.navHint')}</Box>
+            </Typography>
+            <IconButton
+              aria-label={t('recap.nextSlide')}
+              onClick={() => goTo(current + 1)}
+              disabled={current === slides.length - 1}
+              sx={{ ...rowArrowSx, display: { xs: 'inline-flex', sm: 'none' } }}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+          </Box>
         </Box>
       )}
     </>

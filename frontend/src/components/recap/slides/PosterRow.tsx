@@ -64,11 +64,15 @@ export function DragScroll({ children }: { children: ReactNode }) {
         justifyContent: 'safe center',
         gap: { xs: 1.5, md: 2.5 },
         overflowX: 'auto',
+        scrollSnapType: 'x mandatory',
+        WebkitOverflowScrolling: 'touch',
+        overscrollBehaviorX: 'contain',
+        touchAction: 'pan-x pan-y', // the slide's pan-y would otherwise block this strip
         pt: 1,
         pb: 2,
         cursor: scrollable ? (dragging ? 'grabbing' : 'grab') : 'default',
         userSelect: 'none',
-        '& > *': { flexShrink: 0 },
+        '& > *': { flexShrink: 0, scrollSnapAlign: 'center' },
         // Slim rounded scrollbar in the accent color (WebKit/Blink).
         '&::-webkit-scrollbar': { height: 6 },
         '&::-webkit-scrollbar-track': { backgroundColor: palette.borderSubtle, borderRadius: 3, mx: '10%' },
@@ -110,6 +114,7 @@ export function PosterRow({
     }
     return `${rise} 0.35s ease ${staggerDelay(index + start)}ms backwards`;
   };
+  const perRow = items.length <= 4 ? Math.max(1, items.length) : 3;
   const posters = items.map(({ entry, caption }, index) => {
     const title = mediaDisplayTitle(entry);
     const scale = reveal === 'countdown' && index === 0 ? ' scale(1.08)' : '';
@@ -117,12 +122,16 @@ export function PosterRow({
       <Box
         key={entry.id}
         sx={{
-          width: { xs: 110, md: index === 0 && !scroll ? 160 : 136 },
+          // Phones: posters share one row (up to 4, else 3 per row) and never exceed a share of the screen height.
+          width: {
+            xs: scroll ? 'min(110px, max(72px, 13dvh))' : perRow === 1 ? 'min(96px, max(64px, 11dvh))' : `min(calc((100% - ${(perRow - 1) * 8}px) / ${perRow}), 110px, max(60px, 11.5dvh))`,
+            md: index === 0 && !scroll ? 160 : 136,
+          },
           textAlign: 'center',
           // Hover lift as a visual touch only; the cards are not clickable.
           transition: 'transform 0.2s ease',
           ...(scale && { transform: scale.trim() }),
-          '&:hover': { transform: `translateY(-4px)${scale}` },
+          '@media (hover: hover)': { '&:hover': { transform: `translateY(-4px)${scale}` } },
           animation: entrance(index),
           '@media (prefers-reduced-motion: reduce)': { transition: 'none', animation: 'none' },
         }}
@@ -145,7 +154,7 @@ export function PosterRow({
             sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
         </Box>
-        <Typography variant="body2" noWrap sx={{ mt: 1, fontWeight: 600 }}>
+        <Typography variant="body2" noWrap sx={{ mt: { xs: 0.5, md: 1 }, fontWeight: 600 }}>
           {title}
         </Typography>
         <Box sx={{ display: 'flex', justifyContent: 'center', color: 'text.secondary', fontSize: '0.8rem' }}>
@@ -157,7 +166,7 @@ export function PosterRow({
 
   if (scroll) return <DragScroll>{posters}</DragScroll>;
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.5, md: 2.5 } }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1, md: 2.5 } }}>
       {posters}
     </Box>
   );
