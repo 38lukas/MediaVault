@@ -91,7 +91,7 @@ export function RandomPickDialog({ open, items, initialTypeFilter, onClose, onOp
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-            <Box sx={{ flex: '1 1 220px' }}>
+            <Box sx={{ flex: { xs: '1 1 100%', sm: '1 1 220px' } }}>
               <MultiFilterSelect
                 label={t('picker.genres')}
                 options={genreOptions}
@@ -126,7 +126,7 @@ export function RandomPickDialog({ open, items, initialTypeFilter, onClose, onOp
               <Box
                 sx={{
                   position: 'relative',
-                  width: 96,
+                  width: { xs: 80, sm: 96 },
                   flexShrink: 0,
                   aspectRatio: '2 / 3',
                   borderRadius: 1.5,
@@ -149,7 +149,7 @@ export function RandomPickDialog({ open, items, initialTypeFilter, onClose, onOp
                 )}
               </Box>
               <Stack spacing={0.75} sx={{ minWidth: 0 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                   {mediaDisplayTitle(picked)}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -169,7 +169,7 @@ export function RandomPickDialog({ open, items, initialTypeFilter, onClose, onOp
           ) : null}
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
         <Button color="inherit" onClick={onClose}>
           {t('picker.close')}
         </Button>

@@ -23,10 +23,10 @@ export const CARD_GRID_COLS: Record<
   { xs: number; sm: number; md: number; lg: number; xl: number }
 > = {
   0: { xs: 6, sm: 4, md: 3, lg: 2.4, xl: 2 },
-  1: { xs: 4, sm: 3, md: 2.4, lg: 2, xl: 1.5 },
-  2: { xs: 3, sm: 2.4, md: 2, lg: 1.5, xl: 1.2 },
-  3: { xs: 2.4, sm: 2, md: 1.5, lg: 1.2, xl: 1 },
-  4: { xs: 2, sm: 1.5, md: 1.2, lg: 1, xl: 12 / 14 },
+  1: { xs: 6, sm: 3, md: 2.4, lg: 2, xl: 1.5 },
+  2: { xs: 4, sm: 2.4, md: 2, lg: 1.5, xl: 1.2 },
+  3: { xs: 4, sm: 2, md: 1.5, lg: 1.2, xl: 1 },
+  4: { xs: 3, sm: 1.5, md: 1.2, lg: 1, xl: 12 / 14 },
 };
 
 // Responsive card grid for library and profile media lists.
@@ -53,7 +53,7 @@ export const MediaGrid = memo(function MediaGrid({
   const cols = CARD_GRID_COLS[cardSize];
 
   return (
-    <Grid container spacing={2}>
+    <Grid container spacing={{ xs: 1.25, md: 2 }}>
       {items.map((item, index) => (
         <Grid key={item.id} size={cols}>
           <LazyMount eager={index < EAGER_CARD_COUNT}>

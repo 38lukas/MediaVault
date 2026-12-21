@@ -14,6 +14,8 @@ export const libraryMessages = {
   'library.descendingAria': { en: 'Descending, switch to ascending', de: 'Absteigend, zu aufsteigend wechseln' },
   'library.ascending': { en: 'Ascending', de: 'Aufsteigend' },
   'library.descending': { en: 'Descending', de: 'Absteigend' },
+  'library.filters': { en: 'Filters', de: 'Filter' },
+  'library.done': { en: 'Done', de: 'Fertig' },
   'library.reset': { en: 'Reset', de: 'Zurücksetzen' },
   'library.loadFailed': { en: 'Failed to fetch media entries', de: 'Einträge konnten nicht geladen werden' },
   'library.empty': { en: 'No media found.', de: 'Keine Medien gefunden.' },

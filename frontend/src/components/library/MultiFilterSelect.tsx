@@ -36,7 +36,7 @@ export function MultiFilterSelect({
   const selected = options.filter((option) => value.includes(option));
 
   return (
-    <FormControl fullWidth>
+    <FormControl fullWidth sx={{ minWidth: 0 }}>
       <InputLabel id={labelId} shrink>
         {label}
       </InputLabel>
@@ -67,7 +67,8 @@ export function MultiFilterSelect({
             </Box>
           )
         }
-        sx={{ '& .MuiSelect-select': { display: 'flex', alignItems: 'center' } }}
+        MenuProps={{ slotProps: { paper: { sx: { maxWidth: 'calc(100vw - 32px)', maxHeight: '60vh' } } } }}
+        sx={{ minWidth: 0, '& .MuiSelect-select': { display: 'flex', alignItems: 'center', minWidth: 0 } }}
       >
         {options.map((option) => (
           <MenuItem
@@ -75,6 +76,7 @@ export function MultiFilterSelect({
             value={option}
             sx={{
               py: 0.25,
+              minHeight: 40,
               '&.Mui-selected, &.Mui-selected.Mui-focusVisible': {
                 backgroundColor: palette.selectedBg,
               },

@@ -43,6 +43,11 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: Me
             opacity: 1,
           },
         },
+        // Touch: no sticky hover lift; the favorite / rewatch badges stay visible (the overlay is only decoration).
+        '@media (hover: none)': {
+          '&:hover': { transform: 'none' },
+          '& .media-card-badges': { opacity: 1 },
+        },
       }}
     >
       <Box
@@ -117,14 +122,23 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: Me
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'flex-end',
-              p: 1.5,
+              p: { xs: 1, sm: 1.5 },
               opacity: 0,
               transition: 'opacity 0.2s ease-in-out',
             }}
           >
             <Typography
               variant="subtitle2"
-              sx={{ fontWeight: 'bold', color: 'white', lineHeight: 1.2 }}
+              sx={{
+                fontWeight: 'bold',
+                color: 'white',
+                lineHeight: 1.2,
+                overflowWrap: 'anywhere',
+                display: '-webkit-box',
+                WebkitLineClamp: 3,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
             >
               {title}
             </Typography>
@@ -149,7 +163,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect }: Me
                   border: `1px solid ${statusStyle.border}`,
                   color: statusStyle.color,
                   fontWeight: 600,
-                  fontSize: '0.6rem',
+                  fontSize: { xs: '0.7rem', md: '0.65rem' },
                   letterSpacing: '0.02em',
                   textTransform: 'capitalize',
                   lineHeight: 1.2,
