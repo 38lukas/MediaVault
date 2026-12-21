@@ -118,7 +118,13 @@ export function ListsPage() {
         label={t('lists.title')}
         endAction={
           !readOnly && (
-            <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={openCreate}>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={openCreate}
+              sx={{ minHeight: { xs: 40, sm: 'auto' } }}
+            >
               {t('lists.new')}
             </Button>
           )
@@ -156,7 +162,9 @@ export function ListsPage() {
                 borderRadius: 2,
                 backgroundColor: palette.surface,
                 p: 1.25,
-                alignSelf: 'flex-start',
+                alignSelf: { xs: 'stretch', md: 'flex-start' },
+                maxHeight: { xs: '35vh', md: 'none' },
+                overflowY: 'auto',
               }}
             >
               {visibleLists.length === 0 && (
@@ -179,6 +187,7 @@ export function ListsPage() {
                         textAlign: 'left',
                         px: 1.5,
                         py: 1,
+                        minHeight: 44,
                         color: active ? palette.primary : 'text.primary',
                         backgroundColor: active ? palette.selectedBg : 'transparent',
                         border: `1px solid ${active ? palette.primary : 'transparent'}`,
@@ -251,7 +260,7 @@ export function ListsPage() {
                 : t('lists.deleteConfirmGeneric')}
             </DialogContentText>
           </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
+          <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
             <Button onClick={() => setDeleteOpen(false)} disabled={deleteState.isLoading}>
               {t('common.cancel')}
             </Button>

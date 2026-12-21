@@ -208,6 +208,7 @@ export function ListDetail({
               variant="outlined"
               color="error"
               startIcon={<DeleteOutlinedIcon />}
+              sx={{ minHeight: 40 }}
               onClick={onDelete}
               disabled={updateState.isLoading}
             >
@@ -216,6 +217,7 @@ export function ListDetail({
             <Button
               variant="contained"
               startIcon={<CheckIcon />}
+              sx={{ minHeight: 40 }}
               onClick={finishEditing}
               disabled={updateState.isLoading}
             >
@@ -248,11 +250,20 @@ export function ListDetail({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
             gap: 2,
           }}
         >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h4" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+          <Box sx={{ minWidth: 0, flex: { xs: '1 1 100%', sm: '1 1 auto' } }}>
+            <Typography
+              variant="h4"
+              sx={{
+                fontWeight: 700,
+                lineHeight: 1.2,
+                fontSize: { xs: '1.5rem', sm: '2.125rem' },
+                overflowWrap: 'anywhere',
+              }}
+            >
               {list.name}
             </Typography>
             {list.description && (
@@ -272,7 +283,7 @@ export function ListDetail({
               variant="outlined"
               startIcon={<EditOutlinedIcon />}
               onClick={startEditing}
-              sx={{ flexShrink: 0 }}
+              sx={{ flexShrink: 0, minHeight: 40 }}
             >
               {t('common.edit')}
             </Button>
@@ -317,7 +328,7 @@ export function ListDetail({
                 component="li"
                 key={key}
                 {...optionProps}
-                sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}
+                sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minHeight: 56 }}
               >
                 <Box
                   component="img"
@@ -412,8 +423,9 @@ export function ListDetail({
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 1.25,
-                  px: 1.25,
+                  flexWrap: { xs: 'wrap', sm: 'nowrap' },
+                  gap: { xs: 1, sm: 1.25 },
+                  px: { xs: 1, sm: 1.25 },
                   py: 1,
                   borderRadius: 2,
                   cursor: 'pointer',
@@ -435,7 +447,7 @@ export function ListDetail({
                     setOverIndex(null);
                   }}
                   sx={{
-                    display: 'flex',
+                    display: { xs: 'none', sm: 'flex' },
                     color: 'text.secondary',
                     cursor: busy ? 'default' : 'grab',
                     flexShrink: 0,
@@ -447,7 +459,7 @@ export function ListDetail({
                 <Typography
                   variant="body2"
                   color="text.secondary"
-                  sx={{ width: 24, textAlign: 'right', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}
+                  sx={{ width: { xs: 20, sm: 24 }, textAlign: 'right', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}
                 >
                   {index + 1}
                 </Typography>
@@ -458,8 +470,8 @@ export function ListDetail({
                   alt=""
                   draggable={false}
                   sx={{
-                    width: 40,
-                    height: 60,
+                    width: { xs: 32, sm: 40 },
+                    height: { xs: 48, sm: 60 },
                     objectFit: 'cover',
                     borderRadius: 1,
                     flexShrink: 0,
@@ -468,10 +480,19 @@ export function ListDetail({
                 />
 
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 600 }}>
+                  <Typography
+                    sx={{
+                      fontWeight: 600,
+                      overflowWrap: 'anywhere',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
                     {title}
                   </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25, minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', columnGap: 1, flexWrap: 'wrap', mt: 0.25, minWidth: 0 }}>
                     <Typography variant="caption" color="text.secondary" noWrap>
                       {mediaTypeLabel(t, item.entry.media_type)}
                       {' · '}
@@ -485,7 +506,16 @@ export function ListDetail({
                   </Box>
                 </Box>
 
-                <Box sx={{ display: 'flex', flexShrink: 0 }} onClick={(event) => event.stopPropagation()}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexShrink: 0,
+                    flexBasis: { xs: '100%', sm: 'auto' },
+                    justifyContent: 'flex-end',
+                    '& .MuiIconButton-root': { minWidth: 40, minHeight: 40 },
+                  }}
+                  onClick={(event) => event.stopPropagation()}
+                >
                   <IconButton
                     size="small"
                     aria-label={t('lists.moveUpAria', { title })}

@@ -5,12 +5,15 @@ import {
   Alert,
   Button,
   Dialog,
+  IconButton,
   DialogActions,
   DialogContent,
   DialogTitle,
   Stack,
   TextField,
 } from '@mui/material';
+import { CloseIcon } from '@/lib/icons';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 
 // Create and edit share one dialog; the parent owns the field values.
@@ -40,11 +43,13 @@ export function ListFormDialog({
   onSubmit: () => void;
 }) {
   const t = useT();
+  const isMobile = useIsMobile();
   return (
     <Dialog
       open={open}
       onClose={pending ? undefined : onClose}
       fullWidth
+      fullScreen={isMobile}
       maxWidth="sm"
       slotProps={{
         paper: {
@@ -56,7 +61,14 @@ export function ListFormDialog({
         },
       }}
     >
-      <DialogTitle>{title}</DialogTitle>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {title}
+        {isMobile && (
+          <IconButton aria-label={t('common.cancel')} onClick={onClose} disabled={pending} edge="end">
+            <CloseIcon />
+          </IconButton>
+        )}
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField
@@ -82,7 +94,7 @@ export function ListFormDialog({
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Button type="button" onClick={onClose} disabled={pending}>
           {t('common.cancel')}
         </Button>
