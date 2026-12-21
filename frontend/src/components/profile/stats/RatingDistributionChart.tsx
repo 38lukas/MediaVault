@@ -83,7 +83,9 @@ function RatingBar({
           },
         })}
         sx={{
-          width: 32,
+          // Bars share the available width on phones; fixed width from sm.
+          flex: { xs: '1 1 0', sm: '0 0 32px' },
+          minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -102,7 +104,7 @@ function RatingBar({
         <Box
           className="rating-bar"
           sx={{
-            width: 24,
+            width: { xs: '70%', sm: 24 },
             height: `${Math.max(heightPct, count > 0 ? 6 : 2)}%`,
             minHeight: count > 0 ? 6 : 2,
             borderRadius: '3px 3px 1px 1px',
@@ -151,7 +153,7 @@ export function RatingDistributionChart({
   const maxCount = Math.max(ratedMax, showUnrated ? unratedCount : 0);
 
   return (
-    <Box sx={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch' }}>
+    <Box sx={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', width: { xs: '100%', sm: 'auto' }, maxWidth: '100%' }}>
       <Box
         sx={{
           display: 'flex',
@@ -178,6 +180,9 @@ export function RatingDistributionChart({
               color: 'text.secondary',
               font: 'inherit',
               fontSize: '0.75rem',
+              minHeight: { xs: 40, sm: 'auto' },
+              display: 'inline-flex',
+              alignItems: 'center',
               '&:hover': { color: 'text.primary' },
             }}
           >
@@ -188,7 +193,8 @@ export function RatingDistributionChart({
 
       <Box
         sx={{
-          display: 'inline-flex',
+          display: { xs: 'flex', sm: 'inline-flex' },
+          boxSizing: 'border-box',
           alignItems: 'flex-end',
           gap: '2px',
           height: 160,
@@ -277,7 +283,8 @@ export function RatingDistributionChart({
                   },
                 })}
                 sx={{
-                  width: 32,
+                  flex: { xs: '1 1 0', sm: '0 0 32px' },
+                  minWidth: 0,
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -294,7 +301,7 @@ export function RatingDistributionChart({
                 <Box
                   className="rating-bar"
                   sx={{
-                    width: 24,
+                    width: { xs: '70%', sm: 24 },
                     height: `${Math.max(
                       maxCount === 0 ? 0 : (bucket.count / maxCount) * 100,
                       bucket.count > 0 ? 6 : 2

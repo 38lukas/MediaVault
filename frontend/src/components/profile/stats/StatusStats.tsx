@@ -40,13 +40,23 @@ export function StatusStats({ counts }: StatusStatsProps) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <SectionDivider label={t('profile.byStatus')} />
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 1 }}>
+      <Box
+        sx={{
+          // Two tile columns on phones, a wrapping row from sm.
+          display: { xs: 'grid', sm: 'flex' },
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          flexWrap: 'wrap',
+          alignItems: 'stretch',
+          gap: 1,
+        }}
+      >
         <Box
           sx={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 0.75,
             px: 1.75,
+            gridColumn: { xs: '1 / -1', sm: 'auto' },
             height: CHIP_HEIGHT,
             borderRadius: 1.5,
             border: `1px solid ${palette.primary}`,
@@ -76,6 +86,7 @@ export function StatusStats({ counts }: StatusStatsProps) {
                 alignItems: 'center',
                 gap: 0.75,
                 px: 1.25,
+                minWidth: 0,
                 height: CHIP_HEIGHT,
                 borderRadius: 1.5,
                 border: `1px solid ${palette.borderSubtle}`,

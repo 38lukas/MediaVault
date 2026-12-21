@@ -2,6 +2,7 @@
 
 import { keyframes } from '@emotion/react';
 import { Box } from '@mui/material';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { seededRandom } from './random';
 import { HEIGHT, Layer, SceneRoot, SceneSvg, WIDTH } from './shared';
 
@@ -207,6 +208,8 @@ function Billboards({ main, accent }: { main: string; accent: string }) {
 // Cyberpunk city at night: neon haze, sweeping searchlights, holographic billboards,
 // flying cars, flickering windows, neon-rimmed rooftops, rain and a wet street glow.
 export function CityRainBackground() {
+  // Phones draw fewer cars and skip the heavy near-rain layer.
+  const isMobile = useIsMobile();
   return (
     <SceneRoot background="linear-gradient(to bottom, #050110 0%, #14052a 38%, #33093f 68%, #5a1150 88%, #2a0a2e 100%)">
       {SEARCHLIGHTS.map((light, index) => (
@@ -267,7 +270,7 @@ export function CityRainBackground() {
         <Billboards main={CYAN} accent={PINK} />
       </Layer>
 
-      {CARS.map((car, index) => (
+      {CARS.slice(0, isMobile ? 3 : undefined).map((car, index) => (
         <Box
           key={`car-${index}`}
           sx={{
@@ -330,13 +333,15 @@ export function CityRainBackground() {
         }}
       />
 
-      <Layer sx={{ transform: 'skewX(-14deg)', left: '-10%', right: '-10%' }}>
-        <Box sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: '200%', willChange: 'transform', animation: `${fall} 0.55s linear infinite` }}>
-          <SceneSvg fit="none" height={HEIGHT * 2}>
-            <path d={RAIN_NEAR} stroke="rgba(220,200,255,0.42)" strokeWidth={1.3} vectorEffect="non-scaling-stroke" />
-          </SceneSvg>
-        </Box>
-      </Layer>
+      {!isMobile && (
+        <Layer sx={{ transform: 'skewX(-14deg)', left: '-10%', right: '-10%' }}>
+          <Box sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: '200%', willChange: 'transform', animation: `${fall} 0.55s linear infinite` }}>
+            <SceneSvg fit="none" height={HEIGHT * 2}>
+              <path d={RAIN_NEAR} stroke="rgba(220,200,255,0.42)" strokeWidth={1.3} vectorEffect="non-scaling-stroke" />
+            </SceneSvg>
+          </Box>
+        </Layer>
+      )}
     </SceneRoot>
   );
 }

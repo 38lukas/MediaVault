@@ -60,8 +60,9 @@ export function Avatar({ username, readOnly = false }: AvatarProps) {
         onMouseEnter={startAdmiring}
         onMouseLeave={stopAdmiring}
         sx={{
-          width: 160,
-          height: 160,
+          // Smaller on phones so avatar and name fit side by side or stacked at 320px.
+          width: { xs: 120, sm: 160 },
+          height: { xs: 120, sm: 160 },
           borderRadius: 2,
           overflow: 'hidden',
           backgroundColor: palette.surfaceElevated,

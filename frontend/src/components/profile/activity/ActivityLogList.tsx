@@ -143,8 +143,13 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                 onClick={() => onItemClick(row.item)}
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: '28px 36px minmax(0, 1fr) 13rem 6.5rem 18rem',
-                  columnGap: 2,
+                  // Phones: day, cover, then title with the meta line (status, platform, playtime) below it.
+                  gridTemplateColumns: {
+                    xs: '28px 36px minmax(0, 1fr)',
+                    sm: '28px 36px minmax(0, 1fr) 13rem 6.5rem 18rem',
+                  },
+                  columnGap: { xs: 1.5, sm: 2 },
+                  minHeight: 44,
                   alignItems: 'center',
                   width: '100%',
                   px: 0.5,
@@ -157,6 +162,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                 <Typography
                   component="span"
                   sx={{
+                    gridRow: { xs: '1 / span 2', sm: 'auto' },
                     width: 28,
                     flexShrink: 0,
                     textAlign: 'right',
@@ -169,6 +175,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                 </Typography>
                 <Box
                   sx={{
+                    gridRow: { xs: '1 / span 2', sm: 'auto' },
                     width: 36,
                     height: 54,
                     flexShrink: 0,
@@ -204,7 +211,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                   sx={{
                     flex: 1,
                     minWidth: 0,
-                    alignSelf: 'stretch',
+                    alignSelf: { xs: 'end', sm: 'stretch' },
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
@@ -230,24 +237,43 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                     </Box>
                   )}
                 </Box>
-                <Typography variant="body2" sx={{ pl: 1 }}>
-                  {platform}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {playtime}
-                </Typography>
-                <Typography
-                  component="span"
+                {/* Phones: one wrapped meta line under the title; from sm the three values are grid columns. */}
+                <Box
                   sx={{
-                    textAlign: 'right',
-                    whiteSpace: 'nowrap',
-                    fontWeight: 600,
-                    fontSize: '0.875rem',
-                    color: palette.primary,
+                    gridColumn: { xs: 3, sm: 'auto' },
+                    display: { xs: 'flex', sm: 'contents' },
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    columnGap: 1.25,
+                    minWidth: 0,
                   }}
                 >
-                  {row.label}
-                </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{ pl: { sm: 1 }, order: { xs: 1, sm: 0 }, '&:empty': { display: { xs: 'none', sm: 'block' } } }}
+                  >
+                    {platform}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ order: { xs: 2, sm: 0 }, '&:empty': { display: { xs: 'none', sm: 'block' } } }}
+                  >
+                    {playtime}
+                  </Typography>
+                  <Typography
+                    component="span"
+                    sx={{
+                      textAlign: { sm: 'right' },
+                      whiteSpace: { xs: 'normal', sm: 'nowrap' },
+                      fontWeight: 600,
+                      fontSize: '0.875rem',
+                      color: palette.primary,
+                    }}
+                  >
+                    {row.label}
+                  </Typography>
+                </Box>
               </Box>
             );
           })}

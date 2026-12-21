@@ -2,6 +2,7 @@
 
 import { keyframes } from '@emotion/react';
 import { Box } from '@mui/material';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { seededRandom } from './random';
 import { HEIGHT, Layer, SceneRoot, SceneSvg, WIDTH, ridgePath, starPath } from './shared';
 
@@ -79,12 +80,14 @@ const SHOOTING_STARS = [
 
 // Night sky over mountains and a still lake: shifting aurora curtains, twinkling and shooting stars.
 export function AuroraBackground() {
+  // Phones skip one twinkle group and the shooting stars.
+  const isMobile = useIsMobile();
   return (
     <SceneRoot background="linear-gradient(to bottom, #030614 0%, #081230 55%, #0f1f3c 85%, #0a1428 100%)">
       <SceneSvg>
         <path d={STATIC_STARS} fill="#dfe8ff" opacity={0.55} />
       </SceneSvg>
-      {TWINKLE_GROUPS.map((stars, group) => (
+      {TWINKLE_GROUPS.slice(0, isMobile ? 2 : undefined).map((stars, group) => (
         <Layer
           key={`tw-${group}`}
           sx={{
@@ -98,7 +101,7 @@ export function AuroraBackground() {
         </Layer>
       ))}
 
-      {SHOOTING_STARS.map((star, index) => (
+      {SHOOTING_STARS.slice(0, isMobile ? 1 : undefined).map((star, index) => (
         <Layer
           key={`ss-${index}`}
           sx={{

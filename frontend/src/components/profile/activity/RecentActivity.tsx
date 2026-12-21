@@ -32,6 +32,9 @@ export function RecentActivity({ items }: RecentActivityProps) {
             aria-label={t('activity.showAll')}
             sx={{
               p: 0,
+              // 40px tap target on phones.
+              width: { xs: 40, sm: 'auto' },
+              height: { xs: 40, sm: 'auto' },
               color: palette.textOnDark,
               '&:hover': { backgroundColor: 'transparent', color: palette.textOnDark },
             }}

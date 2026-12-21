@@ -2,6 +2,7 @@
 
 import { keyframes } from '@emotion/react';
 import { Box } from '@mui/material';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { seededRandom } from './random';
 import { HEIGHT, Layer, SceneRoot, SceneSvg, WIDTH, wavePath } from './shared';
 
@@ -73,11 +74,13 @@ const BIRDS = [
 
 // Sunset over the sea: glowing sun on the horizon, rolling waves, glitter, drifting clouds, birds.
 export function OceanSunsetBackground() {
+  // Phones draw fewer clouds, birds and glitter layers.
+  const isMobile = useIsMobile();
   return (
     <SceneRoot
       background={`linear-gradient(to bottom, #1a1440 0%, #47215f 22%, #a23d6b 38%, #f07a52 49%, #ffc874 ${HORIZON}%, #e9905e ${HORIZON}%, #171334 100%)`}
     >
-      {CLOUDS.map((cloud, index) => (
+      {CLOUDS.slice(0, isMobile ? Math.ceil(CLOUDS.length / 2) : undefined).map((cloud, index) => (
         <Box
           key={`cloud-${index}`}
           sx={{
@@ -132,7 +135,7 @@ export function OceanSunsetBackground() {
         }}
       />
 
-      {BIRDS.map((bird, index) => (
+      {BIRDS.slice(0, isMobile ? Math.ceil(BIRDS.length / 2) : undefined).map((bird, index) => (
         <Box
           key={`bird-${index}`}
           sx={{
@@ -209,7 +212,7 @@ export function OceanSunsetBackground() {
         </Layer>
       ))}
 
-      {GLITTER.map((path, index) => (
+      {GLITTER.slice(0, isMobile ? 2 : undefined).map((path, index) => (
         <Layer
           key={`glitter-${index}`}
           sx={{

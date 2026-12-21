@@ -8,10 +8,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   Stack,
   Typography,
 } from '@mui/material';
+import { CloseIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
 import { type TmdbMediaType } from '@/redux/api';
@@ -68,6 +71,7 @@ export function FavoritePickerDialog({
           ? "Game"
           : category;
   const t = useT();
+  const isMobile = useIsMobile();
   const [mediaType, setMediaType] = useState<MediaType>(initialType);
   const [title, setTitle] = useState(slot.title ?? "");
   const [externalId, setExternalId] = useState(slot.external_id ?? "");
@@ -91,8 +95,19 @@ export function FavoritePickerDialog({
       onClose={pending ? undefined : onClose}
       fullWidth
       maxWidth="sm"
+      fullScreen={isMobile}
     >
-      <DialogTitle>{t("favorites.dialogTitle", { slot: slot.slot + 1 })}</DialogTitle>
+      <DialogTitle sx={{ pr: { xs: 8, sm: 3 } }}>
+        {t("favorites.dialogTitle", { slot: slot.slot + 1 })}
+        <IconButton
+            aria-label={t("common.close")}
+            onClick={onClose}
+            disabled={pending}
+            sx={{ display: { xs: "inline-flex", sm: "none" }, position: "absolute", right: 8, top: 8, width: 44, height: 44 }}
+          >
+            <CloseIcon />
+          </IconButton>
+      </DialogTitle>
       <DialogContent>
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -215,7 +230,7 @@ export function FavoritePickerDialog({
           </Alert>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2, flexWrap: "wrap", gap: 1 }}>
         <Button onClick={onClose} disabled={pending}>
           {t("common.cancel")}
         </Button>

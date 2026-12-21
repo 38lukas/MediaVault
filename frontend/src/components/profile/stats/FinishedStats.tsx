@@ -34,7 +34,9 @@ export function FinishedStats({ label, finished }: FinishedStatsProps) {
 
       <Box
         sx={{
-          display: 'flex',
+          // Two tile columns on phones, a wrapping row from sm.
+          display: { xs: 'grid', sm: 'flex' },
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
           flexWrap: 'wrap',
           alignItems: 'stretch',
           gap: 1,
@@ -46,6 +48,7 @@ export function FinishedStats({ label, finished }: FinishedStatsProps) {
             alignItems: 'center',
             gap: 0.75,
             px: 1.75,
+            gridColumn: { xs: '1 / -1', sm: 'auto' },
             height: CHIP_HEIGHT,
             borderRadius: 1.5,
             border: `1px solid ${palette.primary}`,
@@ -76,6 +79,7 @@ export function FinishedStats({ label, finished }: FinishedStatsProps) {
               alignItems: 'center',
               gap: 0.6,
               px: 1.25,
+              minWidth: 0,
               height: CHIP_HEIGHT,
               borderRadius: 1.5,
               border: `1px solid ${palette.borderSubtle}`,

@@ -54,7 +54,7 @@ export default function ProfilePage() {
       )}
 
       {data && (
-        <Stack spacing={5}>
+        <Stack spacing={{ xs: 3, md: 5 }}>
           {(show('avatar') || show('rating') || show('achievements')) && (
             <Box
               sx={{
@@ -74,8 +74,8 @@ export default function ProfilePage() {
                 justifyContent: { xl: 'space-between' },
                 alignItems: 'start',
                 columnGap: 4,
-                rowGap: 4,
-                p: { xs: 2.5, md: 3.5 },
+                rowGap: { xs: 3, md: 4 },
+                p: { xs: 2, sm: 2.5, md: 3.5 },
                 borderRadius: 3,
                 border: `1px solid ${palette.border}`,
                 backgroundColor: palette.surface,
@@ -87,11 +87,21 @@ export default function ProfilePage() {
             >
               <ProfileBackground id={data.profile_background} />
               {show('avatar') && (
-                <Box sx={{ gridArea: 'profile', display: 'flex', alignItems: 'flex-start', gap: 3, minWidth: 0 }}>
+                <Box
+                  sx={{
+                    gridArea: 'profile',
+                    display: 'flex',
+                    // Phones: centered avatar with the name and highlights below it.
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'center', sm: 'flex-start' },
+                    gap: { xs: 2, sm: 3 },
+                    minWidth: 0,
+                  }}
+                >
                   <AvatarFrame id={data.profile_avatar_frame}>
                     <Avatar username={displayName} readOnly={Boolean(viewingAs)} />
                   </AvatarFrame>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: { xs: 'center', sm: 'stretch' }, gap: 1.5, minWidth: 0, maxWidth: '100%' }}>
                     {displayName && (
                       <Typography
                         variant="h3"
@@ -103,6 +113,8 @@ export default function ProfilePage() {
                           lineHeight: 1,
                           mt: '-0.1em',
                           overflowWrap: 'anywhere',
+                          textAlign: { xs: 'center', sm: 'left' },
+                          fontSize: { xs: '2rem', sm: '3rem' },
                         }}
                       >
                         {displayName}
@@ -116,7 +128,8 @@ export default function ProfilePage() {
                 <Box
                   sx={{
                     gridArea: 'rating',
-                    justifySelf: 'start',
+                    justifySelf: { xs: 'stretch', sm: 'start' },
+                    minWidth: 0,
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -148,7 +161,8 @@ export default function ProfilePage() {
                   sx={{
                     gridArea: 'achievements',
                     alignSelf: { md: 'center', xl: 'start' },
-                    justifySelf: { md: 'end' },
+                    justifySelf: { xs: 'stretch', md: 'end' },
+                    minWidth: 0,
                   }}
                 >
                   <Achievements achievements={data.achievements} summary={data.achievement_summary} />

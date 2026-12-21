@@ -90,13 +90,14 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
         </Alert>
       )}
 
-      <Grid container spacing={2} sx={{ justifyContent: "center" }}>
+      <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ justifyContent: "center" }}>
         {slots.map((slot) => {
           const title = slot.title;
           return (
             <Grid
               key={slot.slot}
-              size={CARD_GRID_COLS[0]}
+              // Three covers per row on phones so they stay tappable; the shared grid sizes apply from sm.
+              size={{ ...CARD_GRID_COLS[0], xs: 4 }}
               sx={{
                 minWidth: 0,
                 display: "flex",
@@ -332,6 +333,8 @@ const actionButtonSx = {
   color: "#fff",
   backgroundColor: "rgba(0,0,0,0.62)",
   "&:hover": { backgroundColor: "rgba(0,0,0,0.82)" },
+  // Bigger tap targets on touch screens.
+  "@media (hover: none)": { width: 36, height: 36 },
 } as const;
 
 // Id for a favorite typed in by hand (no TMDB/IGDB/Open Library match).

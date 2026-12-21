@@ -2,6 +2,7 @@
 
 import { keyframes } from '@emotion/react';
 import { Box } from '@mui/material';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { seededRandom } from './random';
 import { HEIGHT, Layer, SceneRoot, SceneSvg, WIDTH, ridgePath, starPath } from './shared';
 
@@ -121,6 +122,10 @@ const FIREFLIES = (() => {
 
 // Windy pine forest under a full moon: swaying silhouettes, fog, moonbeams, blowing leaves, fireflies.
 export function ForestBackground() {
+  // Phones draw fewer swaying tree groups, fireflies and leaves to keep scrolling smooth.
+  const isMobile = useIsMobile();
+  const fireflies = isMobile ? FIREFLIES.slice(0, 8) : FIREFLIES;
+  const leaves = isMobile ? LEAVES.slice(0, 6) : LEAVES;
   return (
     <SceneRoot background="linear-gradient(to bottom, #07141d 0%, #0f2a2c 45%, #1d3d36 75%, #2a4a3e 100%)">
       <SceneSvg>
@@ -155,7 +160,7 @@ export function ForestBackground() {
       </SceneSvg>
 
       {LAYERS.map((layer, index) =>
-        LAYER_PATHS[index].map((path, group) => (
+        LAYER_PATHS[index].slice(0, isMobile ? 2 : GROUPS).map((path, group) => (
           <Layer
             key={`${index}-${group}`}
             sx={{
@@ -193,7 +198,7 @@ export function ForestBackground() {
         )),
       )}
 
-      {FIREFLIES.map((fly, index) => (
+      {fireflies.map((fly, index) => (
         <Box
           key={`fly-${index}`}
           sx={{
@@ -218,7 +223,7 @@ export function ForestBackground() {
         </Box>
       ))}
 
-      {LEAVES.map((leaf, index) => (
+      {leaves.map((leaf, index) => (
         <Box
           key={`leaf-${index}`}
           sx={{

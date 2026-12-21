@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { EditOutlinedIcon } from '@/lib/icons';
+import { CloseIcon, EditOutlinedIcon } from '@/lib/icons';
 import {
   Box,
   Button,
@@ -10,10 +10,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   Stack,
   TextField,
 } from '@mui/material';
 import { palette } from '@/lib/palette';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 import { useLazyFetchIgdbGameQuery } from '@/redux/api';
 import { parseIgdbExternalId, type CoverProvider } from '@/components/media/mediaModal/constants';
@@ -41,6 +43,7 @@ export function FavoriteCoverEditor({
   onError: (message: string) => void;
 }) {
   const t = useT();
+  const isMobile = useIsMobile();
   const [fetchIgdbGame] = useLazyFetchIgdbGameQuery();
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -152,8 +155,19 @@ export function FavoriteCoverEditor({
         onClose={applying ? undefined : () => setOpen(false)}
         fullWidth
         maxWidth="xs"
+        fullScreen={isMobile}
       >
-        <DialogTitle>{t("cover.title")}</DialogTitle>
+        <DialogTitle sx={{ pr: { xs: 8, sm: 3 } }}>
+          {t("cover.title")}
+          <IconButton
+            aria-label={t("common.close")}
+            onClick={() => setOpen(false)}
+            disabled={applying}
+            sx={{ display: { xs: "inline-flex", sm: "none" }, position: "absolute", right: 8, top: 8, width: 44, height: 44 }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
@@ -185,7 +199,7 @@ export function FavoriteCoverEditor({
             />
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2, flexWrap: "wrap", gap: 1 }}>
           <Button onClick={() => setOpen(false)} disabled={applying}>
             {t("common.cancel")}
           </Button>

@@ -77,7 +77,7 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
                 {rankName(t, summary.level)}
               </Box>
             </Typography>
-            <Box sx={{ width: 120, justifySelf: 'end' }}>
+            <Box sx={{ width: { xs: 96, sm: 120 }, maxWidth: '100%', justifySelf: 'end' }}>
               <ProgressBar ratio={(summary.points - summary.level_start) / span} rarity={rarity} height={3} />
             </Box>
           </ButtonBase>
@@ -87,15 +87,20 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${COLUMNS}, ${ICON_SIZE}px)`,
-          gap: 1.75,
+          // Fixed 8 columns from sm; on phones as many 60px icons as fit, centered.
+          gridTemplateColumns: {
+            xs: `repeat(auto-fill, minmax(${ICON_SIZE}px, 1fr))`,
+            sm: `repeat(${COLUMNS}, ${ICON_SIZE}px)`,
+          },
+          justifyItems: { xs: 'center', sm: 'start' },
+          gap: { xs: 1.25, sm: 1.75 },
           pt: 1,
-          pl: 1,
+          pl: { xs: 0, sm: 1 },
         }}
       >
         {visible.map((achievement) => (
           <DarkTooltip key={achievement.id} title={<TrackTooltipBody achievement={achievement} />}>
-            <Box sx={{ display: 'inline-flex', transition: 'transform 0.15s ease', '&:hover': { transform: 'scale(1.08)' } }}>
+            <Box sx={{ display: 'inline-flex', transition: 'transform 0.15s ease', '@media (hover: hover)': { '&:hover': { transform: 'scale(1.08)' } } }}>
               <TrackBadge achievement={achievement} size={ICON_SIZE} />
             </Box>
           </DarkTooltip>
@@ -110,7 +115,7 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
               height: ICON_SIZE,
               borderRadius: 2,
               transition: 'transform 0.15s ease',
-              '&:hover': { transform: 'scale(1.08)' },
+              '@media (hover: hover)': { '&:hover': { transform: 'scale(1.08)' } },
               '&:hover .all-face': { color: palette.primary },
             }}
           >
