@@ -40,7 +40,7 @@ export function PillSelect<T extends string | number>({
         border: `1px solid ${palette.borderStrong}`,
         backgroundColor: 'rgba(255,255,255,0.04)',
         color: palette.textOnDark,
-        fontSize: '0.8125rem',
+        fontSize: { xs: '1rem', sm: '0.8125rem' }, // 16px on phones avoids iOS focus zoom
         fontWeight: 600,
         transition: 'border-color 150ms, color 150ms, background-color 150ms',
         '&:hover, &.Mui-focused': {

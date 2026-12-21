@@ -51,6 +51,7 @@ export const commonMessages = {
   'nav.lists': { en: 'Lists', de: 'Listen' },
   'nav.achievements': { en: 'Achievements', de: 'Erfolge' },
   'nav.journal': { en: 'Journal', de: 'Tagebuch' },
+  'nav.more': { en: 'More', de: 'Mehr' },
   'nav.settings': { en: 'Settings', de: 'Einstellungen' },
 
   // Rendered as prefix + highlighted username + suffix.

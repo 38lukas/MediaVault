@@ -94,7 +94,7 @@ export function Loader({ label, size = 'page', detail, progress, sx }: LoaderPro
         <LinearProgress
           variant="determinate"
           value={progress}
-          sx={{ width: 220, height: 4, borderRadius: 2 }}
+          sx={{ width: 'min(220px, 70vw)', height: 4, borderRadius: 2 }}
         />
       )}
     </Box>

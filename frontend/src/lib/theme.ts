@@ -1,4 +1,4 @@
-import { createTheme } from '@mui/material';
+import { createTheme, responsiveFontSizes } from '@mui/material';
 import { palette } from '@/lib/palette';
 
 // Shared sizes so every control lines up: inputs, selects and buttons are all 40px tall.
@@ -6,6 +6,10 @@ export const CONTROL_HEIGHT = 40;
 export const CONTROL_RADIUS = 8; // buttons, inputs, selects, menus
 export const SURFACE_RADIUS = 12; // dialogs and cards
 export const PILL_RADIUS = 999; // chips, status pills
+export const MOBILE_NAV_HEIGHT = 64; // phone bottom navigation, without the safe-area inset
+
+// Default breakpoints, used for phone media queries inside styleOverrides.
+const PHONE = createTheme().breakpoints.down('sm');
 
 const HOVER_BG = 'rgba(255, 255, 255, 0.04)';
 
@@ -45,7 +49,7 @@ const SELECTED_SELECTOR = '&[aria-pressed="true"], &[aria-current="page"]';
 
 // Build the dark MUI theme for MediaVault. Component looks live here, not in per-component sx.
 export function createMediaVaultTheme(primaryColor: string, primaryContrast: string) {
-  return createTheme({
+  return responsiveFontSizes(createTheme({
     palette: {
       mode: 'dark',
       primary: {
@@ -79,6 +83,15 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
           sizeSmall: { minHeight: 32, paddingInline: 12 },
         },
       },
+      MuiIconButton: {
+        styleOverrides: { root: { [PHONE]: { minWidth: 40, minHeight: 40 } } },
+      },
+      MuiContainer: {
+        styleOverrides: { root: { [PHONE]: { paddingLeft: 12, paddingRight: 12 } } },
+      },
+      MuiTabs: {
+        defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true },
+      },
       MuiTextField: { defaultProps: { size: 'small' } },
       MuiFormControl: { defaultProps: { size: 'small' } },
       MuiAutocomplete: {
@@ -100,6 +113,8 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
             borderRadius: CONTROL_RADIUS,
             backgroundColor: 'transparent',
             '& .MuiOutlinedInput-notchedOutline': { borderColor: palette.borderStrong },
+            // 16px on phones so iOS does not zoom in on focus.
+            [PHONE]: { '& input, & textarea, & .MuiSelect-select': { fontSize: 16 } },
             // Hover and focus outlines use the primary color (the MUI default is white).
             '&:hover:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': {
               borderColor: palette.primary,
@@ -117,6 +132,11 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
           sizeSmall: {
             '&:not(.MuiInputBase-multiline)': { minHeight: CONTROL_HEIGHT },
           },
+        },
+      },
+      MuiInputBase: {
+        styleOverrides: {
+          root: { [PHONE]: { '& input, & textarea, & .MuiSelect-select': { fontSize: 16 } } },
         },
       },
       MuiInputLabel: {
@@ -138,8 +158,12 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
             borderRadius: CONTROL_RADIUS,
             backgroundColor: palette.surfaceElevated,
             border: `1px solid ${palette.border}`,
+            maxWidth: 'calc(100vw - 24px)',
           },
         },
+      },
+      MuiPopover: {
+        styleOverrides: { paper: { maxWidth: 'calc(100vw - 24px)' } },
       },
       MuiDialog: {
         styleOverrides: {
@@ -147,11 +171,45 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
             borderRadius: SURFACE_RADIUS,
             backgroundColor: palette.surface,
             border: `1px solid ${palette.border}`,
+            [PHONE]: {
+              margin: 12,
+              width: 'calc(100% - 24px)',
+              maxWidth: 'calc(100% - 24px)',
+              maxHeight: 'calc(100% - 24px)',
+            },
+            // Full-screen dialogs (phones) fill the viewport and clear the home indicator.
+            '&.MuiDialog-paperFullScreen': {
+              margin: 0,
+              border: 'none',
+              borderRadius: 0,
+              width: '100%',
+              maxWidth: '100%',
+              height: '100%',
+              maxHeight: '100%',
+              paddingBottom: 'env(safe-area-inset-bottom)',
+            },
           },
         },
       },
+      MuiDialogTitle: {
+        styleOverrides: { root: { [PHONE]: { paddingLeft: 16, paddingRight: 16 } } },
+      },
+      MuiDialogContent: {
+        styleOverrides: { root: { [PHONE]: { paddingLeft: 16, paddingRight: 16 } } },
+      },
       MuiDialogActions: {
-        styleOverrides: { root: { padding: '12px 24px 20px' } },
+        styleOverrides: {
+          root: {
+            padding: '12px 24px 20px',
+            [PHONE]: {
+              paddingLeft: 16,
+              paddingRight: 16,
+              flexWrap: 'wrap',
+              gap: 8,
+              '& > :not(style) ~ :not(style)': { marginLeft: 0 },
+            },
+          },
+        },
       },
       // Pills are fully round everywhere (chips and the status pills).
       MuiChip: {
@@ -160,6 +218,7 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
         },
       },
       MuiTooltip: {
+        defaultProps: { enterTouchDelay: 0, leaveTouchDelay: 3000 },
         styleOverrides: {
           tooltip: {
             borderRadius: CONTROL_RADIUS,
@@ -170,5 +229,5 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
         },
       },
     },
-  });
+  }));
 }

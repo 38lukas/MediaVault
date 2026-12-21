@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Box, Button, Typography } from '@mui/material';
-import { useRef } from 'react';
+import { BottomNavigation, BottomNavigationAction, Box, Button, Menu, MenuItem, ListItemIcon, ListItemText, Paper, Tooltip, Typography } from '@mui/material';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import { useRef, useState } from 'react';
 import { BookshelfIcon, CalendarMonthOutlinedIcon, EmojiEventsOutlinedIcon, FormatListBulletedOutlinedIcon, PeopleOutlinedIcon, PersonOutlinedIcon, SettingsIcon } from '@/lib/icons';
 import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
+import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery } from '@/redux/api';
 
@@ -78,7 +80,21 @@ const NAV_BUTTON_SX = {
   '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: 20 },
 } as const;
 
+// Icon-only variant for tablets: square button, no icon margin.
+const NAV_ICON_BUTTON_SX = {
+  overflow: 'visible',
+  minWidth: 40,
+  width: 40,
+  paddingInline: 0,
+  '& .MuiButton-startIcon': { m: 0, overflow: 'visible' },
+  '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: 22 },
+} as const;
+
+// Items shown directly in the phone bottom nav; the rest live in the "More" menu.
+const BOTTOM_IDS = ['profile', 'library', 'lists', 'journal'];
+
 // App brand header with profile avatar and section navigation.
+// md+: labeled buttons, sm: icon-only buttons, phones: logo only plus a fixed bottom navigation bar.
 export function AppHeader() {
   const pathname = usePathname();
   const t = useT();
@@ -89,6 +105,7 @@ export function AppHeader() {
   });
   const avatarSrc = settings?.avatar_path ?? null;
   const unlockSecret = useUnlockSecret();
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
   // Easter egg: seven quick clicks on the logo crack the vault.
   const logoClicks = useRef<number[]>([]);
   const onLogoClick = () => {
@@ -100,16 +117,42 @@ export function AppHeader() {
     }
   };
 
+  const items = NAV_ITEMS.filter((item) => !(viewingAs && item.hideWhileViewing));
+  const bottomItems = items.filter((item) => BOTTOM_IDS.includes(item.id));
+  const moreItems = items.filter((item) => !BOTTOM_IDS.includes(item.id));
+  const moreActive = moreItems.some((item) => item.isActive(pathname));
+  const activeBottom = bottomItems.find((item) => item.isActive(pathname))?.id;
+  const bottomValue = activeBottom ?? (moreActive ? 'more' : false);
+
+  const renderIcon = (id: string, Icon: (typeof NAV_ITEMS)[number]['icon'], size: number) =>
+    id === 'profile' && avatarSrc ? (
+      <Box
+        component="img"
+        src={avatarSrc}
+        alt=""
+        draggable={false}
+        sx={{
+          width: size,
+          height: size,
+          marginBlock: '-3px',
+          borderRadius: '50%',
+          objectFit: 'cover',
+          display: 'block',
+        }}
+      />
+    ) : (
+      <Icon />
+    );
+
   return (
     <Box
       sx={{
-        mb: 4,
+        mb: { xs: 2, md: 4 },
         display: 'flex',
-        alignItems: { xs: 'stretch', sm: 'center' },
+        alignItems: 'center',
         justifyContent: 'space-between',
         gap: 2,
-        flexWrap: 'wrap',
-        flexDirection: { xs: 'column', sm: 'row' },
+        flexWrap: 'nowrap',
       }}
     >
       <Typography
@@ -122,60 +165,131 @@ export function AppHeader() {
           lineHeight: 1,
           color: palette.primary,
           textDecoration: 'none',
+          fontSize: { xs: '1.5rem', md: undefined },
           '&:hover': { color: palette.primary },
         }}
       >
         MediaVault
       </Typography>
 
+      {/* md and up: labeled buttons; sm to md: icon-only buttons with tooltips. */}
       <Box
+        component="nav"
         sx={{
-          display: 'flex',
-          gap: 1.25,
+          display: { xs: 'none', sm: 'flex' },
+          gap: { sm: 1, md: 1.25 },
           alignItems: 'center',
-          flexWrap: 'wrap',
-          justifyContent: { xs: 'flex-start', sm: 'flex-end' },
+          flexWrap: 'nowrap',
+          justifyContent: 'flex-end',
         }}
       >
-        {NAV_ITEMS.filter((item) => !(viewingAs && item.hideWhileViewing)).map(
-          ({ id, label, href, icon: Icon, isActive }) => {
-            const active = isActive(pathname);
-            const startIcon =
-              id === 'profile' && avatarSrc ? (
-                <Box
-                  component="img"
-                  src={avatarSrc}
-                  alt=""
-                  draggable={false}
-                  sx={{
-                    width: 26,
-                    height: 26,
-                    marginBlock: '-3px',
-                    borderRadius: '50%',
-                    objectFit: 'cover',
-                    display: 'block',
-                  }}
-                />
-              ) : (
-                <Icon />
-              );
-
-            return (
+        {items.map(({ id, label, href, icon: Icon, isActive }) => {
+          const active = isActive(pathname);
+          const ariaCurrent = active ? 'page' : undefined;
+          return (
+            <Box key={id} sx={{ display: 'contents' }}>
               <Button
-                key={id}
                 variant="outlined"
                 component={Link}
                 href={href}
-                startIcon={startIcon}
-                aria-current={active ? 'page' : undefined}
-                sx={NAV_BUTTON_SX}
+                startIcon={renderIcon(id, Icon, 26)}
+                aria-current={ariaCurrent}
+                sx={{ ...NAV_BUTTON_SX, display: { xs: 'none', md: 'inline-flex' } }}
               >
                 {t(label)}
               </Button>
-            );
-          }
-        )}
+              <Tooltip title={t(label)}>
+                <Button
+                  variant="outlined"
+                  component={Link}
+                  href={href}
+                  aria-label={t(label)}
+                  aria-current={ariaCurrent}
+                  startIcon={renderIcon(id, Icon, 26)}
+                  sx={{ ...NAV_ICON_BUTTON_SX, display: { sm: 'inline-flex', md: 'none' } }}
+                />
+              </Tooltip>
+            </Box>
+          );
+        })}
       </Box>
+
+      {/* Phones: fixed bottom navigation. */}
+      <Paper
+        component="nav"
+        square
+        elevation={0}
+        sx={(theme) => ({
+          display: { xs: 'block', sm: 'none' },
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: theme.zIndex.appBar,
+          backgroundColor: palette.surface,
+          borderTop: `1px solid ${palette.border}`,
+          pb: 'env(safe-area-inset-bottom)',
+        })}
+      >
+        <BottomNavigation
+          showLabels
+          value={bottomValue}
+          sx={{
+            height: MOBILE_NAV_HEIGHT,
+            backgroundColor: 'transparent',
+            '& .MuiBottomNavigationAction-root': {
+              minWidth: 0,
+              px: 0.5,
+              color: 'text.secondary',
+            },
+            '& .MuiBottomNavigationAction-label': { fontSize: '0.7rem', whiteSpace: 'nowrap' },
+            '& .Mui-selected': { color: palette.primary },
+          }}
+        >
+          {bottomItems.map(({ id, label, href, icon: Icon }) => (
+            <BottomNavigationAction
+              key={id}
+              value={id}
+              component={Link}
+              href={href}
+              label={t(label)}
+              icon={renderIcon(id, Icon, 24)}
+            />
+          ))}
+          <BottomNavigationAction
+            value="more"
+            label={t('nav.more')}
+            icon={<MoreHorizIcon />}
+            aria-haspopup="menu"
+            aria-expanded={moreAnchor ? true : undefined}
+            onClick={(event) => setMoreAnchor(event.currentTarget)}
+          />
+        </BottomNavigation>
+        <Menu
+          anchorEl={moreAnchor}
+          open={moreAnchor != null}
+          onClose={() => setMoreAnchor(null)}
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        >
+          {moreItems.map(({ id, label, href, icon: Icon, isActive }) => (
+            <MenuItem
+              key={id}
+              component={Link}
+              href={href}
+              selected={isActive(pathname)}
+              aria-current={isActive(pathname) ? 'page' : undefined}
+              onClick={() => setMoreAnchor(null)}
+              sx={{ minHeight: 48 }}
+            >
+              <ListItemIcon sx={{ color: 'inherit' }}>
+                <Icon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>{t(label)}</ListItemText>
+            </MenuItem>
+          ))}
+        </Menu>
+      </Paper>
     </Box>
   );
 }

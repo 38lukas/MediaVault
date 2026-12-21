@@ -54,7 +54,7 @@ export function SectionDivider({
 
   return (
     // Fixed row height so a divider with an end action (button, pill) sits exactly like a plain one.
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: 32, mb: collapsed ? 0 : 2, mt: 1 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, minHeight: 32, mb: collapsed ? 0 : 2, mt: 1 }}>
       {startAction}
       <Box
         aria-hidden
@@ -81,6 +81,7 @@ export function SectionDivider({
           fontSize: '0.95rem',
           letterSpacing: 0.3,
           whiteSpace: 'nowrap',
+          minWidth: 0,
           fontFamily: 'inherit',
           color: colors?.color ?? 'inherit',
           // Keyboard focus ring only; a mouse click shouldn't leave an outline.
@@ -88,6 +89,8 @@ export function SectionDivider({
           background: 'none',
           border: 'none',
           p: 0,
+          // Phone tap target of 40px without growing the row.
+          ...(clickable && { minHeight: { xs: 40, sm: 'auto' }, my: { xs: '-4px', sm: 0 } }),
           cursor: clickable ? 'pointer' : 'default',
         }}
       >

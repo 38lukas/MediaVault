@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import "./globals.css";
 import { StoreProvider } from "@/redux/StoreProvider";
@@ -7,6 +7,14 @@ import { StoreProvider } from "@/redux/StoreProvider";
 export const metadata: Metadata = {
   title: "MediaVault",
   description: "Private media tracker for games, movies, series, anime, and books",
+};
+
+// Fit the phone screen (including notches) and match the browser bar to the app background.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#302a20",
 };
 
 // Root layout wrapping the entire app
