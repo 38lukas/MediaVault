@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { keyframes } from '@emotion/react';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import { isTranslationKey, useLocale, useT } from '@/i18n';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { palette } from '@/lib/palette';
 import { type Achievement } from '@/types/profile';
 import {
@@ -27,6 +28,7 @@ export const shake = keyframes({
 
 export function AchievementCard({ achievement, onKnock }: { achievement: Achievement; onKnock: () => void }) {
   const t = useT();
+  const isMobile = useIsMobile();
   const locale = useLocale();
   const [knocking, setKnocking] = useState(0);
   const state = trackState(achievement);
@@ -43,15 +45,15 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
       sx={{
         position: 'relative',
         display: 'flex',
-        gap: 1.75,
-        p: 1.75,
+        gap: { xs: 1.25, sm: 1.75 },
+        p: { xs: 1.25, sm: 1.75 },
         borderRadius: 2.5,
         border: `1px solid ${accent ? `${accent}40` : palette.border}`,
         background: accent
           ? `linear-gradient(135deg, ${accent}14, ${palette.surface} 60%)`
           : palette.surface,
         transition: 'transform 0.15s ease, border-color 0.15s ease',
-        '&:hover': { transform: 'translateY(-2px)', borderColor: accent ? `${accent}80` : palette.borderStrong },
+        '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', borderColor: accent ? `${accent}80` : palette.borderStrong } },
         ...(rarity === 'Mythic' && {
           borderColor: 'transparent',
           background: `linear-gradient(${palette.surface}, ${palette.surface}) padding-box, linear-gradient(120deg, #ff4fd8, #7a5cff, #3de0ff, #ffe14a) border-box`,
@@ -61,7 +63,7 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
       {state.revealed ? (
         <DarkTooltip title={<TrackTooltipBody achievement={achievement} />}>
           <Box sx={{ pt: 0.25 }}>
-            <TrackBadge achievement={achievement} size={64} />
+            <TrackBadge achievement={achievement} size={isMobile ? 52 : 64} />
           </Box>
         </DarkTooltip>
       ) : (
@@ -74,7 +76,7 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
           sx={{ alignSelf: 'flex-start', borderRadius: 2 }}
         >
           <Box key={knocking} sx={{ animation: knocking ? `${shake} 0.4s ease` : undefined }}>
-            <TrackBadge achievement={achievement} size={64} />
+            <TrackBadge achievement={achievement} size={isMobile ? 52 : 64} />
           </Box>
         </ButtonBase>
       )}

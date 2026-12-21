@@ -35,10 +35,10 @@ export function Highlights({ achievements }: { achievements: Achievement[] }) {
   if (almost.length === 0 && recent.length === 0) return null;
 
   return (
-    <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: recent.length ? '3fr 2fr' : '1fr' } }}>
+    <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: recent.length ? '3fr 2fr' : '1fr' } }}>
       {almost.length > 0 && (
         <Panel title={t('achievements.almostThere')} help={<AlmostHelp />}>
-          <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+          <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' } }}>
             {almost.map(({ a, state }) => (
               <Box key={a.id} sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minWidth: 0 }}>
                 <DarkTooltip title={<TrackTooltipBody achievement={a} />}>
@@ -75,13 +75,13 @@ export function Highlights({ achievements }: { achievements: Achievement[] }) {
         <Panel title={t('achievements.recent')}>
           <Box sx={{ display: 'grid', gap: 1 }}>
             {recent.map(({ a, tier, index }) => (
-              <Box key={`${a.id}-${tier.threshold}`} sx={{ display: 'flex', gap: 1.25, alignItems: 'center' }}>
+              <Box key={`${a.id}-${tier.threshold}`} sx={{ display: 'flex', gap: 1.25, alignItems: 'center', minWidth: 0 }}>
                 <AchievementBadge rarity={tier.rarity} icon={kindIcon(a.kind)} size={32} animated={false} />
                 <Typography variant="body2" noWrap sx={{ fontWeight: 700, flex: 1, minWidth: 0 }}>
                   {trackTitle(t, a, index)}
                 </Typography>
                 <RarityLabel rarity={tier.rarity} />
-                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', whiteSpace: 'nowrap', minWidth: 84, textAlign: 'right' }}>
+                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', whiteSpace: 'nowrap', minWidth: { xs: 0, sm: 84 }, textAlign: 'right' }}>
                   {formatDay(locale, tier.unlocked_at ?? '')}
                 </Typography>
               </Box>

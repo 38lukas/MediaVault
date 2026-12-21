@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useLocale, useT } from '@/i18n';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { palette } from '@/lib/palette';
 import { ACHIEVEMENT_RARITIES, type Achievement, type AchievementSummary } from '@/types/profile';
 import { AchievementBadge } from '../AchievementBadge';
@@ -14,6 +15,7 @@ import { SECRET_CATEGORIES } from './filters';
 
 export function Hero({ summary, achievements }: { summary: AchievementSummary; achievements: Achievement[] }) {
   const t = useT();
+  const isMobile = useIsMobile();
   const locale = useLocale();
   const rarity = levelRarity(summary.level);
   const ink = RARITY_STYLE[rarity].ink;
@@ -27,19 +29,19 @@ export function Hero({ summary, achievements }: { summary: AchievementSummary; a
       sx={{
         position: 'relative',
         overflow: 'hidden',
-        p: { xs: 2.5, md: 3.5 },
+        p: { xs: 2, md: 3.5 },
         borderRadius: 3,
         border: `1px solid ${palette.border}`,
         backgroundColor: palette.surface,
         backgroundImage: `radial-gradient(ellipse at 0% 0%, ${ink}22, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(122,92,255,0.10), transparent 50%)`,
         display: 'grid',
-        gap: { xs: 3, md: 4 },
+        gap: { xs: 2.5, md: 4 },
         gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.4fr) minmax(0, 1fr)' },
         alignItems: 'center',
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, md: 3 }, minWidth: 0 }}>
-        <AchievementBadge rarity={rarity} size={112}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 3 }, minWidth: 0 }}>
+        <AchievementBadge rarity={rarity} size={isMobile ? 80 : 112}>
           <Box sx={{ textAlign: 'center', lineHeight: 1 }}>
             <Typography sx={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: 1.5, color: ink, opacity: 0.8 }}>
               {t('achievements.levelShort').toUpperCase()}
@@ -51,7 +53,7 @@ export function Hero({ summary, achievements }: { summary: AchievementSummary; a
         </AchievementBadge>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="h4" component="p" sx={{ fontWeight: 900, lineHeight: 1.1, color: ink }}>
+            <Typography variant="h4" component="p" sx={{ fontWeight: 900, lineHeight: 1.1, color: ink, fontSize: { xs: '1.4rem', sm: '2.125rem' }, overflowWrap: 'anywhere' }}>
               {rankName(t, summary.level)}
             </Typography>
             <InfoHint content={<RankHelp level={summary.level} />} label={t('achievements.help.rankTitle')} size={18} />
@@ -74,7 +76,7 @@ export function Hero({ summary, achievements }: { summary: AchievementSummary; a
       </Box>
 
       <Box sx={{ display: 'grid', gap: 2 }}>
-        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
           <StatTile
             value={`${percent}%`}
             label={t('achievements.unlockedCount', { unlocked: summary.unlocked, total: summary.total })}
@@ -97,7 +99,7 @@ export function Hero({ summary, achievements }: { summary: AchievementSummary; a
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 2,
+            gap: { xs: 1.5, sm: 2 },
             justifyContent: { xs: 'flex-start', lg: 'flex-end' },
           }}
         >
@@ -123,14 +125,14 @@ export function StatTile({ value, label, help, accent }: { value: string; label:
     <Box
       sx={{
         position: 'relative',
-        p: 1.5,
+        p: { xs: 1, sm: 1.5 },
         borderRadius: 2,
         backgroundColor: 'rgba(255,255,255,0.03)',
         border: `1px solid ${palette.border}`,
         minWidth: 0,
       }}
     >
-      <Typography sx={{ fontWeight: 900, fontSize: '1.35rem', lineHeight: 1.1, color: accent ?? palette.textOnDark }}>
+      <Typography sx={{ fontWeight: 900, fontSize: { xs: '1.1rem', sm: '1.35rem' }, lineHeight: 1.1, color: accent ?? palette.textOnDark }}>
         {value}
       </Typography>
       <Box sx={{ position: 'absolute', top: 6, right: 6 }}>

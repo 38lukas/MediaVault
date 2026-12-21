@@ -112,7 +112,7 @@ export default function FriendsPage() {
           size="small"
           autoComplete="off"
           disabled={addState.isLoading}
-          sx={{ minWidth: 220, flex: '1 1 200px' }}
+          sx={{ minWidth: { xs: 0, sm: 220 }, flex: { xs: '1 1 100%', sm: '1 1 200px' } }}
         />
         <Button
           type="submit"
@@ -166,7 +166,7 @@ export default function FriendsPage() {
                   aria-label={t('friends.removeAria', { name: friend.username })}
                   onClick={(e) => void handleRemove(friend.username, e)}
                   disabled={removeState.isLoading}
-                  size="small"
+                  sx={{ width: 40, height: 40 }}
                 >
                   <CloseIcon fontSize="small" />
                 </IconButton>
@@ -180,7 +180,7 @@ export default function FriendsPage() {
             >
               <ListItemButton
                 onClick={() => handleViewFriend(friend.username)}
-                sx={{ pr: 7 }}
+                sx={{ pr: 8, minHeight: 56 }}
               >
                 <ListItemAvatar sx={{ minWidth: 48 }}>
                   {friend.avatar_path ? (
@@ -216,10 +216,12 @@ export default function FriendsPage() {
                   )}
                 </ListItemAvatar>
                 <ListItemText
+                  sx={{ minWidth: 0 }}
                   primary={
-                    <Typography sx={{ fontWeight: 600 }}>{friend.username}</Typography>
+                    <Typography noWrap sx={{ fontWeight: 600 }}>{friend.username}</Typography>
                   }
                   secondary={t('friends.viewLibrary')}
+                  slotProps={{ secondary: { noWrap: true } }}
                 />
               </ListItemButton>
             </ListItem>

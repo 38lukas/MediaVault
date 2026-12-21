@@ -83,7 +83,7 @@ export function CardGrid({ list }: { list: Achievement[] }) {
     if (knocks.current === 7) unlockSecret('curious');
   };
   return (
-    <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
+    <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))' }}>
       {list.map((achievement) => (
         <AchievementCard key={achievement.id} achievement={achievement} onKnock={onKnock} />
       ))}

@@ -38,7 +38,7 @@ function Hl({ children, color = palette.primary }: { children: ReactNode; color?
 
 function HelpCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Box sx={{ width: 250, p: 0.5, display: 'grid', gap: 1 }}>
+    <Box sx={{ width: { xs: 'auto', sm: 250 }, maxWidth: '100%', p: 0.5, display: 'grid', gap: 1 }}>
       <Typography
         sx={{ fontSize: '0.68rem', fontWeight: 800, letterSpacing: 1.2, textTransform: 'uppercase', color: palette.primary }}
       >

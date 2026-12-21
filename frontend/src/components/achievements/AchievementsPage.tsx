@@ -64,7 +64,7 @@ export function AchievementsPage() {
       {isError && <Alert severity="error">{getApiErrorMessage(error, t('achievements.loadFailed'), t)}</Alert>}
 
       {data?.achievement_summary && (
-        <Box sx={{ display: 'grid', gap: 3 }}>
+        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 1fr)' }}>
           <Hero summary={data.achievement_summary} achievements={achievements} />
           <Highlights achievements={achievements} />
 
@@ -72,7 +72,7 @@ export function AchievementsPage() {
             sx={{
               display: 'grid',
               gap: 3,
-              gridTemplateColumns: { xs: '1fr', md: '250px minmax(0, 1fr)' },
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '250px minmax(0, 1fr)' },
               alignItems: 'start',
             }}
           >

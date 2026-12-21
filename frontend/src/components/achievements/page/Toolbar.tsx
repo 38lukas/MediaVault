@@ -33,7 +33,7 @@ export function Toolbar({
   return (
     <Box
       sx={{
-        p: 2,
+        p: { xs: 1.5, sm: 2 },
         borderRadius: 2,
         border: `1px solid ${palette.border}`,
         backgroundColor: palette.surface,
@@ -48,7 +48,7 @@ export function Toolbar({
         placeholder={t('achievements.search')}
         value={query}
         onChange={(event) => onQuery(event.target.value)}
-        sx={{ flex: '1 1 240px', minWidth: 200 }}
+        sx={{ flex: { xs: '1 1 100%', sm: '1 1 240px' }, minWidth: { xs: 0, sm: 200 } }}
         slotProps={{
           htmlInput: { 'aria-label': t('achievements.search') },
           input: {

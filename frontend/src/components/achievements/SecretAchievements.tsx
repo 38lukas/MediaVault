@@ -5,6 +5,7 @@ import { keyframes } from '@emotion/react';
 import { Box, Slide, Snackbar, Typography } from '@mui/material';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
+import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
 import { useUnlockSecretMutation } from '@/redux/api';
 import type { SecretUnlock } from '@/redux/api/profileEndpoints';
 import { useAppSelector } from '@/redux/hooks';
@@ -102,6 +103,7 @@ export function SecretAchievements({ children }: { children: ReactNode }) {
         autoHideDuration={6000}
         onClose={(_, reason) => reason !== 'clickaway' && setToast(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: `calc(${MOBILE_NAV_HEIGHT}px + env(safe-area-inset-bottom) + 8px)`, sm: 24 } }}
         slots={{ transition: Slide }}
       >
         <Box
@@ -114,7 +116,9 @@ export function SecretAchievements({ children }: { children: ReactNode }) {
             pl: 1.5,
             pr: 3,
             py: 1.5,
-            minWidth: 300,
+            minWidth: { xs: 0, sm: 300 },
+            width: { xs: 'calc(100vw - 24px)', sm: 'auto' },
+            boxSizing: 'border-box',
             borderRadius: 3,
             cursor: 'pointer',
             backgroundColor: 'rgba(20,20,24,0.96)',

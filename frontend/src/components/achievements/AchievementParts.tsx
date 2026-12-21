@@ -48,7 +48,7 @@ export function RarityLabel({ rarity }: { rarity: AchievementRarity }) {
     <Typography
       component="span"
       sx={{
-        fontSize: '0.68rem',
+        fontSize: { xs: '0.7rem', md: '0.68rem' },
         fontWeight: 800,
         letterSpacing: 0.8,
         textTransform: 'uppercase',
@@ -165,7 +165,7 @@ export function TrackTooltipBody({ achievement }: { achievement: Achievement }) 
   const shownIndex = state.currentIndex >= 0 ? state.currentIndex : state.nextIndex;
   const shown = achievement.tiers[shownIndex];
   return (
-    <Box sx={{ py: 0.5, px: 0.5, width: 240, display: 'grid', gap: 0.75 }}>
+    <Box sx={{ py: 0.5, px: 0.5, width: { xs: 'auto', sm: 240 }, maxWidth: '100%', display: 'grid', gap: 0.75 }}>
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
           <Typography variant="body2" sx={{ fontWeight: 800, color: palette.textOnDark, lineHeight: 1.25 }}>

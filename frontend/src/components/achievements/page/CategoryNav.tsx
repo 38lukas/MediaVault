@@ -39,7 +39,7 @@ export function CategoryNav({
   return (
     <Box component="nav" aria-label={t('achievements.categories')} sx={{ position: { md: 'sticky' }, top: { md: 16 } }}>
       {/* Narrow screens: scrolling chips */}
-      <Box sx={{ display: { xs: 'flex', md: 'none' }, gap: 1, overflowX: 'auto', pb: 0.5 }}>
+      <Box sx={{ display: { xs: 'flex', md: 'none' }, gap: 1, overflowX: 'auto', pb: 0.5, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
         {items.map(({ id, label, counts }) => {
           const Icon = categoryIcon(id);
           const active = selected === id;
