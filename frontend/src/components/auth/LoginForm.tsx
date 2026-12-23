@@ -1,10 +1,12 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
+import NextLink from 'next/link';
 import {
   Alert,
   Box,
   Button,
+  Link,
   Paper,
   Stack,
   TextField,
@@ -193,6 +195,10 @@ export function LoginForm() {
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+
+        <Link component={NextLink} href="/privacy" variant="body2" color="text.secondary" underline="hover" sx={{ py: 1 }}>
+          {t('privacy.title')}
+        </Link>
       </Stack>
     </Box>
   );

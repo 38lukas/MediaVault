@@ -7,6 +7,7 @@ from app.models.playtime import LinkedAccount, PlaytimeSource
 from app.models.profile_favorite import ProfileFavorite
 from app.models.game_price import GamePrice
 from app.models.streaming import StreamingTitle
+from app.models.tmdb_refresh import TmdbRefresh
 from app.models.user import User
 
 __all__ = [
@@ -22,5 +23,6 @@ __all__ = [
     "ProfileFavorite",
     "GamePrice",
     "StreamingTitle",
+    "TmdbRefresh",
     "User",
 ]

@@ -221,7 +221,7 @@ def _book_fields(book: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _fetch_details(entry: Any, media_type: MediaType) -> tuple[str, dict[str, Any], dict[str, Any], str]:
+def fetch_details(entry: Any, media_type: MediaType) -> tuple[str, dict[str, Any], dict[str, Any], str]:
     """Look the entry up by id (or by title when it has none).
 
     Returns (matched_by, match summary, entry fields, external id). Raises LookupError when nothing matches.
@@ -311,7 +311,7 @@ def preview_entry(entry: Any) -> dict[str, Any]:
         result["error"] = f'Unsupported media type "{entry.media_type}"'
         return result
     try:
-        matched_by, summary, fetched, external_id = _fetch_details(entry, media_type)
+        matched_by, summary, fetched, external_id = fetch_details(entry, media_type)
     except LookupError as error:
         result.update(status="no_match", error=str(error))
         return result

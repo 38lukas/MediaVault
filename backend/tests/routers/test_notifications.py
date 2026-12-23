@@ -13,6 +13,7 @@ ALICE = headers("alice")
 def checks(monkeypatch):
     started = []
     monkeypatch.setattr(router, "check_for_news", started.append)
+    monkeypatch.setattr(router, "refresh_details", lambda: None)
     return started
 
 

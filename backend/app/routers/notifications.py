@@ -7,6 +7,7 @@ from app import models, schemas
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.services.notifications import check_for_news, check_sales, claim_check
+from app.services.tmdb_refresh import refresh_details
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -23,6 +24,7 @@ def get_notifications(
     checking = claim_check(db, username)
     if checking:
         background_tasks.add_task(check_for_news, username)
+        background_tasks.add_task(refresh_details)
 
     notification, entry = models.Notification, models.MediaEntry
     rows = (

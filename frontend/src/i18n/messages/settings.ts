@@ -185,7 +185,7 @@ export const settingsMessages = {
   'settings.steam.groupChanges': { en: 'What Steam may change', de: 'Was Steam ändern darf' },
 
   'settings.page.about': { en: 'About', de: 'Über' },
-  'settings.hint.about': { en: 'Where the data comes from.', de: 'Woher die Daten kommen.' },
+  'settings.hint.about': { en: 'Data sources and privacy.', de: 'Datenquellen und Datenschutz.' },
   'settings.about.sources': { en: 'Data sources', de: 'Datenquellen' },
   'settings.about.tmdb': {
     en: 'Details and images of movies, series and anime.',

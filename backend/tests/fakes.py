@@ -9,7 +9,7 @@ behaviour (constraints, cascades, ARRAY semantics) is not simulated.
 from __future__ import annotations
 
 import operator
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from datetime import datetime, timezone
 from typing import Any
 
@@ -108,7 +108,10 @@ class FakeQuery:
         for entity in self.entities:
             obj = row[_table_name(entity)]
             values.append(getattr(obj, entity.key) if isinstance(entity, InstrumentedAttribute) else obj)
-        return values[0] if len(values) == 1 else tuple(values)
+        if len(values) == 1:
+            return values[0]
+        names = [e.key if isinstance(e, InstrumentedAttribute) else e.__name__ for e in self.entities]
+        return namedtuple("Result", names, rename=True)(*values)
 
     def all(self) -> list[Any]:
         return [self._project(row) for row in self.rows]
