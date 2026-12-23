@@ -37,3 +37,10 @@ export interface RepairApplyResponse {
   updated: number;
   skipped: { entry_id: number; reason: 'not_found' | 'duplicate_id' | 'nothing_to_fill' }[];
 }
+
+// A game the library value leaves out. steam_app_id is only set for "no_price".
+export interface UnpricedGame {
+  entry_id: number;
+  reason: 'no_id' | 'no_steam_page' | 'no_price';
+  steam_app_id: number | null;
+}

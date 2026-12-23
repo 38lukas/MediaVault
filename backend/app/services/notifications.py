@@ -16,7 +16,7 @@ from app.core.database import SessionLocal
 from app.enums import MediaStatus, MediaType
 from app.models.notification import DEFAULT_MIN_DISCOUNT
 from app.services.external import igdb, tmdb
-from app.services.game_prices import steam_prices
+from app.services.game_prices import steam_games
 from app.services.library_repair import parse_provider_id
 
 logger = logging.getLogger(__name__)
@@ -167,16 +167,15 @@ def find_sales(entries: list[Entry], min_discount: int) -> dict[int, Sale] | Non
     if not wished:
         return {}
     try:
-        prices = steam_prices(set(wished.values()))
+        games = steam_games(set(wished.values()))
     except (httpx.HTTPError, ValueError) as error:
         logger.warning("Notification lookup of sales failed: %s", error)
         return None
     sales: dict[int, Sale] = {}
     for entry_id, game_id in wished.items():
-        if game_id in prices:
-            app_id, price = prices[game_id]
-            if price.discount_percent >= min_discount:
-                sales[entry_id] = Sale(app_id, price.discount_percent, price.cents)
+        game = games.get(game_id)
+        if game and game.price and game.price.discount_percent >= min_discount:
+            sales[entry_id] = Sale(game.app_id, game.price.discount_percent, game.price.cents)
     return sales
 
 

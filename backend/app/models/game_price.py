@@ -12,4 +12,5 @@ class GamePrice(Base):
 
     igdb_id = Column(Integer, primary_key=True, autoincrement=False)
     cents = Column(Integer, nullable=True)  # Euro cents without a discount; NULL: free or not sold on Steam.
+    steam_app_id = Column(Integer, nullable=True)  # 0: IGDB knows no Steam page; NULL: not looked up yet.
     checked_at = Column(DateTime(timezone=True), nullable=False)

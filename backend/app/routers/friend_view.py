@@ -15,6 +15,7 @@ from app.core.dependencies import get_current_username
 from app import models, schemas
 from app.routers.lists import load_lists
 from app.routers.profile import build_profile_stats, build_year_recap, unlocked_secret_ids
+from app.services.game_prices import library_value
 from app.services.streaming import library_streaming
 
 router = APIRouter(prefix="/friends/{friend_username}", tags=["friend view"])
@@ -115,6 +116,15 @@ def get_friend_profile_stats(
     for achievement in stats.achievements:
         achievement.masked = achievement.secret and achievement.id not in found
     return stats
+
+
+@router.get("/profile/library-value", response_model=schemas.LibraryValueResponse)
+def get_friend_library_value(
+    friend: str = Depends(get_viewable_friend),
+    db: Session = Depends(get_db),
+):
+    """What the friend's games cost on Steam."""
+    return library_value(db, friend)
 
 
 @router.get("/profile/recap", response_model=schemas.YearRecapResponse)

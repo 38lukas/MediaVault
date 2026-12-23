@@ -4,6 +4,7 @@ import type {
   RepairApplyItem,
   RepairApplyResponse,
   RepairPreviewItem,
+  UnpricedGame,
 } from '@/types/libraryCheck';
 import type { LibraryStreaming, StreamingInfo } from '@/types/streaming';
 
@@ -23,6 +24,12 @@ export const libraryEndpoints = mediaApi.injectEndpoints({
     scanLibrary: builder.query<LibraryScanItem[], void>({
       query: () => '/library/scan',
       providesTags: ['LibraryScan'],
+    }),
+
+    // Changes together with the library value on the profile.
+    getUnpricedGames: builder.query<UnpricedGame[], void>({
+      query: () => '/library/unpriced',
+      providesTags: ['ProfileStats'],
     }),
 
     // Max 10 ids per call; saves nothing.
@@ -45,6 +52,7 @@ export const {
   useGetLibraryStreamingQuery,
   useGetTitleStreamingQuery,
   useScanLibraryQuery,
+  useGetUnpricedGamesQuery,
   usePreviewLibraryRepairMutation,
   useApplyLibraryRepairMutation,
 } = libraryEndpoints;

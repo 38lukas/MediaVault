@@ -184,6 +184,36 @@ export const settingsMessages = {
   'settings.steam.groupFlow': { en: 'Process', de: 'Ablauf' },
   'settings.steam.groupChanges': { en: 'What Steam may change', de: 'Was Steam ändern darf' },
 
+  'settings.unpriced.title': { en: 'Without a Steam price', de: 'Ohne Steam-Preis' },
+  'settings.unpriced.hint': {
+    en: 'Games missing from the library value on your profile, and why. Click one to open the entry.',
+    de: 'Spiele, die im Bibliothekswert auf deinem Profil fehlen, und warum. Ein Klick öffnet den Eintrag.',
+  },
+  'settings.unpriced.show': { en: 'Show', de: 'Anzeigen' },
+  'settings.unpriced.hide': { en: 'Hide', de: 'Ausblenden' },
+  'settings.unpriced.loading': { en: 'Checking prices…', de: 'Preise werden geprüft…' },
+  'settings.unpriced.failed': {
+    en: 'The prices could not be loaded. Please try again.',
+    de: 'Die Preise konnten nicht geladen werden. Bitte versuche es erneut.',
+  },
+  'settings.unpriced.none': { en: 'Every game has a price.', de: 'Alle Spiele haben einen Preis.' },
+  'settings.unpriced.no_id': { en: 'No IGDB number', de: 'Keine IGDB-Nummer' },
+  'settings.unpriced.no_idHint': {
+    en: 'Open the entry, search for the title again and pick the match.',
+    de: 'Eintrag öffnen, den Titel neu suchen und den Treffer auswählen.',
+  },
+  'settings.unpriced.no_steam_page': { en: 'Not on Steam', de: 'Nicht bei Steam' },
+  'settings.unpriced.no_steam_pageHint': {
+    en: 'IGDB knows no Steam page. If the game is on Steam, the entry may be linked to the wrong version.',
+    de: 'IGDB kennt keine Steam-Seite. Gibt es das Spiel bei Steam, ist vielleicht die falsche Version verknüpft.',
+  },
+  'settings.unpriced.no_price': { en: 'On Steam, but without a price', de: 'Bei Steam, aber ohne Preis' },
+  'settings.unpriced.no_priceHint': {
+    en: 'Free, not released yet or no longer sold.',
+    de: 'Kostenlos, noch nicht erschienen oder nicht mehr im Verkauf.',
+  },
+  'settings.unpriced.steamPage': { en: 'Open Steam page', de: 'Steam-Seite öffnen' },
+
   'settings.check.title': { en: 'Library check', de: 'Bibliothek-Check' },
   'settings.check.rowTitle': { en: 'Missing details', de: 'Fehlende Details' },
   'settings.check.rowHint': {

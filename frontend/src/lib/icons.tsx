@@ -114,6 +114,7 @@ export { default as InfoOutlinedIcon } from '@mui/icons-material/InfoOutlined';
 export { default as ErrorOutlineIcon } from '@mui/icons-material/ErrorOutlineOutlined';
 export { default as ImageOutlinedIcon } from '@mui/icons-material/ImageOutlined';
 export { default as LinkIcon } from '@mui/icons-material/Link';
+export { default as OpenInNewIcon } from '@mui/icons-material/OpenInNew';
 export { default as ManageSearchIcon } from '@mui/icons-material/ManageSearch';
 export { default as WarningAmberIcon } from '@mui/icons-material/WarningAmber';
 export { default as CloudDownloadOutlinedIcon } from '@mui/icons-material/CloudDownloadOutlined';

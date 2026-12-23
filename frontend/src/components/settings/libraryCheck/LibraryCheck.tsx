@@ -6,8 +6,9 @@ import { ManageSearchIcon } from '@/lib/icons';
 import { useT } from '@/i18n';
 import { SettingGroup, SettingRow } from '../parts';
 import { LibraryCheckDialog } from './LibraryCheckDialog';
+import { UnpricedGames } from './UnpricedGames';
 
-// Page that opens the library check.
+// Page with the library check and the games without a Steam price.
 export function LibraryCheckPage() {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -23,6 +24,7 @@ export function LibraryCheckPage() {
             </Button>
           }
         />
+        <UnpricedGames />
       </SettingGroup>
       <LibraryCheckDialog open={open} onClose={() => setOpen(false)} />
     </>

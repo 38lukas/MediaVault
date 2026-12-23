@@ -33,6 +33,12 @@ class RepairFields(BaseModel):
     first_publish_date: Optional[str] = None
 
 
+class UnpricedGame(BaseModel):
+    entry_id: int
+    reason: Literal["no_id", "no_steam_page", "no_price"]
+    steam_app_id: Optional[int] = None  # Only for "no_price".
+
+
 class LibraryScanItem(BaseModel):
     """An entry with missing details."""
 

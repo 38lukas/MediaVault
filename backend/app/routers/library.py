@@ -11,6 +11,7 @@ from app import models, schemas
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.services import library_repair
+from app.services.game_prices import unpriced_games
 from app.services.streaming import library_streaming, streaming_info
 
 router = APIRouter(prefix="/library", tags=["library"])
@@ -75,6 +76,15 @@ def scan_library(
             )
         )
     items.sort(key=lambda item: (_SEVERITY_ORDER[item.severity], item.title.lower()))
+    return items
+
+
+@router.get("/unpriced", response_model=List[schemas.UnpricedGame])
+def list_unpriced_games(db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    """Own games without a Steam price, and why."""
+    items, complete = unpriced_games(db, username)
+    if not complete:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Steam prices could not be loaded")
     return items
 
 

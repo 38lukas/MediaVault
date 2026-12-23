@@ -32,6 +32,7 @@ const FRIEND_VIEW_PATHS: Record<string, string> = {
   '/library/streaming': 'library/streaming',
   '/lists': 'lists',
   '/profile/stats': 'profile/stats',
+  '/profile/library-value': 'profile/library-value',
   '/profile/recap': 'profile/recap',
 };
 

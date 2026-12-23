@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import Any, NamedTuple
 
 import httpx
 from sqlalchemy.exc import IntegrityError
@@ -19,65 +20,104 @@ logger = logging.getLogger(__name__)
 MAX_AGE = timedelta(days=7)
 
 
-def steam_prices(game_ids: set[int]) -> dict[int, tuple[int, steam.Price]]:
-    """Steam app id and current price by IGDB game id; games without a price are left out."""
+class SteamGame(NamedTuple):
+    app_id: int
+    price: steam.Price | None  # None: free, not out yet or no longer sold.
+
+
+def steam_games(game_ids: set[int]) -> dict[int, SteamGame]:
+    """Steam app and current price by IGDB game id; games without a Steam page are left out."""
     apps = igdb.steam_apps_for_games(sorted(game_ids))
     prices = steam.fetch_prices(sorted({app_id for app_ids in apps.values() for app_id in app_ids}))
     found = {}
     for game_id, app_ids in apps.items():
         # A game can have several apps (old editions, demos); the first one with a price is the one sold.
-        app_id = next((app_id for app_id in app_ids if app_id in prices), None)
-        if app_id is not None:
-            found[game_id] = app_id, prices[app_id]
+        app_id = next((app_id for app_id in app_ids if app_id in prices), app_ids[0])
+        found[game_id] = SteamGame(app_id, prices.get(app_id))
     return found
 
 
-def _regular_cents(db: Session, game_ids: set[int]) -> dict[int, int | None]:
-    """Regular price by IGDB game id, from the cache where it is fresh; None without a price."""
+class CachedPrice(NamedTuple):
+    cents: int | None  # Regular price; None without one.
+    app_id: int | None  # As in models.GamePrice.
+
+
+def _cached_prices(db: Session, game_ids: set[int]) -> dict[int, CachedPrice]:
+    """Price by IGDB game id, looked up where the cache is too old. Games that could not be looked up are left out."""
     price = models.GamePrice
     now = datetime.now(timezone.utc)
     rows = db.query(price).filter(price.igdb_id.in_(game_ids)).all() if game_ids else []
-    cents = {row.igdb_id: row.cents for row in rows}
-    due = game_ids - {row.igdb_id for row in rows if row.checked_at > now - MAX_AGE}
+    cached = {row.igdb_id: CachedPrice(row.cents, row.steam_app_id) for row in rows}
+    due = game_ids - {row.igdb_id for row in rows if row.checked_at > now - MAX_AGE and row.steam_app_id is not None}
     if not due:
-        return cents
+        return cached
 
     # Hands the connection back to the pool; the lookups take seconds.
     db.commit()
     try:
-        prices = steam_prices(due)
+        games = steam_games(due)
     except (httpx.HTTPError, ValueError) as error:
         logger.warning("Price lookup failed: %s", error)
-        return cents
-    found = {game_id: prices[game_id][1].regular_cents if game_id in prices else None for game_id in due}
-    cents.update(found)
+        return cached
+    found = {game_id: CachedPrice(None, 0) for game_id in due}
+    for game_id, (app_id, current) in games.items():
+        found[game_id] = CachedPrice(current.regular_cents if current else None, app_id)
+    cached.update(found)
 
     known = {row.igdb_id: row for row in db.query(price).filter(price.igdb_id.in_(due)).all()}
     for game_id, value in found.items():
         row = known.get(game_id)
         if row is None:
-            db.add(price(igdb_id=game_id, cents=value, checked_at=now))
+            db.add(price(igdb_id=game_id, cents=value.cents, steam_app_id=value.app_id, checked_at=now))
         else:
-            row.cents, row.checked_at = value, now
+            row.cents, row.steam_app_id, row.checked_at = value.cents, value.app_id, now
     try:
         db.commit()
     except IntegrityError:  # Another request stored the same game first.
         db.rollback()
-    return cents
+    return cached
 
 
-def library_value(db: Session, username: str) -> dict[str, int]:
-    """Regular Steam prices of all games and DLCs that are not just wished for, each title counted once."""
+def _owned_games(db: Session, username: str) -> list[tuple[int, str, int | None]]:
+    """Entry id, external id and IGDB id of all games and DLCs that are not just wished for."""
     entry = models.MediaEntry
-    rows = db.query(entry.media_type, entry.external_id).filter(
+    rows = db.query(entry.id, entry.media_type, entry.external_id).filter(
         entry.username == username,
         entry.media_type.in_([MediaType.GAME.value, MediaType.DLC.value]),
         entry.status != MediaStatus.WISHLIST.value,
     ).all()
-    owned = set()
-    for media_type, external_id in rows:
+    owned = []
+    for entry_id, media_type, external_id in rows:
         parsed = parse_provider_id(MediaType(media_type), external_id)
-        owned.add(parsed[0] if parsed else external_id)
-    cents = _regular_cents(db, {game_id for game_id in owned if isinstance(game_id, int)})
-    priced = [value for value in cents.values() if value]
-    return {"cents": sum(priced), "priced": len(priced), "games": len(owned)}
+        owned.append((entry_id, external_id, parsed[0] if parsed else None))
+    return owned
+
+
+def library_value(db: Session, username: str) -> dict[str, int]:
+    """Regular Steam prices of the user's games, each title counted once."""
+    owned = _owned_games(db, username)
+    prices = _cached_prices(db, {game_id for _, _, game_id in owned if game_id})
+    priced = [price.cents for price in prices.values() if price.cents]
+    return {"cents": sum(priced), "priced": len(priced), "games": len({external_id for _, external_id, _ in owned})}
+
+
+def unpriced_games(db: Session, username: str) -> tuple[list[dict[str, Any]], bool]:
+    """Entries the library value leaves out and why, and whether every game could be looked up."""
+    owned = _owned_games(db, username)
+    prices = _cached_prices(db, {game_id for _, _, game_id in owned if game_id})
+    items: list[dict[str, Any]] = []
+    complete = True
+    for entry_id, _, game_id in owned:
+        if game_id is None:
+            items.append({"entry_id": entry_id, "reason": "no_id", "steam_app_id": None})
+            continue
+        price = prices.get(game_id)
+        if price is not None and price.cents:
+            continue
+        if price is None or price.app_id is None:
+            complete = False
+        elif price.app_id == 0:
+            items.append({"entry_id": entry_id, "reason": "no_steam_page", "steam_app_id": None})
+        else:
+            items.append({"entry_id": entry_id, "reason": "no_price", "steam_app_id": price.app_id})
+    return items, complete

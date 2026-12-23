@@ -12,6 +12,7 @@ from app.schemas.integrations import (
 )
 from app.schemas.library import (
     LibraryScanItem,
+    UnpricedGame,
     RepairApplyItem,
     RepairApplyRequest,
     RepairApplyResponse,
@@ -107,6 +108,7 @@ __all__ = [
     "FriendResponse",
     "IgnoredGameResponse",
     "LibraryScanItem",
+    "UnpricedGame",
     "LibraryValueResponse",
     "LinkedAccountResponse",
     "LoginRequest",

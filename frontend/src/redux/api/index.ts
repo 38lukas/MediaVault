@@ -110,6 +110,7 @@ export {
   useGetLibraryStreamingQuery,
   useGetTitleStreamingQuery,
   useScanLibraryQuery,
+  useGetUnpricedGamesQuery,
   usePreviewLibraryRepairMutation,
   useApplyLibraryRepairMutation,
 } from './libraryEndpoints';

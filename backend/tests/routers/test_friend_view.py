@@ -6,7 +6,7 @@ from app import models
 from tests.fakes import add_entry, add_user, headers
 
 ALICE = headers("alice")
-READ_PATHS = ["settings", "entries", "lists", "profile/stats"]
+READ_PATHS = ["settings", "entries", "lists", "profile/stats", "profile/library-value"]
 
 
 def setup(db):
