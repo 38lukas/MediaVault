@@ -23,6 +23,8 @@ benannt wird.
 - Aufklappbare Abschnitte in Bibliothek und Erfolgen ruhiger gestaltet, mit Animation beim Auf- und
   Zuklappen; die ganze Zeile ist klickbar.
 - Neuer Profil-Hintergrund „Eisnacht“ mit passendem Avatar-Rahmen „Eis“.
+- Alle Avatar-Rahmen schließen ohne Lücke ans Bild an; Neon-Stadt mit neuem Rahmen aus Leuchtröhren
+  und ruhigerem Regen.
 - Bewegter Hintergrund hinter allen Seiten, passend zu den fünf Profil-Hintergründen: Glühwürmchen,
   Polarlicht, Neon-Regen mit fliegenden Autos, goldener Lichtstaub oder Schneeflocken
   (Einstellungen › Design).

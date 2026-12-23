@@ -58,6 +58,24 @@ export function GradientRing({
   );
 }
 
+// Darker inner rim from under the ring onto the picture, so no gap is left; ends in a fine bright line.
+export function RingBevel({ gradient, line, glow }: { gradient: string; line: string; glow: string }) {
+  return (
+    <>
+      <GradientRing duration={34} reverse gradient={gradient} sx={{ inset: 4, padding: `${FRAME_PADDING - 3}px` }} />
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: FRAME_PADDING,
+          borderRadius: '16px', // the avatar's own
+          border: `1px solid ${line}`,
+          boxShadow: `inset 0 0 7px ${glow}`,
+        }}
+      />
+    </>
+  );
+}
+
 // Soft coloured glow around the ring, breathing.
 export function RingGlow({ color, duration = 5, delay = 0 }: { color: string; duration?: number; delay?: number }) {
   return (

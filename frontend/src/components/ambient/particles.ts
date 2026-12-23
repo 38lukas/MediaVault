@@ -205,17 +205,17 @@ function aurora(stage: Stage): Painter {
   };
 }
 
-// Fine neon rain with flying cars passing through it.
+// Light neon drizzle with flying cars passing through it.
 function city(stage: Stage): Painter {
   const { unit } = stage;
-  const drops = many(stage, 62, 20, () => {
+  const drops = many(stage, 26, 9, () => {
     const depth = Math.random();
     return {
       x: between(0, stage.width),
       y: between(0, stage.height),
-      length: (9 + depth * 20) * unit,
-      speed: (330 + depth * 430) * unit,
-      alpha: 0.12 + depth * 0.22,
+      length: (8 + depth * 14) * unit,
+      speed: (170 + depth * 230) * unit,
+      alpha: 0.09 + depth * 0.15,
       color: Math.random() < 0.16 ? '#ff4d9a' : Math.random() < 0.25 ? '#36e6ff' : '#a9c8ff',
     };
   });

@@ -116,8 +116,8 @@ function rain(seed: number, count: number, minLength: number, maxLength: number)
   }
   return path;
 }
-const RAIN_FAR = rain(3, 150, 10, 18);
-const RAIN_NEAR = rain(9, 60, 22, 38);
+const RAIN_FAR = rain(3, 70, 9, 16);
+const RAIN_NEAR = rain(9, 16, 18, 30);
 
 const fall = keyframes({ from: { transform: 'translateY(-50%)' }, to: { transform: 'translateY(0)' } });
 const drift = keyframes({ from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } });
@@ -206,9 +206,9 @@ function Billboards({ main, accent }: { main: string; accent: string }) {
 }
 
 // Cyberpunk city at night: neon haze, sweeping searchlights, holographic billboards,
-// flying cars, flickering windows, neon-rimmed rooftops, rain and a wet street glow.
+// flying cars, flickering windows, neon-rimmed rooftops, a light drizzle and a wet street glow.
 export function CityRainBackground() {
-  // Phones draw fewer cars and skip the heavy near-rain layer.
+  // Phones draw fewer cars and skip the near-rain layer.
   const isMobile = useIsMobile();
   return (
     <SceneRoot background="linear-gradient(to bottom, #050110 0%, #14052a 38%, #33093f 68%, #5a1150 88%, #2a0a2e 100%)">
@@ -297,9 +297,9 @@ export function CityRainBackground() {
       ))}
 
       <Layer sx={{ transform: 'skewX(-10deg)', left: '-10%', right: '-10%' }}>
-        <Box sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: '200%', willChange: 'transform', animation: `${fall} 0.9s linear infinite` }}>
+        <Box sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: '200%', willChange: 'transform', animation: `${fall} 1.7s linear infinite` }}>
           <SceneSvg fit="none" height={HEIGHT * 2}>
-            <path d={RAIN_FAR} stroke="rgba(190,170,255,0.28)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+            <path d={RAIN_FAR} stroke="rgba(190,170,255,0.2)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
           </SceneSvg>
         </Box>
       </Layer>
@@ -335,9 +335,9 @@ export function CityRainBackground() {
 
       {!isMobile && (
         <Layer sx={{ transform: 'skewX(-14deg)', left: '-10%', right: '-10%' }}>
-          <Box sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: '200%', willChange: 'transform', animation: `${fall} 0.55s linear infinite` }}>
+          <Box sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: '200%', willChange: 'transform', animation: `${fall} 1.15s linear infinite` }}>
             <SceneSvg fit="none" height={HEIGHT * 2}>
-              <path d={RAIN_NEAR} stroke="rgba(220,200,255,0.42)" strokeWidth={1.3} vectorEffect="non-scaling-stroke" />
+              <path d={RAIN_NEAR} stroke="rgba(220,200,255,0.24)" strokeWidth={1.3} vectorEffect="non-scaling-stroke" />
             </SceneSvg>
           </Box>
         </Layer>

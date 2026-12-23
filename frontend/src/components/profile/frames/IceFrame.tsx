@@ -4,7 +4,7 @@ import { keyframes } from '@emotion/react';
 import { Box } from '@mui/material';
 import { seededRandom } from '../backgrounds/random';
 import { Snowflake, frostPath, snowflake } from '../ice';
-import { FRAME_PADDING, GradientRing, Orbiter, RingGlow, spin } from './FrameParts';
+import { GradientRing, Orbiter, RingBevel, RingGlow, spin } from './FrameParts';
 
 // The frame is drawn on a 180 x 180 grid: the 160 px picture plus its padding.
 const GRID = 180;
@@ -152,21 +152,10 @@ export function IceFrame() {
   return (
     <>
       <RingGlow color="rgba(110,215,255,0.6)" duration={5} />
-      {/* Bevel of darker ice that reaches from under the ring onto the picture, so no gap is left. */}
-      <GradientRing
-        duration={34}
-        reverse
+      <RingBevel
         gradient="conic-gradient(#0d4a80, #3fa9dc, #0f5c96, #9fe6fb, #1a6fae, #123f7c, #58bfe8, #0d4a80)"
-        sx={{ inset: 4, padding: `${FRAME_PADDING - 3}px` }}
-      />
-      <Box
-        sx={{
-          position: 'absolute',
-          inset: FRAME_PADDING,
-          borderRadius: '16px',
-          border: '1px solid rgba(226,249,255,0.75)',
-          boxShadow: 'inset 0 0 7px rgba(150,225,255,0.55)',
-        }}
+        line="rgba(226,249,255,0.75)"
+        glow="rgba(150,225,255,0.55)"
       />
       <GradientRing
         duration={16}

@@ -2,7 +2,7 @@
 
 import { keyframes } from '@emotion/react';
 import { Box } from '@mui/material';
-import { FRAME_PADDING, GradientRing, Orbiter, RING_RADIUS, RingGlow, pulse } from './FrameParts';
+import { GradientRing, Orbiter, RING_INSET, RING_RADIUS, RingBevel, RingGlow, pulse } from './FrameParts';
 
 // ---------- Forest: mossy gold ring, swaying leaves on the corners, fireflies circling. ----------
 
@@ -33,6 +33,11 @@ export function ForestFrame() {
   return (
     <>
       <RingGlow color="rgba(150,210,110,0.45)" duration={6} />
+      <RingBevel
+        gradient="conic-gradient(#16331c, #3d6b33, #1c3f22, #6d7a35, #1f4a28, #14301c, #4a7a3a, #16331c)"
+        line="rgba(222,240,160,0.55)"
+        glow="rgba(180,225,110,0.35)"
+      />
       <GradientRing
         duration={14}
         gradient="conic-gradient(#2e5a2f, #6fa04a, #d8c76a, #6fa04a, #24462a, #4f8a3c, #c9b45c, #2e5a2f)"
@@ -94,6 +99,11 @@ export function AuroraFrame() {
     <>
       <RingGlow color="rgba(60,255,170,0.55)" duration={6} />
       <RingGlow color="rgba(170,90,255,0.55)" duration={6} delay={-3} />
+      <RingBevel
+        gradient="conic-gradient(#0c4a4a, #1c5a86, #3a2a80, #6a2a78, #2a2f86, #125f78, #0f6a56, #0c4a4a)"
+        line="rgba(205,255,238,0.65)"
+        glow="rgba(110,235,215,0.45)"
+      />
       <GradientRing
         duration={7}
         gradient="conic-gradient(#3cffaa, #28c8ff, #7a6bff, #ff5ac8, #7a6bff, #28c8ff, #3cffaa)"
@@ -122,78 +132,57 @@ export function AuroraFrame() {
   );
 }
 
-// ---------- Neon city: segmented neon ring, HUD corner brackets, glitch flicker, scanline. ----------
+// ---------- Neon city: glowing glass tube from pink to cyan, two loose tubes hugging the corners, traffic lights. ----------
 
-const glitch = keyframes({
-  '0%, 90%, 100%': { transform: 'translate(0, 0)', opacity: 0 },
-  '91%': { transform: 'translate(-3px, 1px)', opacity: 0.9 },
-  '93%': { transform: 'translate(3px, -1px)', opacity: 0.7 },
-  '95%': { transform: 'translate(-1px, 2px)', opacity: 0.9 },
-  '97%': { transform: 'translate(2px, 0)', opacity: 0 },
-});
-const scanDown = keyframes({ from: { transform: 'translateY(-10%)' }, to: { transform: 'translateY(110%)' } });
+// Tube that loses contact for a moment now and then.
+const hum = keyframes({ '0%, 78%, 82%, 87%, 100%': { opacity: 1 }, '80%': { opacity: 0.45 }, '85%': { opacity: 0.65 } });
 
-const NEON_SEGMENTS =
-  'conic-gradient(#ff2a6d 0 18%, transparent 18% 25%, #05d9e8 25% 43%, transparent 43% 50%, #ff2a6d 50% 68%, transparent 68% 75%, #05d9e8 75% 93%, transparent 93%)';
-
-const BRACKETS = [
-  { top: -4, left: -4, borders: { borderTop: 2, borderLeft: 2 } },
-  { top: -4, right: -4, borders: { borderTop: 2, borderRight: 2 } },
-  { bottom: -4, left: -4, borders: { borderBottom: 2, borderLeft: 2 } },
-  { bottom: -4, right: -4, borders: { borderBottom: 2, borderRight: 2 } },
+// On a 180 x 180 grid, just outside the ring; the short pieces continue the line.
+const TUBES = [
+  { path: 'M120,-4H155A29,29 0 0 1 184,25V66M184,76V83', color: '#19e3ff', duration: 9, delay: -2 },
+  { path: 'M60,184H25A29,29 0 0 1 -4,155V114M-4,104V97', color: '#ff3d9a', duration: 12, delay: -7 },
 ];
 
 export function CityFrame() {
   return (
     <>
-      <RingGlow color="rgba(255,42,109,0.5)" duration={2.4} />
-      {/* Dim full ring under the moving segments. */}
-      <GradientRing duration={60} gradient="conic-gradient(rgba(5,217,232,0.25), rgba(255,42,109,0.25), rgba(5,217,232,0.25))" />
-      <GradientRing duration={5} gradient={NEON_SEGMENTS} />
-      {/* Chromatic glitch copy that jumps out of place now and then. */}
-      <Box sx={{ position: 'absolute', inset: 0, willChange: 'transform, opacity', animation: `${glitch} 4.5s steps(1, end) infinite` }}>
-        <GradientRing duration={5} gradient="conic-gradient(#f0f 0 30%, transparent 30% 55%, #0ff 55% 80%, transparent 80%)" />
-      </Box>
-      {BRACKETS.map((bracket, index) => (
-        <Box
-          key={index}
-          sx={{
-            position: 'absolute',
-            top: bracket.top,
-            left: bracket.left,
-            right: bracket.right,
-            bottom: bracket.bottom,
-            width: 18,
-            height: 18,
-            borderStyle: 'solid',
-            borderWidth: 0,
-            borderColor: '#05d9e8',
-            ...bracket.borders,
-            filter: 'drop-shadow(0 0 3px #05d9e8)',
-            willChange: 'opacity',
-            animation: `${pulse} 1.8s ease-in-out ${-index * 0.45}s infinite`,
-          }}
-        />
-      ))}
-      {/* Scanline sweeping over the picture. */}
+      <RingGlow color="rgba(255,50,140,0.5)" duration={6} />
+      <RingGlow color="rgba(40,200,255,0.5)" duration={6} delay={-3} />
+      <RingBevel
+        gradient="conic-gradient(#1b0c36, #451a66, #1a1f58, #0f3a5e, #2a1454, #5a1a58, #1b0c36)"
+        line="rgba(255,205,240,0.5)"
+        glow="rgba(230,90,220,0.4)"
+      />
+      <GradientRing duration={12} gradient="conic-gradient(#ff3d9a, #b14dff, #3f7dff, #19e3ff, #3f7dff, #b14dff, #ff3d9a)" />
+      {/* White-hot core of the tube. */}
       <Box
         sx={{
           position: 'absolute',
-          inset: FRAME_PADDING,
-          borderRadius: `${RING_RADIUS - 6}px`,
-          overflow: 'hidden',
-          mixBlendMode: 'screen',
+          inset: `${RING_INSET + 1.25}px`,
+          borderRadius: `${RING_RADIUS - 1.25}px`,
+          border: '1.5px solid rgba(255,240,255,0.6)',
+          filter: 'blur(0.4px)',
         }}
-      >
-        <Box sx={{ position: 'absolute', inset: 0, willChange: 'transform', animation: `${scanDown} 3.2s linear infinite` }}>
-          <Box
-            sx={{
-              height: 10,
-              background: 'linear-gradient(to bottom, transparent, rgba(5,217,232,0.45) 70%, rgba(200,255,255,0.8) 80%, transparent)',
-            }}
-          />
+      />
+      {/* Headlights one way, tail lights the other. */}
+      <GradientRing duration={5} gradient="conic-gradient(transparent 0 84%, rgba(255,255,255,0.95) 95%, transparent 97%)" />
+      <GradientRing duration={8} reverse gradient="conic-gradient(transparent 3%, rgba(255,120,170,0.95) 5%, transparent 16%)" />
+
+      {TUBES.map(({ path, color, duration, delay }) => (
+        <Box
+          key={color}
+          sx={{ position: 'absolute', inset: 0, willChange: 'opacity', animation: `${hum} ${duration}s linear ${delay}s infinite` }}
+        >
+          <svg viewBox="0 0 180 180" width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>
+            <g fill="none" strokeLinecap="round">
+              <path d={path} stroke={color} strokeOpacity={0.14} strokeWidth={9} />
+              <path d={path} stroke={color} strokeOpacity={0.28} strokeWidth={5.5} />
+              <path d={path} stroke={color} strokeWidth={2.6} />
+              <path d={path} stroke="#ffffff" strokeOpacity={0.85} strokeWidth={0.9} />
+            </g>
+          </svg>
         </Box>
-      </Box>
+      ))}
     </>
   );
 }
@@ -229,6 +218,11 @@ export function OceanFrame() {
   return (
     <>
       <RingGlow color="rgba(255,160,90,0.5)" duration={7} />
+      <RingBevel
+        gradient="conic-gradient(#a0522f, #7a2f52, #3d2160, #2a1c55, #5a2a62, #a3444f, #c06a35, #a0522f)"
+        line="rgba(255,232,190,0.65)"
+        glow="rgba(255,185,110,0.45)"
+      />
       <GradientRing
         duration={12}
         gradient="conic-gradient(#ffe08a, #ffa552, #e0607a, #8a3f74, #3a2a6e, #8a3f74, #e0607a, #ffa552, #ffe08a)"
