@@ -50,8 +50,8 @@ export const privacyMessages = {
 
   'privacy.duration': { en: 'How long data is kept', de: 'Wie lange Daten bleiben' },
   'privacy.duration.text': {
-    en: 'Your data stays until you delete it or ask for your account to be deleted. For that, a message to {email} is enough. Backups are deleted automatically after 30 days. Emails are kept only as long as needed to deal with your request.',
-    de: 'Deine Daten bleiben, bis du sie löschst oder dein Konto löschen lässt. Dafür reicht eine Nachricht an {email}. Backups werden nach 30 Tagen automatisch gelöscht. E-Mails werden nur so lange aufbewahrt, wie es für dein Anliegen nötig ist.',
+    en: 'Your data stays until you delete it. You can delete your whole account yourself at any time: Settings › Account › Delete account. A message to {email} works too. Backups are deleted automatically after 30 days. Emails are kept only as long as needed to deal with your request.',
+    de: 'Deine Daten bleiben, bis du sie löschst. Dein ganzes Konto kannst du jederzeit selbst löschen: Einstellungen › Konto › Konto löschen. Eine Nachricht an {email} geht auch. Backups werden nach 30 Tagen automatisch gelöscht. E-Mails werden nur so lange aufbewahrt, wie es für dein Anliegen nötig ist.',
   },
 
   'privacy.rights': { en: 'Your rights', de: 'Deine Rechte' },

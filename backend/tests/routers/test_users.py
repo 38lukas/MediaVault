@@ -1,8 +1,9 @@
 from sqlalchemy.exc import IntegrityError
 
+from app import models
 from app.core.security import verify_password
 from app.routers import users as users_router
-from tests.fakes import add_user, headers
+from tests.fakes import add_entry, add_user, headers
 
 ALICE = headers("alice")
 
@@ -131,3 +132,25 @@ def test_avatar_frame_is_saved_and_retired_ids_read_back_as_none(client, db):
     stats = client.get("/api/profile/stats", headers=ALICE).json()
     assert (stats["profile_avatar_frame"], stats["profile_background"]) == ("city", None)
     assert client.patch("/api/users/me/settings", json={"profile_background": "synthwave"}, headers=ALICE).status_code == 422
+
+
+def test_delete_account_needs_the_password(client, db):
+    alice = add_user(db, "alice")
+    add_entry(db, "alice")
+    for body, code in (({"password": "wrong"}, 403), ({}, 422)):
+        assert client.post("/api/users/me/delete", json=body, headers=headers(alice)).status_code == code
+    assert client.post("/api/users/me/delete", json={"password": "pw"}).status_code == 401
+    assert len(db.rows(models.User)) == len(db.rows(models.MediaEntry)) == 1
+
+
+def test_delete_account_removes_only_the_own_data(client, db, monkeypatch):
+    removed = []
+    monkeypatch.setattr(users_router, "delete_avatar_file", removed.append)
+    alice = add_user(db, "alice", avatar_path="https://cdn/alice.png")
+    add_user(db, "bob")
+    add_entry(db, "alice")
+    add_entry(db, "bob")
+    assert client.post("/api/users/me/delete", json={"password": "pw"}, headers=headers(alice)).status_code == 204
+    assert [u.username for u in db.rows(models.User)] == [e.username for e in db.rows(models.MediaEntry)] == ["bob"]
+    assert removed == ["https://cdn/alice.png"]
+    assert client.get("/api/users/me", headers=headers(alice)).status_code == 401

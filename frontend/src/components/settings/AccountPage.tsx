@@ -10,13 +10,14 @@ import { setLanguage } from '@/redux/slices/settingsSlice';
 import { LANGUAGES, LANGUAGE_NAMES, isLanguage, useLanguage, useT } from '@/i18n';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { downloadBackup } from '@/utils/backup';
+import { DeleteAccountRow } from './DeleteAccountRow';
 import { ApplyBar, SettingGroup, SettingRow } from './parts';
 import { useSettingsDraft } from './useSettingsDraft';
 
 const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/core/security.py.
 const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-// Account: rename, change the password, pick the language (at once, on this device), save a backup, log out.
+// Account: rename, change the password, pick the language (at once, on this device), save a backup, log out, delete the account.
 export function AccountPage() {
   const t = useT();
   const language = useLanguage();
@@ -154,6 +155,7 @@ export function AccountPage() {
             </Button>
           }
         />
+        <DeleteAccountRow onDeleted={handleLogout} />
       </SettingGroup>
       <ApplyBar
         dirty={dirty}

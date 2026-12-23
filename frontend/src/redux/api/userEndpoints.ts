@@ -27,10 +27,15 @@ export const userEndpoints = mediaApi.injectEndpoints({
       },
       invalidatesTags: ['UserSettings'],
     }),
+
+    deleteAccount: builder.mutation<void, { password: string }>({
+      query: (body) => ({ url: '/users/me/delete', method: 'POST', body }),
+    }),
   }),
 });
 
 export const {
+  useDeleteAccountMutation,
   useGetUserSettingsQuery,
   useUpdateUserSettingsMutation,
   useUploadAvatarMutation,

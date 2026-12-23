@@ -18,6 +18,7 @@ benannt wird.
   Erklärungen hinter einem kleinen i. Neuer Bereich „Design“ mit Akzentfarbe, Hintergründen und
   Avatar-Rahmen an einem Ort.
 - Einstellungen › Über: Datenquellen mit den Hinweisen, die TMDB und JustWatch verlangen.
+- Einstellungen › Konto › Konto löschen: entfernt das Konto und alle Daten endgültig, mit Passwortabfrage.
 - Datenschutzerklärung, auch ohne Anmeldung lesbar (Link unter der Anmeldung und in Einstellungen › Über).
 - Gespeicherte Filmdaten von TMDB werden spätestens nach fünf Monaten aufgefrischt; von Hand
   geänderte Details bleiben.

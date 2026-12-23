@@ -115,6 +115,20 @@ export const settingsMessages = {
     en: 'Particles floating behind every page, to match the profile backgrounds. On this device only.',
     de: 'Partikel, die hinter allen Seiten schweben, passend zu den Profil-Hintergründen. Nur auf diesem Gerät.',
   },
+  'settings.account.delete': { en: 'Delete account', de: 'Konto löschen' },
+  'settings.account.deleteHint': {
+    en: 'Deletes your account and everything in it for good.',
+    de: 'Löscht dein Konto und alles darin endgültig.',
+  },
+  'settings.account.deleteOpen': { en: 'Delete…', de: 'Löschen…' },
+  'settings.account.deleteTitle': { en: 'Delete account for good?', de: 'Konto endgültig löschen?' },
+  'settings.account.deleteText': {
+    en: 'Your library, ratings, notes, journal, lists, achievements and Steam connection will be deleted. This cannot be undone. If you want to keep your data, download the backup first.',
+    de: 'Deine Bibliothek, Bewertungen, Notizen, Tagebuch, Listen, Erfolge und die Steam-Verbindung werden gelöscht. Das lässt sich nicht rückgängig machen. Wenn du deine Daten behalten willst, lade vorher das Backup herunter.',
+  },
+  'settings.account.deleteConfirm': { en: 'Delete for good', de: 'Endgültig löschen' },
+  'settings.account.deleteFailed': { en: 'The account could not be deleted.', de: 'Das Konto konnte nicht gelöscht werden.' },
+  'settings.account.wrongPassword': { en: 'Wrong password', de: 'Falsches Passwort' },
   'settings.account.language': { en: 'Language', de: 'Sprache' },
 
   'settings.profile.finished': { en: 'Finished', de: 'Abgeschlossen' },

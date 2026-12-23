@@ -8,7 +8,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.core.security import check_user_password, create_access_token, hash_password, password_problem, username_problem
 from app import models, schemas
-from app.services.avatars import save_avatar
+from app.services.avatars import delete_avatar_file, save_avatar
 
 router = APIRouter(prefix="/users/me", tags=["users"])
 
@@ -112,3 +112,22 @@ def update_account(
         **settings.model_dump(),
         access_token=create_access_token(user),
     )
+
+
+@router.post("/delete", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    payload: schemas.AccountDelete,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Delete the logged-in user and everything saved for them; the password confirms it."""
+    user = db.query(models.User).filter(models.User.username == username).first()
+    if not check_user_password(user, payload.password):
+        # Not 401: the session itself is fine, and the frontend would log out.
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Current password is incorrect")
+    avatar_path = user.avatar_path
+    # The only table without ON DELETE CASCADE; everything else goes with the user or the entries.
+    db.query(models.MediaEntry).filter(models.MediaEntry.username == username).delete(synchronize_session=False)
+    db.query(models.User).filter(models.User.username == username).delete(synchronize_session=False)
+    db.commit()
+    delete_avatar_file(avatar_path)

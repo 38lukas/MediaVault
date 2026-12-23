@@ -110,3 +110,9 @@ class UserAccountUpdate(BaseModel):
     current_password: Optional[str] = None
     new_username: Optional[str] = Field(default=None, min_length=1)
     new_password: Optional[str] = Field(default=None, min_length=1)
+
+
+class AccountDelete(BaseModel):
+    """Confirms deleting the account with its password."""
+
+    password: str = Field(min_length=1)

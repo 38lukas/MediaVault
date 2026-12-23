@@ -54,6 +54,7 @@ export {
 } from './authEndpoints';
 
 export {
+  useDeleteAccountMutation,
   useGetUserSettingsQuery,
   useUpdateUserSettingsMutation,
   useUploadAvatarMutation,
