@@ -1,3 +1,5 @@
+from datetime import date
+
 import httpx
 import pytest
 
@@ -225,3 +227,18 @@ def test_lookup_waits_at_the_rate_limit(lookup, monkeypatch):
     for _ in range(5):
         igdb._lookup_query("search")
     assert naps == [1.0]
+
+
+def test_release_days_need_an_exact_date(monkeypatch):
+    day, quarter = 1_766_188_800, 1_767_139_200  # 2025-12-20, 2025-12-31
+
+    def game(game_id, first, *releases):
+        dates = [{"date": stamp, "date_format": {"id": 1, "format": form}} for stamp, form in releases]
+        return {"id": game_id, "first_release_date": first, "release_dates": dates}
+
+    monkeypatch.setattr(igdb, "_query_igdb", lambda query: [
+        game(1, day, (day, "YYYYMMMMDD"), (quarter, "YYYYQ4")),
+        game(2, quarter, (quarter, "YYYYQ4")),
+        {"id": 3},
+    ])
+    assert igdb.fetch_release_days([1, 2, 3]) == {1: date(2025, 12, 20)}

@@ -7,6 +7,7 @@ import './listsEndpoints';
 import './coversEndpoints';
 import './libraryEndpoints';
 import './integrationsEndpoints';
+import './notificationsEndpoints';
 
 export { mediaApi, resolveApiBaseUrl } from './baseApi';
 export type { MediaEntryPayload } from '@/types/media';
@@ -60,6 +61,7 @@ export {
 
 export {
   useGetMediaEntriesQuery,
+  useLazyGetMediaEntriesQuery,
   useCreateMediaEntryMutation,
   useUpdateMediaEntryMutation,
   useDeleteMediaEntryMutation,
@@ -119,3 +121,10 @@ export {
   useGetSteamIgnoredQuery,
   useUnignoreSteamGameMutation,
 } from './integrationsEndpoints';
+
+export {
+  useGetNotificationsQuery,
+  useMarkNotificationsReadMutation,
+  useGetNotificationSettingsQuery,
+  useUpdateNotificationSettingsMutation,
+} from './notificationsEndpoints';

@@ -10,6 +10,7 @@ import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { AvatarImage } from '@/components/profile/AvatarImage';
 import { useT } from '@/i18n';
 import { LogoMark } from '@/components/layout/LogoMark';
+import { NotificationBell } from '@/components/layout/NotificationBell';
 import { palette } from '@/lib/palette';
 import { MOBILE_NAV_HEIGHT, TAB_IDLE } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
@@ -181,46 +182,49 @@ export function AppHeader() {
         MediaVault
       </Typography>
 
-      {/* lg and up: labeled buttons; sm to lg: icon-only buttons with tooltips. */}
-      <Box
-        component="nav"
-        sx={{
-          display: { xs: 'none', sm: 'flex' },
-          gap: { sm: 1, lg: 1.25 },
-          alignItems: 'center',
-          flexWrap: 'nowrap',
-          justifyContent: 'flex-end',
-        }}
-      >
-        {items.map(({ id, label, href, icon: Icon, isActive }) => {
-          const active = isActive(pathname);
-          const ariaCurrent = active ? 'page' : undefined;
-          return (
-            <Box key={id} sx={{ display: 'contents' }}>
-              <Button
-                variant="outlined"
-                component={Link}
-                href={href}
-                startIcon={renderIcon(id, Icon, 26)}
-                aria-current={ariaCurrent}
-                sx={{ ...NAV_BUTTON_SX, ...(!active && NAV_IDLE_SX), display: { xs: 'none', lg: 'inline-flex' } }}
-              >
-                {t(label)}
-              </Button>
-              <Tooltip title={t(label)}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1, lg: 1.25 } }}>
+        {/* lg and up: labeled buttons; sm to lg: icon-only buttons with tooltips. */}
+        <Box
+          component="nav"
+          sx={{
+            display: { xs: 'none', sm: 'flex' },
+            gap: { sm: 1, lg: 1.25 },
+            alignItems: 'center',
+            flexWrap: 'nowrap',
+            justifyContent: 'flex-end',
+          }}
+        >
+          {items.map(({ id, label, href, icon: Icon, isActive }) => {
+            const active = isActive(pathname);
+            const ariaCurrent = active ? 'page' : undefined;
+            return (
+              <Box key={id} sx={{ display: 'contents' }}>
                 <Button
                   variant="outlined"
                   component={Link}
                   href={href}
-                  aria-label={t(label)}
-                  aria-current={ariaCurrent}
                   startIcon={renderIcon(id, Icon, 26)}
-                  sx={{ ...NAV_ICON_BUTTON_SX, ...(!active && NAV_IDLE_SX), display: { sm: 'inline-flex', lg: 'none' } }}
-                />
-              </Tooltip>
-            </Box>
-          );
-        })}
+                  aria-current={ariaCurrent}
+                  sx={{ ...NAV_BUTTON_SX, ...(!active && NAV_IDLE_SX), display: { xs: 'none', lg: 'inline-flex' } }}
+                >
+                  {t(label)}
+                </Button>
+                <Tooltip title={t(label)}>
+                  <Button
+                    variant="outlined"
+                    component={Link}
+                    href={href}
+                    aria-label={t(label)}
+                    aria-current={ariaCurrent}
+                    startIcon={renderIcon(id, Icon, 26)}
+                    sx={{ ...NAV_ICON_BUTTON_SX, ...(!active && NAV_IDLE_SX), display: { sm: 'inline-flex', lg: 'none' } }}
+                  />
+                </Tooltip>
+              </Box>
+            );
+          })}
+        </Box>
+        <NotificationBell />
       </Box>
 
       {/* Phones: fixed bottom navigation. */}

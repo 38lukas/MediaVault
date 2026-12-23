@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from typing import Any, Literal
 
 import httpx
@@ -147,6 +148,35 @@ def _season_summaries(seasons: list[dict[str, Any]] | None) -> list[dict[str, An
         for season in sorted(seasons or [], key=lambda s: s.get("season_number") or 0)
         if (season.get("season_number") or 0) > 0
     ]
+
+
+def _day(value: str | None) -> date | None:
+    """TMDB "YYYY-MM-DD" as a date; None when it is missing or malformed."""
+    try:
+        return date.fromisoformat(value or "")
+    except ValueError:
+        return None
+
+
+def _details_or_lookup_error(url: str, tmdb_id: int) -> dict[str, Any]:
+    try:
+        return _get_tmdb(url.format(tmdb_id=tmdb_id), {})
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 404:
+            raise LookupError(f"No TMDB title found with ID {tmdb_id}") from e
+        raise
+
+
+def fetch_movie_release_day(tmdb_id: int) -> date | None:
+    return _day(_details_or_lookup_error(TMDB_MOVIE_DETAILS_URL, tmdb_id).get("release_date"))
+
+
+def fetch_season_days(tmdb_id: int) -> dict[int, date]:
+    """First air date of each regular season that has one, by season number."""
+    data = _details_or_lookup_error(TMDB_TV_DETAILS_URL, tmdb_id)
+    days = {season["season_number"]: _day(season["air_date"]) for season in _season_summaries(data.get("seasons"))}
+    days[1] = _day(data.get("first_air_date")) or days.get(1)
+    return {number: day for number, day in days.items() if day}
 
 
 def fetch_season(tmdb_id: int, season_number: int) -> dict[str, Any]:

@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import { SectionDivider } from '@/components/common/SectionDivider';
+import { Unfold } from '@/components/common/Unfold';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { type Achievement, type AchievementCategory } from '@/types/profile';
@@ -36,42 +37,39 @@ export function CategorySection({
     />
   );
 
-  if (collapsed) {
-    return <Box component="section">{header}</Box>;
-  }
+  const section = (content: ReactNode) => (
+    <Box component="section">
+      {header}
+      <Unfold open={!collapsed}>
+        <Box sx={{ pt: 1.5 }}>{content}</Box>
+      </Unfold>
+    </Box>
+  );
 
   if (category === 'seasons' && grouped) {
     const years = [...new Set(list.map((a) => a.year ?? 0))].sort((a, b) => b - a);
     const currentYear = new Date().getFullYear();
-    return (
-      <Box component="section">
-        {header}
-        <Box sx={{ display: 'grid', gap: 2.5 }}>
-          {years.map((year) => (
-            <Box key={year}>
-              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
-                <Typography sx={{ fontWeight: 900, fontSize: '1.05rem' }}>{year}</Typography>
-                <Typography
-                  variant="caption"
-                  sx={{ fontWeight: 700, color: year === currentYear ? palette.primary : 'rgba(255,255,255,0.4)' }}
-                >
-                  {year === currentYear ? t('achievements.seasonRunning') : t('achievements.seasonClosed')}
-                </Typography>
-              </Box>
-              <CardGrid list={list.filter((a) => a.year === year)} />
+    return section(
+      <Box sx={{ display: 'grid', gap: 2.5 }}>
+        {years.map((year) => (
+          <Box key={year}>
+            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
+              <Typography sx={{ fontWeight: 900, fontSize: '1.05rem' }}>{year}</Typography>
+              <Typography
+                variant="caption"
+                sx={{ fontWeight: 700, color: year === currentYear ? palette.primary : 'rgba(255,255,255,0.4)' }}
+              >
+                {year === currentYear ? t('achievements.seasonRunning') : t('achievements.seasonClosed')}
+              </Typography>
             </Box>
-          ))}
-        </Box>
-      </Box>
+            <CardGrid list={list.filter((a) => a.year === year)} />
+          </Box>
+        ))}
+      </Box>,
     );
   }
 
-  return (
-    <Box component="section">
-      {header}
-      <CardGrid list={list} />
-    </Box>
-  );
+  return section(<CardGrid list={list} />);
 }
 
 export function CardGrid({ list }: { list: Achievement[] }) {

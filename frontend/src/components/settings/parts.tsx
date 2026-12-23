@@ -1,12 +1,71 @@
 'use client';
 
 import { Children, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Box, Button, CircularProgress, Switch, Typography } from '@mui/material';
-import { CheckIcon } from '@/lib/icons';
+import { Alert, Box, Button, ButtonBase, CircularProgress, Switch, Tooltip, Typography } from '@mui/material';
+import { CheckIcon, InfoOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
 import { useT } from '@/i18n';
 import { getApiErrorMessage } from '@/utils/apiError';
+
+// The i beside a name; hovering, focusing or tapping it shows what the setting does.
+export function InfoMark({ text }: { text: ReactNode }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <Tooltip
+      title={text}
+      describeChild
+      open={open}
+      onOpen={() => setOpen(true)}
+      onClose={() => setOpen(false)}
+      placement="right"
+      enterTouchDelay={0}
+      leaveTouchDelay={6000}
+      slotProps={{
+        popper: { modifiers: [{ name: 'flip', options: { fallbackPlacements: ['top', 'bottom'] } }] },
+        tooltip: {
+          sx: {
+            maxWidth: 280,
+            px: 1.5,
+            py: 1,
+            fontSize: '0.8125rem',
+            fontWeight: 400,
+            lineHeight: 1.45,
+            color: palette.textOnDark,
+            backgroundColor: palette.surfaceElevated,
+            border: `1px solid ${palette.borderStrong}`,
+            borderRadius: 1.5,
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+          },
+        },
+      }}
+    >
+      {/* A button, so a tap does not flip the switch whose label it sits in. */}
+      <ButtonBase
+        aria-label={t('settings.info')}
+        disableRipple
+        // A short tap does not count as hovering.
+        onClick={() => setOpen(true)}
+        sx={{
+          // Finger-sized without making the row taller.
+          p: 1,
+          m: -1,
+          ml: -0.25,
+          verticalAlign: 'middle',
+          borderRadius: '50%',
+          color: 'text.secondary',
+          opacity: 0.75,
+          transition: 'color 150ms, opacity 150ms',
+          '&:hover, &.Mui-focusVisible': { color: palette.textOnDark, opacity: 1 },
+          '&.Mui-focusVisible': { outline: `2px solid ${palette.primary}`, outlineOffset: -4 },
+        }}
+      >
+        <InfoOutlinedIcon sx={{ fontSize: 17 }} />
+      </ButtonBase>
+    </Tooltip>
+  );
+}
 
 // Rows of one topic, separated by thin lines; the title is only needed when a page has several topics.
 export function SettingGroup({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
@@ -14,12 +73,7 @@ export function SettingGroup({ title, hint, children }: { title?: string; hint?:
     <Box component="section" sx={{ mt: title ? 2.5 : 0, '& + &': { mt: 4 } }}>
       {title && (
         <Typography component="h3" variant="body2" sx={{ fontWeight: 700, color: palette.primary }}>
-          {title}
-        </Typography>
-      )}
-      {hint && (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {hint}
+          {title} {hint && <InfoMark text={hint} />}
         </Typography>
       )}
       <Box
@@ -36,7 +90,10 @@ export function SettingGroup({ title, hint, children }: { title?: string; hint?:
 
 interface SettingRowProps {
   title: ReactNode;
-  hint?: ReactNode;
+  // What the setting does, behind the i.
+  hint?: string;
+  // State or rule that has to stay visible, below the title.
+  note?: ReactNode;
   control: ReactNode;
   // Fields and selects get their own line on phones.
   wide?: boolean;
@@ -44,8 +101,8 @@ interface SettingRowProps {
   children?: ReactNode;
 }
 
-// The one row layout of the settings: label left, control right, short help text below the label.
-export function SettingRow({ title, hint, control, wide = false, children }: SettingRowProps) {
+// The one row layout of the settings: label left, control right.
+export function SettingRow({ title, hint, note, control, wide = false, children }: SettingRowProps) {
   return (
     <Box sx={{ py: 1.75 }}>
       <Box
@@ -61,11 +118,11 @@ export function SettingRow({ title, hint, control, wide = false, children }: Set
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="div" sx={{ fontWeight: 600, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
-            {title}
+            {title} {hint && <InfoMark text={hint} />}
           </Typography>
-          {hint && (
+          {note && (
             <Typography component="div" variant="body2" sx={{ color: 'text.secondary', mt: 0.25, maxWidth: 520 }}>
-              {hint}
+              {note}
             </Typography>
           )}
         </Box>

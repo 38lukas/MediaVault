@@ -4,6 +4,7 @@ import type { Messages } from '../types';
 export const settingsMessages = {
   'settings.title': { en: 'Settings', de: 'Einstellungen' },
   'settings.backTo': { en: 'Back to {name}', de: 'Zurück zu {name}' },
+  'settings.info': { en: 'Explanation', de: 'Erklärung' },
   'settings.change': { en: 'Change', de: 'Ändern' },
   'settings.unsaved': { en: 'Not applied yet', de: 'Noch nicht übernommen' },
   'settings.saved': { en: 'Applied', de: 'Übernommen' },
@@ -41,6 +42,21 @@ export const settingsMessages = {
   'settings.hint.library-check': {
     en: 'Find missing details and fill them in.',
     de: 'Fehlende Details finden und ergänzen.',
+  },
+  'settings.page.notifications': { en: 'Notifications', de: 'Benachrichtigungen' },
+  'settings.hint.notifications': {
+    en: 'What the bell tells you about.',
+    de: 'Worüber dich die Glocke informiert.',
+  },
+  'settings.notifications.releases': { en: 'Releases', de: 'Releases' },
+  'settings.notifications.releasesHint': {
+    en: 'When a planned game, movie or show comes out.',
+    de: 'Wenn ein geplantes Spiel, ein Film oder eine Serie erscheint.',
+  },
+  'settings.notifications.seasons': { en: 'New seasons', de: 'Neue Staffeln' },
+  'settings.notifications.seasonsHint': {
+    en: 'When a show from your library continues. Not for dropped ones.',
+    de: 'Wenn eine Serie aus deiner Bibliothek weitergeht. Nicht bei abgebrochenen.',
   },
   'settings.page.steam': { en: 'Steam', de: 'Steam' },
   'settings.hint.steam': { en: 'Bring in your playtime automatically.', de: 'Spielzeit automatisch übernehmen.' },

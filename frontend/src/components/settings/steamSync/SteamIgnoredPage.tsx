@@ -28,7 +28,7 @@ function IgnoredGames() {
         <SettingRow
           key={game.source_game_id}
           title={game.title ?? `Steam app ${game.source_game_id}`}
-          hint={t('steam.ignored.onSteam', { time: formatMinutes(game.minutes) })}
+          note={t('steam.ignored.onSteam', { time: formatMinutes(game.minutes) })}
           control={
             <Button
               size="small"

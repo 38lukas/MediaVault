@@ -1,0 +1,83 @@
+"""Notification routes under /api/notifications."""
+
+from fastapi import APIRouter, BackgroundTasks, Depends, status
+from sqlalchemy.orm import Session
+
+from app import models, schemas
+from app.core.database import get_db
+from app.core.dependencies import get_current_username
+from app.services.notifications import check_for_news, claim_check
+
+router = APIRouter(prefix="/notifications", tags=["notifications"])
+
+LIST_LIMIT = 50
+
+
+@router.get("", response_model=schemas.NotificationsResponse)
+def get_notifications(
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Latest notifications, newest first. About once a day this also starts a search for news."""
+    checking = claim_check(db, username)
+    if checking:
+        background_tasks.add_task(check_for_news, username)
+
+    notification, entry = models.Notification, models.MediaEntry
+    rows = (
+        db.query(notification, entry)
+        .join(entry, entry.id == notification.entry_id)
+        .filter(notification.username == username)
+        .order_by(notification.event_date.desc(), notification.id.desc())
+        .all()
+    )
+    return {
+        "items": [
+            {
+                "id": item.id,
+                "kind": item.kind,
+                "entry_id": item.entry_id,
+                "title": media.title,
+                "media_type": media.media_type,
+                "poster_path": media.poster_path,
+                "season_number": item.season_number,
+                "event_date": item.event_date,
+                "read": item.read,
+            }
+            for item, media in rows[:LIST_LIMIT]
+        ],
+        "unread": sum(not item.read for item, _ in rows),
+        "checking": checking,
+    }
+
+
+@router.post("/read", status_code=status.HTTP_204_NO_CONTENT)
+def mark_all_read(db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    db.query(models.Notification).filter(models.Notification.username == username).update(
+        {"read": True}, synchronize_session=False
+    )
+    db.commit()
+
+
+@router.get("/settings", response_model=schemas.NotificationSettingsResponse)
+def get_notification_settings(db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    settings = models.NotificationSettings
+    return db.query(settings).filter(settings.username == username).first() or schemas.NotificationSettingsResponse()
+
+
+@router.patch("/settings", response_model=schemas.NotificationSettingsResponse)
+def update_notification_settings(
+    payload: schemas.NotificationSettingsUpdate,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    settings = db.query(models.NotificationSettings).filter(models.NotificationSettings.username == username).first()
+    if settings is None:
+        settings = models.NotificationSettings(username=username, releases=True, seasons=True)
+        db.add(settings)
+    for field, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
+        setattr(settings, field, value)
+    db.commit()
+    db.refresh(settings)
+    return settings

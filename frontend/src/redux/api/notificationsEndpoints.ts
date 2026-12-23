@@ -1,0 +1,51 @@
+import { mediaApi } from './baseApi';
+import type { NotificationList, NotificationSettings } from '@/types/notifications';
+
+// Releases and new seasons of library titles, and which of them the user wants to hear about.
+export const notificationsEndpoints = mediaApi.injectEndpoints({
+  endpoints: (builder) => ({
+    getNotifications: builder.query<NotificationList, void>({
+      query: () => '/notifications',
+      // Titles and covers come from the entries, and deleting an entry deletes its notifications.
+      providesTags: ['Notifications', 'MediaEntries'],
+    }),
+
+    markNotificationsRead: builder.mutation<void, void>({
+      query: () => ({ url: '/notifications/read', method: 'POST' }),
+      // Clears only the badge: the open list keeps showing what is new until it is loaded again.
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        await queryFulfilled.then(
+          () =>
+            dispatch(
+              notificationsEndpoints.util.updateQueryData('getNotifications', undefined, (draft) => {
+                draft.unread = 0;
+              }),
+            ),
+          () => undefined,
+        );
+      },
+    }),
+
+    getNotificationSettings: builder.query<NotificationSettings, void>({
+      query: () => '/notifications/settings',
+    }),
+
+    updateNotificationSettings: builder.mutation<NotificationSettings, Partial<NotificationSettings>>({
+      query: (body) => ({ url: '/notifications/settings', method: 'PATCH', body }),
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        await queryFulfilled.then(
+          ({ data }) =>
+            dispatch(notificationsEndpoints.util.updateQueryData('getNotificationSettings', undefined, () => data)),
+          () => undefined,
+        );
+      },
+    }),
+  }),
+});
+
+export const {
+  useGetNotificationsQuery,
+  useMarkNotificationsReadMutation,
+  useGetNotificationSettingsQuery,
+  useUpdateNotificationSettingsMutation,
+} = notificationsEndpoints;

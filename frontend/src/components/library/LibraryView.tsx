@@ -19,6 +19,7 @@ import {
   statusSectionKey,
   type LibrarySection,
 } from '@/utils/mediaGrouping';
+import { Unfold } from '@/components/common/Unfold';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { creditNames, EXACT_MATCH, fuzzyScores, normalizeSearchText } from '@/utils/fuzzySearch';
 import { matchesGenres } from '@/utils/genres';
@@ -327,9 +328,11 @@ export function LibraryView() {
                           onLabelClick={() => toggleSection(sectionId, collapsed)}
                         />
                       ) : null}
-                      {!collapsed && (
-                        <MediaGrid items={section.items} onItemClick={handleItemClick} />
-                      )}
+                      <Unfold open={!collapsed}>
+                        <Box sx={{ pt: section.label ? 1.5 : 0 }}>
+                          <MediaGrid items={section.items} onItemClick={handleItemClick} />
+                        </Box>
+                      </Unfold>
                     </Box>
                   );
                 })}

@@ -245,3 +245,13 @@ def test_plaintext_passwords_stay_while_a_user_has_no_hash(monkeypatch):
     with pytest.raises(RuntimeError, match="long"):
         run_upgrade(revision, monkeypatch, connection)
     assert len(connection.statements) == 1  # only the check ran
+
+
+def test_notifications_only_add_tables(monkeypatch):
+    from app.models.notification import NOTIFICATION_KINDS
+
+    assert tuple(latest("NOTIFICATION_KINDS")) == NOTIFICATION_KINDS
+    revision = next(r for r in revisions() if r.revision == "0017_notifications")
+    sql = run_upgrade(revision, monkeypatch)
+    assert all(s.startswith(("CREATE TABLE IF NOT EXISTS", "CREATE INDEX IF NOT EXISTS")) for s in sql)
+    assert all("ON DELETE CASCADE" in s for s in sql if s.startswith("CREATE TABLE"))

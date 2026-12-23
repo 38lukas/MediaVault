@@ -25,7 +25,7 @@ export function SteamConnected({ children }: { children: (steam: LinkedAccount) 
     <SettingGroup>
       <SettingRow
         title={t('settings.steam.notConnected')}
-        hint={t('settings.steam.notConnectedHint')}
+        note={t('settings.steam.notConnectedHint')}
         control={
           <Button variant="outlined" {...linkTo('steam-connection')}>
             {t('steam.connection.connect')}

@@ -110,6 +110,7 @@ export const mediaApi = createApi({
     'LibraryScan',
     'LinkedAccounts',
     'SteamIgnored',
+    'Notifications',
   ],
   endpoints: () => ({}),
 });

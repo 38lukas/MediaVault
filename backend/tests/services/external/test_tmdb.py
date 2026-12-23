@@ -1,3 +1,5 @@
+from datetime import date
+
 import httpx
 import pytest
 
@@ -214,3 +216,23 @@ def test_lookup_survives_one_failing_page_but_reports_an_outage(tmdb_api):
         tmdb.lookup_titles("dune", "Movie")
     with pytest.raises(ValueError):
         tmdb.lookup_titles(" ", "Movie")
+
+
+def test_release_days(tmdb_api):
+    responses, _ = tmdb_api
+    responses[tmdb.TMDB_MOVIE_DETAILS_URL.format(tmdb_id=1)] = {"id": 1, "release_date": "2026-12-20"}
+    responses[tmdb.TMDB_MOVIE_DETAILS_URL.format(tmdb_id=2)] = {"id": 2, "release_date": ""}
+    responses[tmdb.TMDB_TV_DETAILS_URL.format(tmdb_id=3)] = {
+        "first_air_date": "2024-01-02",
+        "seasons": [
+            {"season_number": 0, "air_date": "2023-01-01"},
+            {"season_number": 1, "air_date": None},
+            {"season_number": 2, "air_date": "2026-12-20"},
+            {"season_number": 3, "air_date": None},
+        ],
+    }
+    assert tmdb.fetch_movie_release_day(1) == date(2026, 12, 20)
+    assert tmdb.fetch_movie_release_day(2) is None
+    assert tmdb.fetch_season_days(3) == {1: date(2024, 1, 2), 2: date(2026, 12, 20)}
+    with pytest.raises(LookupError):
+        tmdb.fetch_season_days(4)

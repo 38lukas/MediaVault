@@ -12,11 +12,13 @@ import { useGetUserSettingsQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
 import { AccountPage } from './AccountPage';
 import { AppearancePage } from './AppearancePage';
+import { InfoMark } from './parts';
 import { LibraryCardsPage } from './LibraryCardsPage';
 import { LibraryViewPage } from './LibraryViewPage';
+import { NotificationsPage } from './NotificationsPage';
 import { ProfileLookPage } from './ProfileLookPage';
 import { ProfileSectionsPage } from './ProfileSectionsPage';
-import { SettingsList, SettingsSidebar } from './SettingsNav';
+import { SettingsList, SettingsSidebar, SettingsTabs } from './SettingsNav';
 import { LibraryCheckPage } from './libraryCheck/LibraryCheck';
 import { areaOf, firstPageOf, type SettingsPageId } from './settingsPages';
 import { SteamConnectionPage } from './steamSync/SteamConnectionPage';
@@ -33,6 +35,7 @@ const PAGES: Record<Exclude<SettingsPageId, 'profile' | 'library' | 'steam'>, Co
   'library-view': LibraryViewPage,
   'library-cards': LibraryCardsPage,
   'library-check': LibraryCheckPage,
+  notifications: NotificationsPage,
   'steam-connection': SteamConnectionPage,
   'steam-sync': SteamSyncPage,
   'steam-ignored': SteamIgnoredPage,
@@ -93,13 +96,9 @@ export function SettingsView() {
               </IconButton>
             )
           }
+          endAction={Page && page && <InfoMark text={t(`settings.hint.${page}`)} />}
         />
         <Box ref={content} tabIndex={-1} sx={{ outline: 'none' }}>
-          {Page && page && (
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-              {t(`settings.hint.${page}`)}
-            </Typography>
-          )}
           {body}
         </Box>
       </>
@@ -127,11 +126,9 @@ export function SettingsView() {
           {page && (
             <Box sx={{ mb: 1 }}>
               <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>
-                {t(`settings.page.${page}`)}
+                {t(`settings.page.${areaOf(page).id}`)} <InfoMark text={t(`settings.hint.${page}`)} />
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {t(`settings.hint.${page}`)}
-              </Typography>
+              {areaOf(page).pages.length > 0 && <SettingsTabs area={areaOf(page)} page={page} linkTo={linkTo} />}
             </Box>
           )}
           {body}

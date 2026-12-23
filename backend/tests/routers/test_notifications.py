@@ -1,0 +1,68 @@
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+
+from app import models
+from app.routers import notifications as router
+from tests.fakes import add_entry, add_user, headers
+
+ALICE = headers("alice")
+
+
+@pytest.fixture(autouse=True)
+def checks(monkeypatch):
+    started = []
+    monkeypatch.setattr(router, "check_for_news", started.append)
+    return started
+
+
+def notify(db, entry, day, read=False):
+    db.add(models.Notification(
+        username=entry.username, entry_id=entry.id, kind="release", event_key=f"release:{entry.id}",
+        event_date=day, read=read,
+    ))
+
+
+def test_lists_own_notifications_newest_first(client, db):
+    add_user(db, "alice")
+    add_user(db, "bob")
+    old, new = add_entry(db, "alice", title="Old"), add_entry(db, "alice", title="New", poster_path="p.jpg")
+    notify(db, old, date(2026, 12, 1), read=True)
+    notify(db, new, date(2026, 12, 20))
+    notify(db, add_entry(db, "bob", title="Secret"), date(2026, 12, 21))
+    body = client.get("/api/notifications", headers=ALICE).json()
+    assert [item["title"] for item in body["items"]] == ["New", "Old"]
+    assert body["unread"] == 1
+    assert body["items"][0]["poster_path"] == "p.jpg"
+
+
+def test_starts_one_check_a_day(client, db, checks):
+    add_user(db, "alice")
+    assert client.get("/api/notifications", headers=ALICE).json()["checking"] is True
+    assert client.get("/api/notifications", headers=ALICE).json()["checking"] is False
+    assert checks == ["alice"]
+    (settings,) = db.rows(models.NotificationSettings)
+    settings.checked_at = datetime.now(timezone.utc) - timedelta(days=1)
+    assert client.get("/api/notifications", headers=ALICE).json()["checking"] is True
+
+
+def test_settings_default_to_on_and_do_not_block_the_first_check(client, db, checks):
+    add_user(db, "alice")
+    assert client.get("/api/notifications/settings", headers=ALICE).json() == {"releases": True, "seasons": True}
+    changed = client.patch("/api/notifications/settings", json={"seasons": False}, headers=ALICE).json()
+    assert changed == {"releases": True, "seasons": False}
+    client.get("/api/notifications", headers=ALICE)
+    assert checks == ["alice"]
+
+
+def test_mark_all_read_only_touches_own(client, db):
+    add_user(db, "alice")
+    add_user(db, "bob")
+    for name in ("alice", "bob"):
+        notify(db, add_entry(db, name), date(2026, 12, 20))
+    assert client.post("/api/notifications/read", headers=ALICE).status_code == 204
+    assert [n.read for n in db.rows(models.Notification)] == [True, False]
+
+
+def test_needs_a_login(client):
+    assert client.get("/api/notifications").status_code == 401

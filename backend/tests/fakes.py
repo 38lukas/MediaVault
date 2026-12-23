@@ -16,7 +16,7 @@ from typing import Any
 import bcrypt
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.sql import operators
-from sqlalchemy.sql.elements import BinaryExpression, BindParameter, BooleanClauseList, UnaryExpression
+from sqlalchemy.sql.elements import BinaryExpression, BindParameter, BooleanClauseList, Null, UnaryExpression
 
 from app import models
 from app.core.security import create_access_token, hash_password
@@ -28,6 +28,7 @@ _OPS = {
     operators.le: operator.le,
     operators.gt: operator.gt,
     operators.ge: operator.ge,
+    operators.is_: operator.is_,
     operators.in_op: lambda left, right: left in right,
     operators.not_in_op: lambda left, right: left not in right,
 }
@@ -38,6 +39,8 @@ Row = dict[str, Any]  # table name -> model instance
 def _value(expr: Any, row: Row) -> Any:
     if isinstance(expr, BindParameter):
         return expr.effective_value
+    if isinstance(expr, Null):
+        return None
     if hasattr(expr, "table") and hasattr(expr, "key"):  # a Column
         obj = row.get(expr.table.name)
         return None if obj is None else getattr(obj, expr.key)

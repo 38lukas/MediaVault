@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, List, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
+import { Box, ButtonBase, List, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import { ChevronRightIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useT } from '@/i18n';
@@ -28,7 +28,7 @@ function DraftDot({ pages }: { pages: readonly SettingsPageId[] }) {
 
 const pagesOf = (area: SettingsArea): readonly SettingsPageId[] => (area.pages.length > 0 ? area.pages : [area.id]);
 
-// Larger screens: all areas, the active one unfolded to its pages.
+// Larger screens: all areas. Their pages are tabs in the panel, so this list never moves.
 export function SettingsSidebar({ page, linkTo }: { page: SettingsPageId; linkTo: LinkTo }) {
   const t = useT();
   const active = areaOf(page);
@@ -42,14 +42,14 @@ export function SettingsSidebar({ page, linkTo }: { page: SettingsPageId; linkTo
             <li key={area.id}>
               <ListItemButton
                 {...linkTo(firstPageOf(area))}
-                aria-current={page === area.id ? 'page' : undefined}
+                aria-current={open ? 'true' : undefined}
                 sx={{
                   ...focusSx,
                   minHeight: 44,
                   py: 0.5,
                   borderRadius: 2,
                   color: open ? 'text.primary' : 'text.secondary',
-                  '&[aria-current="page"]': { backgroundColor: palette.selectedBg },
+                  '&[aria-current]': { backgroundColor: palette.selectedBg },
                 }}
               >
                 <ListItemIcon sx={{ minWidth: 36, color: open ? palette.primary : 'inherit' }}>
@@ -59,43 +59,49 @@ export function SettingsSidebar({ page, linkTo }: { page: SettingsPageId; linkTo
                   primary={t(`settings.page.${area.id}`)}
                   slotProps={{ primary: { sx: { fontWeight: 600 } } }}
                 />
-                {/* An open area shows the dot on the page itself. */}
-                {(!open || area.pages.length === 0) && <DraftDot pages={pagesOf(area)} />}
+                <DraftDot pages={pagesOf(area)} />
               </ListItemButton>
-              {open && area.pages.length > 0 && (
-                <List
-                  disablePadding
-                  sx={{ ml: '25px', my: 0.5, pl: 1.25, borderLeft: `1px solid ${palette.borderMuted}` }}
-                >
-                  {area.pages.map((id) => (
-                    <li key={id}>
-                      <ListItemButton
-                        {...linkTo(id)}
-                        aria-current={page === id ? 'page' : undefined}
-                        sx={{
-                          ...focusSx,
-                          minHeight: 38,
-                          py: 0.25,
-                          px: 1.25,
-                          borderRadius: 1.5,
-                          color: 'text.secondary',
-                          '&[aria-current="page"]': { backgroundColor: palette.selectedBg, color: 'text.primary' },
-                        }}
-                      >
-                        <ListItemText
-                          primary={t(`settings.page.${id}`)}
-                          slotProps={{ primary: { variant: 'body2', sx: { fontWeight: page === id ? 600 : 400 } } }}
-                        />
-                        <DraftDot pages={[id]} />
-                      </ListItemButton>
-                    </li>
-                  ))}
-                </List>
-              )}
             </li>
           );
         })}
       </List>
+    </Box>
+  );
+}
+
+// Larger screens: the pages of an area as tabs above the open page.
+export function SettingsTabs({ area, page, linkTo }: { area: SettingsArea; page: SettingsPageId; linkTo: LinkTo }) {
+  const t = useT();
+  return (
+    <Box
+      component="nav"
+      aria-label={t(`settings.page.${area.id}`)}
+      sx={{ display: 'flex', gap: 3, mt: 1, mb: 2, overflowX: 'auto', borderBottom: `1px solid ${palette.borderSubtle}` }}
+    >
+      {area.pages.map((id) => (
+        <ButtonBase
+          key={id}
+          {...linkTo(id)}
+          aria-current={page === id ? 'page' : undefined}
+          disableRipple
+          sx={{
+            ...focusSx,
+            gap: 1,
+            minHeight: 44,
+            flexShrink: 0,
+            borderBottom: '2px solid transparent',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            color: 'text.secondary',
+            transition: 'color 150ms',
+            '&:hover': { color: 'text.primary' },
+            '&[aria-current="page"]': { color: palette.primary, borderColor: palette.primary },
+          }}
+        >
+          {t(`settings.page.${id}`)}
+          <DraftDot pages={[id]} />
+        </ButtonBase>
+      ))}
     </Box>
   );
 }

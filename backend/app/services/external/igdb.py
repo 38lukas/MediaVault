@@ -8,6 +8,7 @@ import threading
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 import httpx
@@ -215,6 +216,7 @@ _DETAIL_FIELDS = (
     "involved_companies.publisher,involved_companies.company.name;"
 )
 DETAILS_CHUNK = 100
+EXACT_DAY_FORMAT = "YYYYMMMMDD"  # date_formats.format of release dates that name the day.
 
 
 def fetch_game_by_id(game_id: int) -> dict[str, Any]:
@@ -238,6 +240,29 @@ def fetch_games_by_ids(game_ids: list[int]) -> dict[int, dict[str, Any]]:
         ids = ",".join(str(game_id) for game_id in chunk)
         for game in _query_igdb(f"{_DETAIL_FIELDS} where id = ({ids}); limit {DETAILS_CHUNK};"):
             found[game["id"]] = _parse_game(game)
+    return found
+
+
+def fetch_release_days(game_ids: list[int]) -> dict[int, date]:
+    """First release day per game; games without an exact day are left out.
+
+    IGDB also stores "Q4 2026" as a timestamp, so the day only counts when a release date with day precision has it.
+    """
+    found: dict[int, date] = {}
+    for start in range(0, len(game_ids), DETAILS_CHUNK):
+        ids = ",".join(str(game_id) for game_id in game_ids[start:start + DETAILS_CHUNK])
+        for game in _query_igdb(
+            "fields id,first_release_date,release_dates.date,release_dates.date_format.format; "
+            f"where id = ({ids}); limit {DETAILS_CHUNK};"
+        ):
+            first = game.get("first_release_date")
+            exact = {
+                release.get("date")
+                for release in game.get("release_dates") or []
+                if (release.get("date_format") or {}).get("format") == EXACT_DAY_FORMAT
+            }
+            if first is not None and first in exact:
+                found[game["id"]] = datetime.fromtimestamp(first, tz=timezone.utc).date()
     return found
 
 

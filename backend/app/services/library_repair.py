@@ -69,7 +69,7 @@ def _media_type(entry: Any) -> MediaType | None:
         return None
 
 
-def _parse_id(media_type: MediaType, external_id: str | None) -> tuple[Any, ...] | None:
+def parse_provider_id(media_type: MediaType, external_id: str | None) -> tuple[Any, ...] | None:
     """Provider id parts for an entry, or None when it has no usable id (e.g. "manual_…")."""
     value = (external_id or "").strip()
     if media_type in (MediaType.GAME, MediaType.DLC):
@@ -87,7 +87,7 @@ def _parse_id(media_type: MediaType, external_id: str | None) -> tuple[Any, ...]
 
 def has_provider_id(entry: Any) -> bool:
     media_type = _media_type(entry)
-    return media_type is not None and _parse_id(media_type, entry.external_id) is not None
+    return media_type is not None and parse_provider_id(media_type, entry.external_id) is not None
 
 
 def classify(entry: Any) -> tuple[Severity, list[str]] | None:
@@ -226,7 +226,7 @@ def _fetch_details(entry: Any, media_type: MediaType) -> tuple[str, dict[str, An
 
     Returns (matched_by, match summary, entry fields, external id). Raises LookupError when nothing matches.
     """
-    parsed = _parse_id(media_type, entry.external_id)
+    parsed = parse_provider_id(media_type, entry.external_id)
     matched_by = "id" if parsed else "name"
     title = (entry.title or "").strip()
     if not parsed and not title:
@@ -333,7 +333,7 @@ def preview_entry(entry: Any) -> dict[str, Any]:
 
 def _id_fits(entry: Any, media_type: MediaType, external_id: str) -> bool:
     """The id belongs to the entry's provider and, for season entries, to its season."""
-    if _parse_id(media_type, external_id) is None:
+    if parse_provider_id(media_type, external_id) is None:
         return False
     if media_type in (MediaType.SERIES, MediaType.ANIME):
         match = _ID_PATTERNS["tv"].match(external_id)

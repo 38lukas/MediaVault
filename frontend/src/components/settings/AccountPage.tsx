@@ -77,7 +77,7 @@ export function AccountPage() {
         />
         <SettingRow
           title={t('settings.account.password')}
-          hint={t('settings.account.passwordTooShort', { count: MIN_PASSWORD_LENGTH })}
+          note={t('settings.account.passwordTooShort', { count: MIN_PASSWORD_LENGTH })}
           control={
             <Button
               variant="outlined"

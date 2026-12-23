@@ -72,6 +72,7 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
 
 export const {
   useGetMediaEntriesQuery,
+  useLazyGetMediaEntriesQuery,
   useCreateMediaEntryMutation,
   useUpdateMediaEntryMutation,
   useDeleteMediaEntryMutation,

@@ -11,6 +11,7 @@ import { libraryMessages } from './messages/library';
 import { listsMessages } from './messages/lists';
 import { mediaMessages } from './messages/media';
 import { modalMessages } from './messages/modal';
+import { notificationsMessages } from './messages/notifications';
 import { profileMessages } from './messages/profile';
 import { recapMessages } from './messages/recap';
 import { settingsMessages } from './messages/settings';
@@ -28,6 +29,7 @@ const messages = {
   ...listsMessages,
   ...mediaMessages,
   ...modalMessages,
+  ...notificationsMessages,
   ...profileMessages,
   ...recapMessages,
   ...settingsMessages,

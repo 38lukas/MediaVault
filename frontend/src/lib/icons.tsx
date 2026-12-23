@@ -120,6 +120,7 @@ export { default as KeyboardArrowUpIcon } from '@mui/icons-material/KeyboardArro
 export { default as ListAltIcon } from '@mui/icons-material/ListAlt';
 export { default as MenuBookOutlinedIcon } from '@mui/icons-material/MenuBookOutlined';
 export { default as MovieOutlinedIcon } from '@mui/icons-material/MovieOutlined';
+export { default as NotificationsOutlinedIcon } from '@mui/icons-material/NotificationsOutlined';
 export { default as NotesOutlinedIcon } from '@mui/icons-material/NotesOutlined';
 export { default as PaletteIcon } from '@mui/icons-material/Palette';
 export { default as PauseIcon } from '@mui/icons-material/Pause';

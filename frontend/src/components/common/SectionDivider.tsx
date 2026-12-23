@@ -23,7 +23,7 @@ interface SectionDividerProps {
 
 // Section title row: accent bar, label (or rating stars / status pill) and a fading rule; optional start/end actions.
 // With statusStyle, label is a status value: it is shown translated, with a dot in its color.
-// With onLabelClick the whole row is a quiet button that folds its section, with the arrow at the end.
+// With onLabelClick the whole row is a quiet button that folds its section (Unfold), with the arrow beside the label.
 export function SectionDivider({
   label,
   rating,
@@ -40,7 +40,7 @@ export function SectionDivider({
 
   if (onLabelClick) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: collapsed ? 0 : 1.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <ButtonBase
           onClick={onLabelClick}
           aria-expanded={!collapsed}
@@ -54,10 +54,12 @@ export function SectionDivider({
             minHeight: 40,
             borderRadius: 1.5,
             fontFamily: 'inherit',
-            '&:hover .section-arrow, &.Mui-focusVisible .section-arrow': {
-              color: palette.textOnDark,
-              backgroundColor: palette.selectedBg,
-            },
+            // Closed sections step back, open ones are a bit brighter.
+            color: collapsed ? 'text.secondary' : `color-mix(in srgb, ${palette.textOnDark} 84%, transparent)`,
+            transition: 'color 200ms',
+            '&:hover': { color: palette.textOnDark },
+            '&:hover .section-arrow, &.Mui-focusVisible .section-arrow': { backgroundColor: palette.selectedBg },
+            '&:active .section-arrow': { transform: 'scale(0.85)' },
             '&.Mui-focusVisible': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 },
           }}
         >
@@ -70,12 +72,14 @@ export function SectionDivider({
                 flexShrink: 0,
                 borderRadius: '50%',
                 backgroundColor: colors.color,
-                boxShadow: `0 0 10px ${colors.color}`,
+                opacity: collapsed ? 0.55 : 1,
+                boxShadow: `0 0 ${collapsed ? 0 : 10}px ${colors.color}`,
+                transition: 'opacity 200ms, box-shadow 200ms',
               }}
             />
           )}
           {rating != null && <StarRating value={rating} readOnly size="small" />}
-          <Typography component="span" noWrap sx={{ fontSize: '1.0625rem', fontWeight: 700, minWidth: 0 }}>
+          <Typography component="span" noWrap sx={{ fontSize: '1rem', fontWeight: 600, minWidth: 0 }}>
             {text}
           </Typography>
           {count != null && (
@@ -86,28 +90,29 @@ export function SectionDivider({
               {count}
             </Typography>
           )}
-          <Box sx={{ flex: 1, height: '1px', ml: 0.5, backgroundColor: palette.borderSubtle }} />
+          {/* Right beside the label, where the click happens. */}
           <Box
             className="section-arrow"
             sx={{
               display: 'grid',
               placeItems: 'center',
-              width: 28,
-              height: 28,
+              width: 26,
+              height: 26,
+              ml: -0.5,
               flexShrink: 0,
               borderRadius: '50%',
-              color: 'text.secondary',
-              transition: 'background-color 150ms, color 150ms',
+              transition: 'background-color 150ms, transform 100ms',
             }}
           >
             <ExpandMoreIcon
               sx={{
                 fontSize: '1.25rem',
                 transform: collapsed ? 'rotate(-90deg)' : 'none',
-                transition: 'transform 0.15s ease',
+                transition: 'transform 260ms cubic-bezier(0.2, 0, 0, 1)',
               }}
             />
           </Box>
+          <Box sx={{ flex: 1, height: '1px', backgroundColor: palette.borderSubtle }} />
         </ButtonBase>
         {endAction}
       </Box>

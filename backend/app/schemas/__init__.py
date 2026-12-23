@@ -29,6 +29,12 @@ from app.schemas.lists import (
     MediaListWrite,
 )
 from app.schemas.media import MediaEntryBase, MediaEntryCreate, MediaEntryResponse, MediaEntryUpdate
+from app.schemas.notifications import (
+    NotificationResponse,
+    NotificationSettingsResponse,
+    NotificationSettingsUpdate,
+    NotificationsResponse,
+)
 from app.schemas.profile import (
     Achievement,
     AchievementSummary,
@@ -87,6 +93,10 @@ __all__ = [
     "FavoriteSlot",
     "FavoriteSlotUpdate",
     "FinishedCounts",
+    "NotificationResponse",
+    "NotificationSettingsResponse",
+    "NotificationSettingsUpdate",
+    "NotificationsResponse",
     "ProfileHighlights",
     "FriendAddRequest",
     "FriendEntryResponse",

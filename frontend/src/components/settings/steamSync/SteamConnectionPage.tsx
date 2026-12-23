@@ -98,13 +98,11 @@ function ApiKeyRow({
     <SettingRow
       wide
       title={t('steam.settings.apiKey')}
-      hint={
-        <>
-          {t('settings.steam.apiKeyHint')}{' '}
-          <Link href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">
-            {t('steam.settings.apiKeyLink')}
-          </Link>
-        </>
+      hint={t('settings.steam.apiKeyHint')}
+      note={
+        <Link href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">
+          {t('steam.settings.apiKeyLink')}
+        </Link>
       }
       control={
         <>
@@ -252,7 +250,7 @@ export function SteamConnectionPage() {
               {t('steam.connection.connectedAs', { name: steam.display_name ?? steam.account_id })}
             </>
           }
-          hint={lastSync ? t('steam.connection.lastSync', { date: lastSync }) : t('steam.connection.neverSynced')}
+          note={lastSync ? t('steam.connection.lastSync', { date: lastSync }) : t('steam.connection.neverSynced')}
           control={
             <Button
               fullWidth
