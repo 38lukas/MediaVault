@@ -180,7 +180,9 @@ def find_sales(entries: list[Entry], min_discount: int) -> dict[int, Sale] | Non
     return sales
 
 
-def store_sales(db: Session, username: str, sales: dict[int, Sale], today: date) -> None:
+def store_sales(
+    db: Session, username: str, sales: dict[int, Sale], today: date, restore_dismissed: bool = False
+) -> None:
     """Bring the user's sale notifications in line with the current sales; one that ended disappears."""
     notification = models.Notification
     shown = db.query(notification).filter(notification.username == username, notification.kind == "sale").all()
@@ -189,8 +191,9 @@ def store_sales(db: Session, username: str, sales: dict[int, Sale], today: date)
         if sale is None:
             db.delete(item)
             continue
-        if sale.discount_percent > item.discount_percent:  # Even cheaper is news again.
-            item.read, item.event_date = False, today
+        # Even cheaper is news again.
+        if sale.discount_percent > item.discount_percent or (restore_dismissed and item.dismissed):
+            item.read, item.dismissed, item.event_date = False, False, today
         for field, value in sale._asdict().items():
             setattr(item, field, value)
     for entry_id in sales.keys() - {item.entry_id for item in shown}:
@@ -225,7 +228,8 @@ def check_sales(db: Session, username: str) -> int | None:
     # Entries can be deleted while the lookups run.
     existing = {entry_id for entry_id, _ in db.query(entry.id, entry.title).filter(entry.username == username).all()}
     sales = {key: sale for key, sale in sales.items() if key in existing}
-    store_sales(db, username, sales, datetime.now(timezone.utc).date())
+    # Asked for by the user, so sales they had removed from the list come back.
+    store_sales(db, username, sales, datetime.now(timezone.utc).date(), restore_dismissed=True)
     try:
         db.commit()
     except IntegrityError:  # The daily check stored the same sales at the same moment.

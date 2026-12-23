@@ -2,13 +2,16 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Badge, Box, ButtonBase, IconButton, Popover, Tooltip, Typography } from '@mui/material';
-import { NotificationsOutlinedIcon, SettingsIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
+import { Badge, Box, Button, ButtonBase, IconButton, Popover, Tooltip, Typography } from '@mui/material';
+import { Unfold } from '@/components/common/Unfold';
+import { CloseIcon, NotificationsOutlinedIcon, SettingsIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { useLocale, useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { notificationsEndpoints } from '@/redux/api/notificationsEndpoints';
 import {
+  useDismissNotificationsMutation,
   useGetNotificationsQuery,
   useLazyGetMediaEntriesQuery,
   useMarkNotificationsReadMutation,
@@ -20,8 +23,16 @@ import type { AppNotification } from '@/types/notifications';
 const CHECKING_POLL_MS = 10_000;
 const CHECKING_FOR_MS = 2 * 60_000;
 const IDLE_POLL_MS = 60 * 60_000;
+// A bit longer than Unfold takes to close.
+const FOLD_MS = 300;
 
-function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
+interface NotificationRowProps {
+  item: AppNotification;
+  onOpen: () => void;
+  onRemove: () => void;
+}
+
+function NotificationRow({ item, onOpen, onRemove }: NotificationRowProps) {
   const t = useT();
   const locale = useLocale();
   const Icon = TYPE_FILTER_ICONS[item.media_type === 'Game' || item.media_type === 'DLC' ? 'Game/DLC' : item.media_type];
@@ -41,6 +52,13 @@ function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () =
         : t('notifications.release');
 
   return (
+    <Box
+      sx={{
+        position: 'relative',
+        // With a mouse the cross only shows up on the row it belongs to; its place is always free.
+        '@media (hover: hover)': { '&:not(:hover, :focus-within) .remove': { opacity: 0 } },
+      }}
+    >
     <ButtonBase
       onClick={onOpen}
       {...(item.kind === 'sale' && {
@@ -55,6 +73,7 @@ function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () =
         justifyContent: 'flex-start',
         gap: 1.5,
         p: 1,
+        pr: 5.5,
         borderRadius: 1.5,
         textAlign: 'left',
         fontFamily: 'inherit',
@@ -106,7 +125,6 @@ function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () =
           sx={{
             width: 8,
             height: 8,
-            mr: 0.5,
             flexShrink: 0,
             borderRadius: '50%',
             backgroundColor: palette.primary,
@@ -115,6 +133,26 @@ function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () =
         />
       )}
     </ButtonBase>
+    <IconButton
+      className="remove"
+      aria-label={t('notifications.remove', { title: item.title })}
+      onClick={onRemove}
+      sx={{
+        position: 'absolute',
+        top: '50%',
+        right: 4,
+        width: 36,
+        height: 36,
+        mt: '-18px',
+        color: 'text.secondary',
+        transition: 'opacity 150ms, color 150ms',
+        '&:hover': { color: palette.textOnDark },
+        '&.Mui-focusVisible': { outline: `2px solid ${palette.primary}`, outlineOffset: -2 },
+      }}
+    >
+      <CloseIcon sx={{ fontSize: 18 }} />
+    </IconButton>
+    </Box>
   );
 }
 
@@ -131,6 +169,9 @@ export function NotificationBell() {
     pollingInterval: checking ? CHECKING_POLL_MS : IDLE_POLL_MS,
   });
   const [markRead] = useMarkNotificationsReadMutation();
+  const [dismiss] = useDismissNotificationsMutation();
+  // Rows folding away; one that could not be removed unfolds again.
+  const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
   const [loadEntries] = useLazyGetMediaEntriesQuery();
   // The server only says that a search has started, not when it is done.
   if (data?.checking && !checking) setChecking(true);
@@ -147,6 +188,20 @@ export function NotificationBell() {
   const close = () => {
     setAnchor(null);
     refetch();
+  };
+  const remove = async (items: AppNotification[], id?: number) => {
+    const ids = new Set(items.map((item) => item.id));
+    setLeaving((current) => new Set([...current, ...ids]));
+    const [result] = await Promise.all([dismiss(id), new Promise((resolve) => setTimeout(resolve, FOLD_MS))]);
+    if (!result.error) {
+      dispatch(
+        notificationsEndpoints.util.updateQueryData('getNotifications', undefined, (draft) => {
+          draft.items = draft.items.filter((item) => !ids.has(item.id));
+        }),
+      );
+    }
+    // Always: a sale found again later comes back with the same id.
+    setLeaving((current) => new Set([...current].filter((entry) => !ids.has(entry))));
   };
   const open = async (item: AppNotification) => {
     close();
@@ -203,6 +258,15 @@ export function NotificationBell() {
           <Typography component="h2" sx={{ fontSize: '1rem', fontWeight: 700 }}>
             {t('notifications.title')}
           </Typography>
+          {data.items.length > 0 && (
+            <Button
+              size="small"
+              onClick={() => remove(data.items)}
+              sx={{ ml: 'auto', minHeight: { xs: 40, sm: 32 }, color: 'text.secondary', '&:hover': { color: palette.textOnDark } }}
+            >
+              {t('notifications.clear')}
+            </Button>
+          )}
           <Tooltip title={t('nav.settings')}>
             <IconButton
               component={Link}
@@ -223,7 +287,11 @@ export function NotificationBell() {
             </Typography>
           </Box>
         ) : (
-          data.items.map((item) => <NotificationRow key={item.id} item={item} onOpen={() => open(item)} />)
+          data.items.map((item) => (
+            <Unfold key={item.id} open={!leaving.has(item.id)}>
+              <NotificationRow item={item} onOpen={() => open(item)} onRemove={() => remove([item], item.id)} />
+            </Unfold>
+          ))
         )}
       </Popover>
     </>

@@ -10,7 +10,7 @@ benannt wird.
 - Glocke mit Benachrichtigungen: meldet Releases geplanter Titel, neue Staffeln und
   Steam-Sales von der Wunschliste (mit Mindestrabatt), einzeln abschaltbar unter
   Einstellungen › Benachrichtigungen. „Rabatte prüfen“ an der Wunschliste in der Bibliothek schaut
-  sofort nach.
+  sofort nach. Benachrichtigungen lassen sich einzeln oder alle auf einmal entfernen.
 - Suche verzeiht falsche oder fehlende Leerzeichen, Tippfehler und römische Zahlen; die Titelsuche
   startet ab dem ersten Buchstaben und findet auch halbe Wörter.
 - Neues Logo: ein M mit leuchtendem V, in Kopfzeile, Anmeldung, Browser-Tab und als App-Icon.

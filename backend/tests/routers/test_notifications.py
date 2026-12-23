@@ -76,6 +76,27 @@ def test_mark_all_read_only_touches_own(client, db):
     assert [n.read for n in db.rows(models.Notification)] == [True, False]
 
 
+def test_removes_one_or_all_but_only_own(client, db):
+    add_user(db, "alice")
+    add_user(db, "bob")
+    for title in ("A", "B", "C"):
+        notify(db, add_entry(db, "alice", title=title), date(2026, 12, 20))
+    notify(db, add_entry(db, "bob"), date(2026, 12, 20))
+    first, _, _, foreign = db.rows(models.Notification)
+
+    def titles():
+        body = client.get("/api/notifications", headers=ALICE).json()
+        assert body["unread"] == len(body["items"])
+        return {item["title"] for item in body["items"]}
+
+    assert client.delete(f"/api/notifications/{first.id}", headers=ALICE).status_code == 204
+    assert client.delete(f"/api/notifications/{foreign.id}", headers=ALICE).status_code == 204
+    assert titles() == {"B", "C"}
+    assert client.delete("/api/notifications", headers=ALICE).status_code == 204
+    assert titles() == set()
+    assert foreign.dismissed is False
+
+
 def test_check_sales_reports_the_count_or_the_failure(client, db, monkeypatch):
     add_user(db, "alice")
     monkeypatch.setattr(router, "check_sales", lambda _db, username: 3 if username == "alice" else 0)

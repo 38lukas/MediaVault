@@ -126,6 +126,7 @@ export {
 
 export {
   useCheckSalesMutation,
+  useDismissNotificationsMutation,
   useGetNotificationsQuery,
   useMarkNotificationsReadMutation,
   useGetNotificationSettingsQuery,

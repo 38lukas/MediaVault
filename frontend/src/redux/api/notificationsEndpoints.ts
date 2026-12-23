@@ -26,6 +26,11 @@ export const notificationsEndpoints = mediaApi.injectEndpoints({
       },
     }),
 
+    // Without an id: all of them. The bell takes them off its list itself, after they have folded away.
+    dismissNotifications: builder.mutation<void, number | undefined>({
+      query: (id) => ({ url: id == null ? '/notifications' : `/notifications/${id}`, method: 'DELETE' }),
+    }),
+
     checkSales: builder.mutation<{ count: number }, void>({
       query: () => ({ url: '/notifications/check-sales', method: 'POST' }),
       invalidatesTags: ['Notifications'],
@@ -52,6 +57,7 @@ export const notificationsEndpoints = mediaApi.injectEndpoints({
 
 export const {
   useCheckSalesMutation,
+  useDismissNotificationsMutation,
   useGetNotificationsQuery,
   useMarkNotificationsReadMutation,
   useGetNotificationSettingsQuery,

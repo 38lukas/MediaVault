@@ -28,7 +28,7 @@ def get_notifications(
     rows = (
         db.query(notification, entry)
         .join(entry, entry.id == notification.entry_id)
-        .filter(notification.username == username)
+        .filter(notification.username == username, notification.dismissed.is_(False))
         .order_by(notification.event_date.desc(), notification.id.desc())
         .all()
     )
@@ -60,6 +60,23 @@ def mark_all_read(db: Session = Depends(get_db), username: str = Depends(get_cur
     db.query(models.Notification).filter(models.Notification.username == username).update(
         {"read": True}, synchronize_session=False
     )
+    db.commit()
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss_all(db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    db.query(models.Notification).filter(models.Notification.username == username).update(
+        {"dismissed": True, "read": True}, synchronize_session=False
+    )
+    db.commit()
+
+
+@router.delete("/{notification_id}", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss(notification_id: int, db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    """Also fine for one that is already gone, e.g. because its sale has just ended."""
+    db.query(models.Notification).filter(
+        models.Notification.username == username, models.Notification.id == notification_id
+    ).update({"dismissed": True, "read": True}, synchronize_session=False)
     db.commit()
 
 

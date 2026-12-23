@@ -195,3 +195,30 @@ def test_check_sales_uses_the_wishlist_as_it_is_now(db, provider):
     assert check() == (1, {second.id})
     provider["prices"] = httpx.ConnectError("down")
     assert check() == (None, {second.id})
+
+
+def test_removed_notifications_stay_away_until_the_user_checks_again(db, provider, monkeypatch):
+    monkeypatch.setattr(notifications, "SessionLocal", lambda: db)
+    add_user(db, "alice")
+    today = datetime.now(timezone.utc).date()
+    add_entry(db, "alice", status="Wishlist", external_id="igdb_1", created_at=at(date(2025, 1, 1)))
+    db.add(models.NotificationSettings(username="alice"))
+    provider["games"], provider["apps"], provider["prices"] = {1: today}, {1: [10]}, {10: Price(50, 1000)}
+
+    def visible():
+        return {n.kind for n in db.rows(models.Notification) if not n.dismissed}
+
+    notifications.check_for_news("alice")
+    assert visible() == {"release", "sale"}
+    for item in db.rows(models.Notification):
+        item.dismissed = item.read = True
+    notifications.check_for_news("alice")
+    assert visible() == set()
+    assert notifications.check_sales(db, "alice") == 1
+    assert visible() == {"sale"}
+    assert [n.read for n in db.rows(models.Notification) if n.kind == "sale"] == [False]
+
+    db.rows(models.Notification)[-1].dismissed = True
+    provider["prices"] = {10: Price(75, 500)}
+    notifications.check_for_news("alice")
+    assert "sale" in visible()
