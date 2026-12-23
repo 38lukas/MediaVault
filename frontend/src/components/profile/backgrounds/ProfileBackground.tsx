@@ -6,6 +6,7 @@ import type { ProfileBackgroundId } from '@/types/profile';
 import { AuroraBackground } from './AuroraBackground';
 import { CityRainBackground } from './CityRainBackground';
 import { ForestBackground } from './ForestBackground';
+import { IceBackground } from './IceBackground';
 import { motionGuardSx, useOnScreen } from './shared';
 import { OceanSunsetBackground } from './OceanSunsetBackground';
 
@@ -14,6 +15,7 @@ const SCENES: Record<Exclude<ProfileBackgroundId, 'none'>, ComponentType> = {
   aurora: AuroraBackground,
   city: CityRainBackground,
   ocean: OceanSunsetBackground,
+  ice: IceBackground,
 };
 
 interface ProfileBackgroundProps {

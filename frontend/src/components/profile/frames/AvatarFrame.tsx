@@ -5,6 +5,7 @@ import { Box } from '@mui/material';
 import type { AvatarFrameId } from '@/types/profile';
 import { motionGuardSx, useOnScreen } from '../backgrounds/shared';
 import { FRAME_PADDING } from './FrameParts';
+import { IceFrame } from './IceFrame';
 import { AuroraFrame, CityFrame, ForestFrame, OceanFrame } from './ThemeFrames';
 
 const FRAMES: Record<Exclude<AvatarFrameId, 'none'>, ComponentType> = {
@@ -12,6 +13,7 @@ const FRAMES: Record<Exclude<AvatarFrameId, 'none'>, ComponentType> = {
   aurora: AuroraFrame,
   city: CityFrame,
   ocean: OceanFrame,
+  ice: IceFrame,
 };
 
 interface AvatarFrameProps {
@@ -28,7 +30,7 @@ export function AvatarFrame({ id, children }: AvatarFrameProps) {
   if (!Frame) return <>{children}</>;
 
   return (
-    <Box ref={ref} sx={{ position: 'relative', p: `${FRAME_PADDING}px`, lineHeight: 0, flexShrink: 0 }}>
+    <Box ref={ref} sx={{ '--avatar-border': 'none', position: 'relative', p: `${FRAME_PADDING}px`, lineHeight: 0, flexShrink: 0 }}>
       {children}
       <Box aria-hidden sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', ...motionGuardSx(onScreen) }}>
         <Frame />

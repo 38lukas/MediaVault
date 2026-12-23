@@ -122,11 +122,13 @@ export const settingsMessages = {
   'avatarFrame.aurora': { en: 'Aurora', de: 'Polarlicht' },
   'avatarFrame.city': { en: 'Neon city', de: 'Neon-Stadt' },
   'avatarFrame.ocean': { en: 'Ocean sunset', de: 'Sonnen\u00aduntergang' },
+  'avatarFrame.ice': { en: 'Ice', de: 'Eis' },
   'profileBackground.none': { en: 'None', de: 'Keiner' },
   'profileBackground.forest': { en: 'Windy forest', de: 'Windiger Wald' },
   'profileBackground.aurora': { en: 'Aurora night', de: 'Polarlicht' },
   'profileBackground.city': { en: 'Neon city', de: 'Neon-Stadt' },
   'profileBackground.ocean': { en: 'Ocean sunset', de: 'Sonnen\u00aduntergang' },
+  'profileBackground.ice': { en: 'Frozen night', de: 'Eisnacht' },
 
   'settings.library.sort': { en: 'Sorting', de: 'Sortierung' },
   'settings.library.type': { en: 'Media type', de: 'Medientyp' },

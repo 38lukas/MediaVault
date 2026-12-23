@@ -21,6 +21,7 @@ benannt wird.
   einheitlichen Kacheln, neuer Hover bei den Favoriten.
 - Aufklappbare Abschnitte in Bibliothek und Erfolgen ruhiger gestaltet, mit Animation beim Auf- und
   Zuklappen; die ganze Zeile ist klickbar.
+- Neuer Profil-Hintergrund „Eisnacht“ mit passendem Avatar-Rahmen „Eis“.
 - Animierte Profilbilder: GIF und WebP bis 8 MB, mit klaren Meldungen beim Hochladen.
 - Eintragsfenster neu geordnet: Status als leuchtende Pillen, nur noch Felder, die zum Status
   passen, Zeitraum als ein kompaktes Feld mit „Heute“ und „Gestern“. Pausierte und abgebrochene

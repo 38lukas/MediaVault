@@ -14,13 +14,13 @@ import { useSaveUserSettings, useSettingsDraft } from './useSettingsDraft';
 
 const AVATAR_PREVIEW_SX = { width: 56, height: 56, borderRadius: 1.5, backgroundColor: palette.surfaceElevated };
 
-// Tiles side by side: three on phones, five on larger screens.
+// Tiles side by side: three, or all six in one row on large screens.
 function PreviewGrid({ children }: { children: ReactNode }) {
   return (
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: 'repeat(3, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' },
+        gridTemplateColumns: { xs: 'repeat(3, minmax(0, 1fr))', lg: 'repeat(6, minmax(0, 1fr))' },
         gap: { xs: 1, sm: 1.5 },
         pt: 1.5,
       }}

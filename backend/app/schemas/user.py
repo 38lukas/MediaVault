@@ -19,8 +19,8 @@ ProfileSection = Literal[
 ]
 # Animated profile header backgrounds and avatar frames (must match frontend PROFILE_BACKGROUNDS /
 # AVATAR_FRAMES); 'none' = plain.
-ProfileBackground = Literal["none", "forest", "aurora", "city", "ocean"]
-AvatarFrame = Literal["none", "forest", "aurora", "city", "ocean"]
+ProfileBackground = Literal["none", "forest", "aurora", "city", "ocean", "ice"]
+AvatarFrame = Literal["none", "forest", "aurora", "city", "ocean", "ice"]
 
 
 def known_or_none(value: object, allowed: type) -> object:

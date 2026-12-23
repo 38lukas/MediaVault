@@ -150,13 +150,13 @@ export const PROFILE_SECTION_SWITCHES = PROFILE_SECTIONS.filter((id) => id !== '
 );
 
 // Animated profile header backgrounds (ids must match the backend ProfileBackground). Labels: "profileBackground.<id>".
-export const PROFILE_BACKGROUNDS = ['none', 'forest', 'aurora', 'city', 'ocean'] as const;
+export const PROFILE_BACKGROUNDS = ['none', 'forest', 'aurora', 'city', 'ocean', 'ice'] as const;
 
 export type ProfileBackgroundId = (typeof PROFILE_BACKGROUNDS)[number];
 
 // Animated avatar frames, themed like the backgrounds (ids must match the backend AvatarFrame).
 // Labels: "avatarFrame.<id>".
-export const AVATAR_FRAMES = ['none', 'forest', 'aurora', 'city', 'ocean'] as const;
+export const AVATAR_FRAMES = ['none', 'forest', 'aurora', 'city', 'ocean', 'ice'] as const;
 
 export type AvatarFrameId = (typeof AVATAR_FRAMES)[number];
 

@@ -111,7 +111,8 @@ export function Avatar({ username, readOnly = false }: AvatarProps) {
         borderRadius: 2,
         overflow: 'hidden',
         backgroundColor: palette.surfaceElevated,
-        border: `1px solid ${palette.border}`,
+        // Themed frames switch the plain border off.
+        border: `var(--avatar-border, 1px solid ${palette.border})`,
       }}
     >
       {imageSrc && (
