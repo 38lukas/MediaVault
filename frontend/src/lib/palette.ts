@@ -14,6 +14,8 @@ export const palette = {
   borderMuted: 'rgba(255,255,255,0.1)',
   borderStrong: 'rgba(255,255,255,0.16)',
   borderSelected: 'rgba(255,255,255,0.35)',
+  // For cards directly on the page: looks like fieldBg there, but hides the moving background.
+  cardBg: '#212121',
   fieldBg: 'rgba(255,255,255,0.03)',
   selectedBg: 'rgba(255,255,255,0.12)',
   footerBg: 'rgba(0,0,0,0.2)',

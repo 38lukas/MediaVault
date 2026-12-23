@@ -9,14 +9,14 @@ import { useAppDispatch } from '@/redux/hooks';
 import { showOnlyStatus } from '@/redux/slices/libraryUiSlice';
 import { UNIFIED_STATUS_FILTERS, unifiedStatusLabel } from '@/types/media';
 import { getStatusColor } from '@/utils/mediaStatus';
-import { StatTile, StatTiles } from './StatTiles';
+import { StatPanel } from './StatPanel';
 
 interface StatusStatsProps {
   // Entry count per stored status, as sent by the backend.
   counts: Record<string, number>;
 }
 
-// Library entries per unified status (the library's groups); a tile opens the library filtered to it.
+// Library entries per unified status (the library's groups); a count opens the library filtered to it.
 export function StatusStats({ counts }: StatusStatsProps) {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -37,22 +37,21 @@ export function StatusStats({ counts }: StatusStatsProps) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <SectionDivider label={t('profile.byStatus')} />
-      <StatTiles>
-        <StatTile total value={total} label={t('profile.total')} />
-        {UNIFIED_STATUS_FILTERS.map((status) => {
+      <StatPanel
+        total={total}
+        totalLabel={t('profile.total')}
+        parts={UNIFIED_STATUS_FILTERS.map((status) => {
           const label = statusLabel(t, status);
-          return (
-            <StatTile
-              key={status}
-              value={unified.get(status) ?? 0}
-              label={label}
-              dotColor={getStatusColor(status).color}
-              title={t('profile.openStatus', { status: label })}
-              onClick={() => openLibrary(status)}
-            />
-          );
+          return {
+            key: status,
+            value: unified.get(status) ?? 0,
+            label,
+            color: getStatusColor(status).color,
+            title: t('profile.openStatus', { status: label }),
+            onClick: () => openLibrary(status),
+          };
         })}
-      </StatTiles>
+      />
     </Box>
   );
 }

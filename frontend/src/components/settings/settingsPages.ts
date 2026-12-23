@@ -5,8 +5,8 @@ import { BookshelfIcon, NotificationsOutlinedIcon, PaletteIcon, PersonIcon, Pers
 // page itself. The ids are the ?page= values; labels: "settings.page.<id>", explanations: "settings.hint.<id>".
 export const SETTINGS_AREAS = [
   { id: 'account', icon: PersonIcon, pages: [] },
-  { id: 'appearance', icon: PaletteIcon, pages: [] },
-  { id: 'profile', icon: PersonOutlinedIcon, pages: ['profile-look', 'profile-sections'] },
+  { id: 'design', icon: PaletteIcon, pages: [] },
+  { id: 'profile', icon: PersonOutlinedIcon, pages: [] },
   { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-cards', 'library-check'] },
   { id: 'notifications', icon: NotificationsOutlinedIcon, pages: [] },
   { id: 'steam', icon: SyncIcon, pages: ['steam-connection', 'steam-sync', 'steam-ignored'] },

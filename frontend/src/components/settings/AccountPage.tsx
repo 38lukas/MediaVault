@@ -2,20 +2,22 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, TextField } from '@mui/material';
+import { Button, MenuItem, TextField } from '@mui/material';
 import { mediaApi, useGetUserSettingsQuery, useUpdateAccountMutation } from '@/redux/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { clearUsername, setUsername } from '@/redux/slices/authSlice';
-import { useT } from '@/i18n';
+import { setLanguage } from '@/redux/slices/settingsSlice';
+import { LANGUAGES, LANGUAGE_NAMES, isLanguage, useLanguage, useT } from '@/i18n';
 import { ApplyBar, SettingGroup, SettingRow } from './parts';
 import { useSettingsDraft } from './useSettingsDraft';
 
 const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/core/security.py.
 const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-// Account: rename, change the password, log out.
+// Account: rename, change the password, pick the language (at once, on this device), log out.
 export function AccountPage() {
   const t = useT();
+  const language = useLanguage();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const loginName = useAppSelector((state) => state.auth.username) ?? '';
@@ -119,6 +121,27 @@ export function AccountPage() {
             </>
           )}
         </SettingRow>
+        <SettingRow
+          wide
+          title={t('settings.account.language')}
+          control={
+            <TextField
+              select
+              fullWidth
+              value={language}
+              onChange={(event) => {
+                if (isLanguage(event.target.value)) dispatch(setLanguage(event.target.value));
+              }}
+              slotProps={{ select: { SelectDisplayProps: { 'aria-label': t('settings.account.language') } } }}
+            >
+              {LANGUAGES.map((code) => (
+                <MenuItem key={code} value={code}>
+                  {LANGUAGE_NAMES[code]}
+                </MenuItem>
+              ))}
+            </TextField>
+          }
+        />
         <SettingRow
           title={t('settings.account.logout')}
           hint={t('settings.account.logoutHint')}

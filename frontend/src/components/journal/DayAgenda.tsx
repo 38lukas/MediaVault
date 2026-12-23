@@ -40,6 +40,7 @@ export function DayAgenda({
               border: `1px solid ${palette.borderMuted}`,
               borderRadius: 2,
               overflow: 'hidden',
+              backgroundColor: palette.surfaceElevated,
             }}
           >
             <Typography

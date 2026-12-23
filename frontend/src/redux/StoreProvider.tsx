@@ -5,12 +5,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Provider } from 'react-redux';
 import { makeStore, type AppStore } from './store';
 import { useAppDispatch, useAppSelector } from './hooks';
-import { parseCardDetails, setCardDetails, setLanguage, setPrimaryColor } from './slices/settingsSlice';
+import { parseCardDetails, setCardDetails, setLanguage, setParticles, setPrimaryColor } from './slices/settingsSlice';
 import { createMediaVaultTheme } from '@/lib/theme';
+import { PROFILE_BACKGROUNDS } from '@/types/profile';
 import { LANGUAGE_STORAGE_KEY, browserLanguage, isLanguage } from '@/i18n/language';
 
 const PRIMARY_COLOR_STORAGE_KEY = 'media-vault-primary-color';
 const CARD_DETAILS_STORAGE_KEY = 'media-vault-card-details';
+const PARTICLES_STORAGE_KEY = 'media-vault-particles';
 
 // Checks if a value is a valid hex color.
 function isHexColor(value: string): boolean {
@@ -70,6 +72,7 @@ function RuntimeThemeProvider({ children }: { children: React.ReactNode }) {
     <ThemeProvider theme={theme}>
       <LanguageSync />
       <CardDetailsSync />
+      <ParticlesSync />
       <CssBaseline />
       {children}
     </ThemeProvider>
@@ -120,6 +123,28 @@ function CardDetailsSync() {
       window.localStorage.setItem(CARD_DETAILS_STORAGE_KEY, JSON.stringify(cardDetails));
     }
   }, [cardDetails, storedLoaded]);
+
+  return null;
+}
+
+// Loads the particles behind the pages and keeps localStorage in sync.
+function ParticlesSync() {
+  const dispatch = useAppDispatch();
+  const particles = useAppSelector((state) => state.settings.particles);
+  const [storedLoaded, setStoredLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(PARTICLES_STORAGE_KEY);
+      dispatch(setParticles(PROFILE_BACKGROUNDS.find((id) => id === stored) ?? 'none'));
+    } finally {
+      setStoredLoaded(true);
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (storedLoaded) window.localStorage.setItem(PARTICLES_STORAGE_KEY, particles);
+  }, [particles, storedLoaded]);
 
   return null;
 }

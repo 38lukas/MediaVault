@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { DEFAULT_PRIMARY_COLOR } from '@/lib/palette';
 import { DEFAULT_LANGUAGE, type Language } from '@/i18n/language';
+import type { ProfileBackgroundId } from '@/types/profile';
 import { clearUsername } from './authSlice';
 
 // What a library card can show on hover, each switchable in the settings.
@@ -25,6 +26,8 @@ interface SettingsState {
   primaryColor: string;
   language: Language;
   cardDetails: CardDetails;
+  // Particles floating behind every page; the themes match the profile backgrounds.
+  particles: ProfileBackgroundId;
 }
 
 const initialState: SettingsState = {
@@ -32,9 +35,10 @@ const initialState: SettingsState = {
   primaryColor: DEFAULT_PRIMARY_COLOR,
   language: DEFAULT_LANGUAGE,
   cardDetails: parseCardDetails(null),
+  particles: 'none',
 };
 
-// Settings: drafts of the settings pages, plus the choices kept on this device (color, language, card details).
+// Settings: drafts of the settings pages, plus the choices kept on this device (color, language, card details, particles).
 const settingsSlice = createSlice({
   name: 'settings',
   initialState,
@@ -47,6 +51,9 @@ const settingsSlice = createSlice({
     },
     setCardDetails(state, action: PayloadAction<Partial<CardDetails>>) {
       Object.assign(state.cardDetails, action.payload);
+    },
+    setParticles(state, action: PayloadAction<ProfileBackgroundId>) {
+      state.particles = action.payload;
     },
     // An empty draft removes the page from the list.
     setDraft(state, action: PayloadAction<{ page: string; draft: Record<string, unknown> }>) {
@@ -62,6 +69,6 @@ const settingsSlice = createSlice({
   },
 });
 
-export const { setPrimaryColor, setLanguage, setCardDetails, setDraft } = settingsSlice.actions;
+export const { setPrimaryColor, setLanguage, setCardDetails, setParticles, setDraft } = settingsSlice.actions;
 
 export default settingsSlice.reducer;

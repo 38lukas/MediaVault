@@ -34,12 +34,8 @@ import { dayAmount, isLogged, withoutDay } from './logEntry';
 
 const YEARS_BACK = 10;
 
-const selectSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: 2,
-    backgroundColor: palette.fieldBg,
-  },
-} as const;
+// Solid, so the moving background does not show through.
+const selectSx = { backgroundColor: palette.surfaceElevated } as const;
 
 // Calm toolbar buttons next to the month and year fields.
 const quietButtonSx = { minWidth: 40, px: 1, color: 'text.secondary', flexShrink: 0 } as const;
@@ -280,6 +276,7 @@ export function JournalPage() {
               border: `1px solid ${palette.borderMuted}`,
               borderRadius: 2,
               overflow: 'hidden',
+              backgroundColor: palette.surfaceElevated,
               opacity: isLoading ? 0.4 : 1,
             }}
           >

@@ -14,14 +14,18 @@ benannt wird.
   startet ab dem ersten Buchstaben und findet auch halbe Wörter.
 - Neues Logo: ein M mit leuchtendem V, in Kopfzeile, Anmeldung, Browser-Tab und als App-Icon.
 - Einstellungen neu geordnet: feste Bereiche links, Unterseiten als Reiter,
-  Erklärungen hinter einem kleinen i.
+  Erklärungen hinter einem kleinen i. Neuer Bereich „Design“ mit Akzentfarbe, Hintergründen und
+  Avatar-Rahmen an einem Ort.
 - Einstellungen › Bibliothek › Karten: Titel, Bewertung, Status, Datum und Symbole auf den Karten
   einzeln ein- und ausschalten, mit Vorschau.
-- Profil: Bewertungen ohne Kasten, „Abgeschlossen“ als eine Zeile mit Jahresauswahl, Zahlen in
-  einheitlichen Kacheln, neuer Hover bei den Favoriten.
+- Profil: Bewertungen ohne Kasten, „Abgeschlossen“ mit Jahresauswahl und „Bibliothek nach
+  Status“ als kompakte Karten mit Anteilsbalken nebeneinander, neuer Hover bei den Favoriten.
 - Aufklappbare Abschnitte in Bibliothek und Erfolgen ruhiger gestaltet, mit Animation beim Auf- und
   Zuklappen; die ganze Zeile ist klickbar.
 - Neuer Profil-Hintergrund „Eisnacht“ mit passendem Avatar-Rahmen „Eis“.
+- Bewegter Hintergrund hinter allen Seiten, passend zu den fünf Profil-Hintergründen: Glühwürmchen,
+  Polarlicht, Neon-Regen mit fliegenden Autos, goldener Lichtstaub oder Schneeflocken
+  (Einstellungen › Design).
 - Animierte Profilbilder: GIF und WebP bis 8 MB, mit klaren Meldungen beim Hochladen.
 - Eintragsfenster neu geordnet: Status als leuchtende Pillen, nur noch Felder, die zum Status
   passen, Zeitraum als ein kompaktes Feld mit „Heute“ und „Gestern“. Pausierte und abgebrochene

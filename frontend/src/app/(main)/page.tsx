@@ -34,6 +34,7 @@ export default function ProfilePage() {
   // (a friend too) sees it as the owner configured it.
   const hiddenSections = data?.hidden_sections ?? [];
   const show = (id: ProfileSectionId) => !hiddenSections.includes(id);
+  const showFinished = show('finished_all_time') || show('finished_year');
   const errorMessage = getApiErrorMessage(error, t('profile.loadFailed'), t);
 
   return (
@@ -140,8 +141,22 @@ export default function ProfilePage() {
               )}
             </Box>
           )}
-          {(show('finished_all_time') || show('finished_year')) && <FinishedStats stats={data} />}
-          {show('statuses') && <StatusStats counts={data.status_counts} />}
+          {(showFinished || show('statuses')) && (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'minmax(0, 1fr)',
+                gap: 3,
+                // Side by side as soon as all seven statuses fit in one line of half the page.
+                ...(showFinished && show('statuses') && {
+                  '@media (min-width: 1300px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+                }),
+              }}
+            >
+              {showFinished && <FinishedStats stats={data} />}
+              {show('statuses') && <StatusStats counts={data.status_counts} />}
+            </Box>
+          )}
           {show('favorites') && (
             <FavoriteMedia favorites={data.favorites} readOnly={Boolean(viewingAs)} />
           )}

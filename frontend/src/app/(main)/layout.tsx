@@ -1,5 +1,6 @@
 import { Container } from '@mui/material';
 import { SecretAchievements } from '@/components/achievements/SecretAchievements';
+import { AmbientBackground } from '@/components/ambient/AmbientBackground';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { FriendViewBanner } from '@/components/layout/FriendViewBanner';
 import { PlaytimeAutoSync } from '@/components/steam/PlaytimeAutoSync';
@@ -14,6 +15,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   return (
     <AuthGate>
       <SecretAchievements>
+        <AmbientBackground />
         <Container maxWidth="xl" sx={{
             py: { xs: 2, md: 4 },
             // Keep content clear of the fixed phone bottom nav.

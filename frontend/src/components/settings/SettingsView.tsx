@@ -11,12 +11,11 @@ import { useT } from '@/i18n';
 import { useGetUserSettingsQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
 import { AccountPage } from './AccountPage';
-import { AppearancePage } from './AppearancePage';
+import { DesignPage } from './DesignPage';
 import { InfoMark } from './parts';
 import { LibraryCardsPage } from './LibraryCardsPage';
 import { LibraryViewPage } from './LibraryViewPage';
 import { NotificationsPage } from './NotificationsPage';
-import { ProfileLookPage } from './ProfileLookPage';
 import { ProfileSectionsPage } from './ProfileSectionsPage';
 import { SettingsList, SettingsSidebar, SettingsTabs } from './SettingsNav';
 import { LibraryCheckPage } from './libraryCheck/LibraryCheck';
@@ -27,11 +26,10 @@ import { SteamSyncPage } from './steamSync/SteamSyncPage';
 import { useSettingsPage } from './useSettingsPage';
 
 // Areas with pages of their own have no content themselves.
-const PAGES: Record<Exclude<SettingsPageId, 'profile' | 'library' | 'steam'>, ComponentType> = {
+const PAGES: Record<Exclude<SettingsPageId, 'library' | 'steam'>, ComponentType> = {
   account: AccountPage,
-  appearance: AppearancePage,
-  'profile-look': ProfileLookPage,
-  'profile-sections': ProfileSectionsPage,
+  design: DesignPage,
+  profile: ProfileSectionsPage,
   'library-view': LibraryViewPage,
   'library-cards': LibraryCardsPage,
   'library-check': LibraryCheckPage,

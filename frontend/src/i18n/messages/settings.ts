@@ -1,6 +1,6 @@
 import type { Messages } from '../types';
 
-// Settings: navigation, account, appearance, profile, library, Steam rows.
+// Settings: navigation, account, design, profile, library, Steam rows.
 export const settingsMessages = {
   'settings.title': { en: 'Settings', de: 'Einstellungen' },
   'settings.backTo': { en: 'Back to {name}', de: 'Zurück zu {name}' },
@@ -11,23 +11,16 @@ export const settingsMessages = {
 
   // Areas and their pages (ids: components/settings/settingsPages.ts) with one line of explanation.
   'settings.page.account': { en: 'Account', de: 'Konto' },
-  'settings.hint.account': { en: 'Username, password and logging out.', de: 'Benutzername, Passwort und Abmelden.' },
-  'settings.page.appearance': { en: 'Appearance', de: 'Darstellung' },
-  'settings.hint.appearance': {
-    en: 'Language and color on this device.',
-    de: 'Sprache und Farbe auf diesem Gerät.',
+  'settings.hint.account': { en: 'Username, password, language and logging out.', de: 'Benutzername, Passwort, Sprache und Abmelden.' },
+  'settings.page.design': { en: 'Design', de: 'Design' },
+  'settings.hint.design': {
+    en: 'Color, backgrounds and avatar frame. Every choice applies at once.',
+    de: 'Farbe, Hintergründe und Avatar-Rahmen. Jede Auswahl gilt sofort.',
   },
   'settings.page.profile': { en: 'Profile', de: 'Profil' },
-  'settings.hint.profile': { en: 'Background, frame and visible sections.', de: 'Hintergrund, Rahmen und sichtbare Bereiche.' },
-  'settings.page.profile-look': { en: 'Background & frame', de: 'Hintergrund & Rahmen' },
-  'settings.hint.profile-look': {
-    en: 'The look of your profile. Friends see it too.',
-    de: 'So sieht dein Profil aus, auch für Freunde.',
-  },
-  'settings.page.profile-sections': { en: 'Visible sections', de: 'Sichtbare Bereiche' },
-  'settings.hint.profile-sections': {
-    en: 'What your profile page shows.',
-    de: 'Was auf deiner Profilseite zu sehen ist.',
+  'settings.hint.profile': {
+    en: 'What your profile page shows, to friends too.',
+    de: 'Was auf deiner Profilseite zu sehen ist, auch für Freunde.',
   },
   'settings.page.library': { en: 'Library', de: 'Bibliothek' },
   'settings.hint.library': { en: 'Default view, cards and check.', de: 'Standardansicht, Karten und Prüfung.' },
@@ -97,20 +90,25 @@ export const settingsMessages = {
   'settings.account.logout': { en: 'Log out', de: 'Abmelden' },
   'settings.account.logoutHint': { en: 'Ends the session on this device.', de: 'Beendet die Sitzung auf diesem Gerät.' },
 
-  'settings.appearance.colorTitle': { en: 'Accent color', de: 'Akzentfarbe' },
-  'settings.appearance.colorHint': {
+  'settings.design.colorTitle': { en: 'Accent color', de: 'Akzentfarbe' },
+  'settings.design.colorHint': {
     en: 'For buttons, icons and highlights.',
     de: 'Für Buttons, Symbole und Hervorhebungen.',
   },
-  'settings.appearance.selectColorAria': { en: 'Select accent color', de: 'Akzentfarbe wählen' },
-  'settings.appearance.reset': { en: 'Reset', de: 'Zurücksetzen' },
-  'settings.appearance.languageTitle': { en: 'Language', de: 'Sprache' },
+  'settings.design.selectColorAria': { en: 'Select accent color', de: 'Akzentfarbe wählen' },
+  'settings.design.reset': { en: 'Reset', de: 'Zurücksetzen' },
+  'settings.design.particlesTitle': { en: 'Moving background', de: 'Bewegter Hintergrund' },
+  'settings.design.particlesHint': {
+    en: 'Particles floating behind every page, to match the profile backgrounds. On this device only.',
+    de: 'Partikel, die hinter allen Seiten schweben, passend zu den Profil-Hintergründen. Nur auf diesem Gerät.',
+  },
+  'settings.account.language': { en: 'Language', de: 'Sprache' },
 
   'settings.profile.finished': { en: 'Finished', de: 'Abgeschlossen' },
-  'settings.profile.backgroundTitle': { en: 'Header background', de: 'Hintergrund oben' },
+  'settings.profile.backgroundTitle': { en: 'Profile background', de: 'Profil-Hintergrund' },
   'settings.profile.backgroundHint': {
-    en: 'Animated scene behind your avatar, ratings and achievements.',
-    de: 'Animierte Szene hinter Avatar, Bewertungen und Erfolgen.',
+    en: 'Animated scene behind your avatar, ratings and achievements. Friends see it too.',
+    de: 'Animierte Szene hinter Avatar, Bewertungen und Erfolgen. Freunde sehen sie auch.',
   },
   'settings.profile.frameTitle': { en: 'Avatar frame', de: 'Avatar-Rahmen' },
   'settings.profile.frameHint': {

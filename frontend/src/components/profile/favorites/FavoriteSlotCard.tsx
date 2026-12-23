@@ -266,7 +266,7 @@ export function FavoriteSlotCard({ slot, readOnly, disabled, onEdit, onRemove, o
                 aspectRatio: '2 / 3',
                 borderRadius: 1.5,
                 border: `1px dashed ${palette.borderStrong}`,
-                backgroundColor: palette.fieldBg,
+                backgroundColor: palette.cardBg,
                 color: palette.primary,
                 display: 'flex',
                 alignItems: 'center',

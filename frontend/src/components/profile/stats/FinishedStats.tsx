@@ -7,16 +7,18 @@ import { SectionDivider } from '@/components/common/SectionDivider';
 import { useT } from '@/i18n';
 import { mediaPluralLabel } from '@/i18n/labels';
 import type { FinishedCounts, ProfileStats } from '@/types/profile';
-import { StatTile, StatTiles } from './StatTiles';
+import { palette } from '@/lib/palette';
+import { StatPanel } from './StatPanel';
 
-// Per-type rows shown next to the finished total (media type for the label).
-const TYPE_ROWS: { key: keyof Omit<FinishedCounts, 'total'>; mediaType: string }[] = [
-  { key: 'game', mediaType: 'Game' },
-  { key: 'dlc', mediaType: 'DLC' },
-  { key: 'movie', mediaType: 'Movie' },
-  { key: 'series', mediaType: 'Series' },
-  { key: 'anime', mediaType: 'Anime' },
-  { key: 'book', mediaType: 'Book' },
+// Media types next to the finished total, in fading shades of the accent (share in percent), so they
+// are not mistaken for the status colors beside them.
+const TYPE_ROWS: { key: keyof Omit<FinishedCounts, 'total'>; mediaType: string; shade: number }[] = [
+  { key: 'game', mediaType: 'Game', shade: 100 },
+  { key: 'dlc', mediaType: 'DLC', shade: 84 },
+  { key: 'movie', mediaType: 'Movie', shade: 68 },
+  { key: 'series', mediaType: 'Series', shade: 52 },
+  { key: 'anime', mediaType: 'Anime', shade: 38 },
+  { key: 'book', mediaType: 'Book', shade: 26 },
 ];
 
 interface FinishedStatsProps {
@@ -54,12 +56,16 @@ export function FinishedStats({ stats }: FinishedStatsProps) {
         }
       />
 
-      <StatTiles>
-        <StatTile total value={finished.total} label={t('profile.total')} />
-        {TYPE_ROWS.map(({ key, mediaType }) => (
-          <StatTile key={key} value={finished[key]} label={mediaPluralLabel(t, mediaType)} />
-        ))}
-      </StatTiles>
+      <StatPanel
+        total={finished.total}
+        totalLabel={t('profile.total')}
+        parts={TYPE_ROWS.map(({ key, mediaType, shade }) => ({
+          key,
+          value: finished[key],
+          label: mediaPluralLabel(t, mediaType),
+          color: `color-mix(in srgb, ${palette.primary} ${shade}%, ${palette.surface})`,
+        }))}
+      />
     </Box>
   );
 }

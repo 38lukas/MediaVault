@@ -38,7 +38,7 @@ export function PillSelect<T extends string | number>({
         height: 30,
         borderRadius: 999,
         border: `1px solid ${palette.borderStrong}`,
-        backgroundColor: 'rgba(255,255,255,0.04)',
+        backgroundColor: palette.cardBg,
         color: palette.textOnDark,
         fontSize: { xs: '1rem', sm: '0.8125rem' }, // 16px on phones avoids iOS focus zoom
         fontWeight: 600,

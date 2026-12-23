@@ -12,7 +12,7 @@ export function ProfileSectionsPage() {
   const { data: settings } = useGetUserSettingsQuery();
   const save = useSaveUserSettings();
   const savedHidden = settings?.profile_hidden_sections ?? [];
-  const { current, changes, dirty, change, discard } = useSettingsDraft('profile-sections', {
+  const { current, changes, dirty, change, discard } = useSettingsDraft('profile', {
     // Fixed order, so switching something off and on again counts as unchanged.
     profile_hidden_sections: PROFILE_SECTIONS.filter((id) => savedHidden.includes(id)),
   });

@@ -50,7 +50,7 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
         borderRadius: 2.5,
         border: `1px solid ${accent ? `${accent}40` : palette.border}`,
         background: accent
-          ? `linear-gradient(135deg, ${accent}14, ${palette.surface} 60%)`
+          ? `linear-gradient(135deg, ${accent}14, ${palette.surface} 60%), ${palette.surface}`
           : palette.surface,
         transition: 'transform 0.15s ease, border-color 0.15s ease',
         '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', borderColor: accent ? `${accent}80` : palette.borderStrong } },
