@@ -34,7 +34,18 @@ def s3(monkeypatch):
     return fake
 
 
-def upload(data=b"img", content_type="image/png"):
+PNG = b"\x89PNG\r\n\x1a\n"
+JPEG = b"\xff\xd8\xff\xe0"
+GIF = b"GIF89a"
+WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + bytes(16)
+ANIMATED_WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x02" + bytes(16)
+
+
+def padded(head, size):
+    return head + bytes(size - len(head))
+
+
+def upload(data=PNG, content_type="image/png"):
     return UploadFile(file=io.BytesIO(data), filename="me", headers=Headers({"content-type": content_type}))
 
 
@@ -70,7 +81,7 @@ def test_key_from_public_url_accepts_only_our_avatar_keys(s3):
 
 
 def test_save_uploads_and_deletes_previous(s3):
-    url = save(upload(content_type="image/JPEG"), previous=f"{BASE}/avatars/old.png")
+    url = save(upload(JPEG, "image/JPEG"), previous=f"{BASE}/avatars/old.png")
     put = s3.puts[0]
     assert put["Bucket"] == "media"
     assert put["Key"].startswith("avatars/al_ice____x_") and put["Key"].endswith(".jpg")
@@ -81,17 +92,36 @@ def test_save_uploads_and_deletes_previous(s3):
 
 
 @pytest.mark.parametrize(
-    "file, detail",
+    "data, content_type, ext",
     [
-        (upload(content_type="image/svg+xml"), "JPEG, PNG"),
-        (upload(data=b""), "empty"),
-        (upload(data=b"x" * (avatars.MAX_IMAGE_BYTES + 1)), "2 MB"),
+        (padded(PNG, avatars.MAX_IMAGE_BYTES), "image/png", ".png"),
+        (padded(WEBP, avatars.MAX_IMAGE_BYTES), "image/webp", ".webp"),
+        (padded(GIF, avatars.MAX_ANIMATED_BYTES), "image/gif", ".gif"),
+        (padded(ANIMATED_WEBP, avatars.MAX_ANIMATED_BYTES), "image/webp", ".webp"),
     ],
 )
-def test_invalid_uploads_are_rejected(s3, file, detail):
+def test_type_comes_from_the_bytes_and_animations_may_be_larger(s3, data, content_type, ext):
+    save(upload(data, "image/jpeg"))
+    assert s3.puts[0]["ContentType"] == content_type
+    assert s3.puts[0]["Key"].endswith(ext)
+
+
+@pytest.mark.parametrize(
+    "data, code, detail",
+    [
+        (b"", 400, "empty"),
+        (b"<svg onload=alert(1)>", 415, "JPEG, PNG"),
+        (b"RIFF\x00\x00\x00\x00WAVE", 415, "JPEG, PNG"),
+        (padded(JPEG, avatars.MAX_IMAGE_BYTES + 1), 413, "2 MB"),
+        (padded(WEBP, avatars.MAX_IMAGE_BYTES + 1), 413, "2 MB"),
+        (padded(GIF, avatars.MAX_ANIMATED_BYTES + 1), 413, "8 MB"),
+        (padded(ANIMATED_WEBP, avatars.MAX_ANIMATED_BYTES + 1), 413, "8 MB"),
+    ],
+)
+def test_invalid_uploads_are_rejected(s3, data, code, detail):
     with pytest.raises(HTTPException) as error:
-        save(file)
-    assert error.value.status_code == 400
+        save(upload(data, "image/gif"))
+    assert error.value.status_code == code
     assert detail in error.value.detail
     assert s3.puts == []
 

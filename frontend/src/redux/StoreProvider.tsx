@@ -5,11 +5,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Provider } from 'react-redux';
 import { makeStore, type AppStore } from './store';
 import { useAppDispatch, useAppSelector } from './hooks';
-import { setLanguage, setPrimaryColor } from './slices/settingsSlice';
+import { parseCardDetails, setCardDetails, setLanguage, setPrimaryColor } from './slices/settingsSlice';
 import { createMediaVaultTheme } from '@/lib/theme';
 import { LANGUAGE_STORAGE_KEY, browserLanguage, isLanguage } from '@/i18n/language';
 
 const PRIMARY_COLOR_STORAGE_KEY = 'media-vault-primary-color';
+const CARD_DETAILS_STORAGE_KEY = 'media-vault-card-details';
 
 // Checks if a value is a valid hex color.
 function isHexColor(value: string): boolean {
@@ -68,6 +69,7 @@ function RuntimeThemeProvider({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider theme={theme}>
       <LanguageSync />
+      <CardDetailsSync />
       <CssBaseline />
       {children}
     </ThemeProvider>
@@ -95,6 +97,29 @@ function LanguageSync() {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
     }
   }, [language, storedLanguageLoaded]);
+
+  return null;
+}
+
+// Loads what library cards show on hover and keeps localStorage in sync.
+function CardDetailsSync() {
+  const dispatch = useAppDispatch();
+  const cardDetails = useAppSelector((state) => state.settings.cardDetails);
+  const [storedLoaded, setStoredLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      dispatch(setCardDetails(parseCardDetails(window.localStorage.getItem(CARD_DETAILS_STORAGE_KEY))));
+    } finally {
+      setStoredLoaded(true);
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (storedLoaded) {
+      window.localStorage.setItem(CARD_DETAILS_STORAGE_KEY, JSON.stringify(cardDetails));
+    }
+  }, [cardDetails, storedLoaded]);
 
   return null;
 }

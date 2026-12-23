@@ -15,8 +15,7 @@ import {
 } from '@/redux/api';
 import { useT } from '@/i18n';
 
-const SEARCH_DEBOUNCE_MS = 650;
-const MIN_QUERY_LENGTH = 3;
+const SEARCH_DEBOUNCE_MS = 400;
 // Listbox padding is 8px on each end; a single-line option is 36px.
 const VISIBLE_RESULT_ROWS = 5;
 const LISTBOX_MAX_HEIGHT = 16 + 36 * VISIBLE_RESULT_ROWS;
@@ -61,7 +60,9 @@ export function OpenLibraryBookSearch({
   const [fetchBook, bookState] = useLazyFetchOpenLibraryBookQuery();
   const [results, setResults] = useState<OpenLibraryBookSearchResult[]>([]);
   const [selectedBook, setSelectedBook] = useState<OpenLibraryBookSearchResult | null>(null);
+  // From the first keystroke on, so waiting never looks like "nothing found".
   const [isSearching, setIsSearching] = useState(false);
+  const [searchedQuery, setSearchedQuery] = useState<string | null>(null);
   const searchRequestIdRef = useRef(0);
   const detailRequestIdRef = useRef(0);
   const detailRequestRef = useRef<ReturnType<typeof fetchBook> | null>(null);
@@ -71,7 +72,7 @@ export function OpenLibraryBookSearch({
 
     const query = title.trim();
     if (
-      query.length < MIN_QUERY_LENGTH ||
+      !query ||
       (skipSearchForTitle && query.toLowerCase() === skipSearchForTitle.trim().toLowerCase())
     ) {
       return;
@@ -81,14 +82,17 @@ export function OpenLibraryBookSearch({
     let request: ReturnType<typeof searchBooks> | undefined;
     const timer = window.setTimeout(() => {
       setIsSearching(true);
-      request = searchBooks(query);
+      request = searchBooks(query, true);
       void request
         .unwrap()
         .then((matches) => {
-          if (requestId === searchRequestIdRef.current) setResults(matches);
+          if (requestId !== searchRequestIdRef.current) return;
+          setResults(matches);
+          setSearchedQuery(query);
         })
         .catch((error: unknown) => {
           if (requestId !== searchRequestIdRef.current || isAbortError(error)) return;
+          setResults([]);
           onError(error);
         })
         .finally(() => {
@@ -144,9 +148,10 @@ export function OpenLibraryBookSearch({
       filterOptions={(options) => options}
       slotProps={{ listbox: { sx: { maxHeight: LISTBOX_MAX_HEIGHT, '& .MuiAutocomplete-option': { overflowWrap: 'anywhere' } } } }}
       loading={isSearching}
+      loadingText={t('modal.search.searching')}
       noOptionsText={
-        title.trim().length < MIN_QUERY_LENGTH
-          ? t('modal.search.minChars')
+        title.trim() !== searchedQuery
+          ? t('modal.search.typeToSearch')
           : t('modal.search.noBooks')
       }
       onInputChange={(_event, value, reason) => {
@@ -157,8 +162,11 @@ export function OpenLibraryBookSearch({
         detailRequestRef.current?.abort();
         detailRequestRef.current = null;
         setSelectedBook(null);
-        setResults([]);
-        setIsSearching(false);
+        const query = value.trim().toLowerCase();
+        const willSearch = query !== '' && query !== skipSearchForTitle?.trim().toLowerCase();
+        // Earlier results stay visible until the new ones arrive.
+        if (!willSearch) setResults([]);
+        setIsSearching(willSearch);
         onSelectionChange(null, false);
         onTitleChange(value, hadSelection);
       }}

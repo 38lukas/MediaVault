@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Box, Tooltip, Typography } from '@mui/material';
 import StarIcon from '@mui/icons-material/Star';
@@ -23,7 +23,7 @@ function RatingBar({
   maxCount,
   clickable,
   ariaLabel,
-  tooltipLabel,
+  tooltip,
   onActivate,
   barColor,
 }: {
@@ -31,7 +31,7 @@ function RatingBar({
   maxCount: number;
   clickable: boolean;
   ariaLabel: string;
-  tooltipLabel: string;
+  tooltip: ReactNode;
   onActivate: () => void;
   barColor: string;
 }) {
@@ -40,16 +40,10 @@ function RatingBar({
   return (
     <Tooltip
       arrow
+      describeChild
       placement="top"
       enterDelay={80}
-      title={
-        <Typography
-          variant="caption"
-          sx={{ color: palette.textOnDark, lineHeight: 1.2 }}
-        >
-          {count} · {tooltipLabel}
-        </Typography>
-      }
+      title={tooltip}
       slotProps={{
         tooltip: {
           sx: {
@@ -109,7 +103,9 @@ function RatingBar({
             height: `${Math.max(heightPct, count > 0 ? 6 : 2)}%`,
             minHeight: count > 0 ? 6 : 2,
             borderRadius: '3px 3px 1px 1px',
-            backgroundColor: count > 0 ? barColor : palette.borderMuted,
+            backgroundColor: count > 0 ? barColor : palette.borderStrong,
+            // Sets the bars off from bright animated backgrounds.
+            boxShadow: '0 1px 10px rgba(0,0,0,0.4)',
             transformOrigin: 'bottom center',
             transition: 'height 0.2s ease, filter 0.15s ease, transform 0.15s ease',
           }}
@@ -202,152 +198,67 @@ export function RatingDistributionChart({
         )}
       </Box>
 
-      {!hasRated && !hasUnrated ? (
-        <Box
-          sx={{
-            display: 'grid',
-            placeItems: 'center',
-            height: { xs: 96, md: 140 },
-            borderRadius: 2,
-            border: `1px solid ${palette.border}`,
-            backgroundColor: palette.surface,
-          }}
-        >
-          <Typography variant="body2" color="text.secondary">
+      <Box
+        sx={{
+          position: 'relative',
+          display: 'flex',
+          alignItems: 'flex-end',
+          gap: '2px',
+          // Bars fill 70% of their column; this lines the outer ones up with the heading.
+          mx: '-1.5%',
+          height: { xs: 160, md: 134 }, // md: ends level with two rows of achievements
+        }}
+      >
+        {!hasRated && !showUnrated && (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}
+          >
             {t('ratingChart.empty')}
           </Typography>
-        </Box>
-      ) : (
-        <Box
-          sx={{
-            display: 'flex',
-            boxSizing: 'border-box',
-            alignItems: 'flex-end',
-            gap: '2px',
-            height: { xs: 160, md: 140 }, // md: ends level with two rows of achievements
-            px: 1.25,
-            pt: 1,
-            pb: 1,
-            borderRadius: 2,
-            border: `1px solid ${palette.border}`,
-            backgroundColor: palette.surface,
-          }}
-        >
-          {showUnrated && hasUnrated && (
+        )}
+        {showUnrated && hasUnrated && (
+          <RatingBar
+            count={unratedCount}
+            maxCount={maxCount}
+            clickable={unratedCount > 0}
+            ariaLabel={t('ratingChart.openUnrated')}
+            tooltip={
+              <Typography variant="caption" sx={{ color: palette.textOnDark, lineHeight: 1.2 }}>
+                {unratedCount} · {t('rating.unrated')}
+              </Typography>
+            }
+            onActivate={openLibraryForUnrated}
+            barColor="rgba(255,255,255,0.45)"
+          />
+        )}
+
+        {distribution.map((bucket) => {
+          const stars = toStars(bucket.rating) ?? 0;
+          const label = ratingWord(t, stars) ?? t('rating.stars', { stars, count: stars });
+
+          return (
             <RatingBar
-              count={unratedCount}
+              key={bucket.rating}
+              count={bucket.count}
               maxCount={maxCount}
-              clickable={unratedCount > 0}
-              ariaLabel={t('ratingChart.openUnrated')}
-              tooltipLabel={t('rating.unrated')}
-              onActivate={openLibraryForUnrated}
-              barColor="rgba(255,255,255,0.45)"
-            />
-          )}
-
-          {distribution.map((bucket) => {
-            const stars = toStars(bucket.rating) ?? 0;
-            const label = ratingWord(t, stars) ?? t('rating.stars', { stars, count: stars });
-            const clickable = bucket.count > 0;
-
-            return (
-              <Tooltip
-                key={bucket.rating}
-                arrow
-                placement="top"
-                enterDelay={80}
-                title={
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      py: 0.25,
-                      px: 0.5,
-                    }}
-                  >
-                    <StarRating value={bucket.rating} readOnly size="small" />
-                    <Typography
-                      variant="caption"
-                      sx={{ color: palette.textOnDark, lineHeight: 1.2 }}
-                    >
-                      {bucket.count} · {label}
-                    </Typography>
-                  </Box>
-                }
-                slotProps={{
-                  tooltip: {
-                    sx: {
-                      backgroundColor: palette.surfaceElevated,
-                      border: `1px solid ${palette.border}`,
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-                      maxWidth: 'none',
-                    },
-                  },
-                  arrow: {
-                    sx: {
-                      color: palette.surfaceElevated,
-                      '&::before': {
-                        border: `1px solid ${palette.border}`,
-                        backgroundColor: palette.surfaceElevated,
-                        boxSizing: 'border-box',
-                      },
-                    },
-                  },
-                }}
-              >
-                <Box
-                  {...(clickable && {
-                    role: 'button',
-                    tabIndex: 0,
-                    'aria-label': t('ratingChart.openRating', { stars }),
-                    onClick: () => openLibraryForRating(bucket.rating),
-                    onKeyDown: (event: KeyboardEvent) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      openLibraryForRating(bucket.rating);
-                    },
-                  })}
-                  sx={{
-                    flex: '1 1 0',
-                    minWidth: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'flex-end',
-                    height: '100%',
-                    cursor: clickable ? 'pointer' : 'default',
-                    outline: 'none',
-                    '&:hover .rating-bar, &:focus-visible .rating-bar': {
-                      filter: 'brightness(1.15)',
-                      transform: 'scaleX(1.2) scaleY(1.04)',
-                    },
-                  }}
-                >
-                  <Box
-                    className="rating-bar"
-                    sx={{
-                      width: '70%',
-              maxWidth: 72,
-                      height: `${Math.max(
-                        maxCount === 0 ? 0 : (bucket.count / maxCount) * 100,
-                        bucket.count > 0 ? 6 : 2
-                      )}%`,
-                      minHeight: bucket.count > 0 ? 6 : 2,
-                      borderRadius: '3px 3px 1px 1px',
-                      backgroundColor:
-                        bucket.count > 0 ? palette.primary : palette.borderMuted,
-                      transformOrigin: 'bottom center',
-                      transition: 'height 0.2s ease, filter 0.15s ease, transform 0.15s ease',
-                    }}
-                  />
+              clickable={bucket.count > 0}
+              ariaLabel={t('ratingChart.openRating', { stars })}
+              tooltip={
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, py: 0.25, px: 0.5 }}>
+                  <StarRating value={bucket.rating} readOnly size="small" />
+                  <Typography variant="caption" sx={{ color: palette.textOnDark, lineHeight: 1.2 }}>
+                    {bucket.count} · {label}
+                  </Typography>
                 </Box>
-              </Tooltip>
-            );
-          })}
-        </Box>
-      )}
+              }
+              onActivate={() => openLibraryForRating(bucket.rating)}
+              barColor={palette.primary}
+            />
+          );
+        })}
+      </Box>
     </Box>
   );
 }

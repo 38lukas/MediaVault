@@ -13,6 +13,7 @@ import {
   Typography,
 } from '@mui/material';
 import { LANGUAGES, LANGUAGE_NAMES, isLanguage, useLanguage, useT } from '@/i18n';
+import { LogoMark } from '@/components/layout/LogoMark';
 import { palette } from '@/lib/palette';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { useAppDispatch } from '@/redux/hooks';
@@ -84,6 +85,9 @@ export function LoginForm() {
           variant="h3"
           component="h1"
           sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4em',
             fontWeight: 800,
             color: palette.primary,
             textAlign: 'center',
@@ -91,6 +95,7 @@ export function LoginForm() {
             fontSize: { xs: '2.25rem', sm: '3rem' },
           }}
         >
+          <LogoMark />
           MediaVault
         </Typography>
 

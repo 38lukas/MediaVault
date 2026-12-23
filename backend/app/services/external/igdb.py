@@ -2,11 +2,30 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import threading
 import time
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional
 
 import httpx
+
+from app.services.external.title_match import (
+    DIGIT_TO_ROMAN,
+    EXACT,
+    FEW_RESULTS,
+    MAX_WORDS,
+    NO_MATCH,
+    ROMAN_TO_DIGIT,
+    fold,
+    match_title,
+    raw_words,
+    spacing_variants,
+)
+
+logger = logging.getLogger(__name__)
 
 TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 IGDB_GAMES_URL = "https://api.igdb.com/v4/games"
@@ -15,6 +34,8 @@ STEAM_SOURCE_ID = 1  # external_game_sources id of Steam.
 EXTERNAL_LOOKUP_CHUNK = 200
 COVER_URL_TEMPLATE = "https://images.igdb.com/igdb/image/upload/t_cover_big/{image_id}.jpg"
 SEARCH_RESULT_LIMIT = 100
+REQUESTS_PER_SECOND = 4  # IGDB answers 429 above this.
+KNOWN_GAME_RATINGS = 5  # Games with fewer ratings don't count as proof that the spelling was right.
 
 # Cached Twitch access token (module-level; fine for a single-process uvicorn).
 _access_token: Optional[str] = None
@@ -98,6 +119,93 @@ def search_games_by_name(name: str, limit: int = SEARCH_RESULT_LIMIT) -> list[di
             "first_release_date": game.get("first_release_date"),
         }
         for game in games
+    ]
+
+
+_LOOKUP_FIELDS = "fields id,name,first_release_date,total_rating_count,hypes,alternative_names.name;"
+_lookup_times: deque[float] = deque(maxlen=REQUESTS_PER_SECOND)
+_lookup_lock = threading.Lock()
+
+
+def _lookup_query(query: str) -> list[dict[str, Any]]:
+    """Run one lookup request, waiting while the last second already used up the rate limit."""
+    with _lookup_lock:
+        if len(_lookup_times) == REQUESTS_PER_SECOND:
+            time.sleep(max(0.0, _lookup_times[0] + 1 - time.monotonic()))
+        _lookup_times.append(time.monotonic())
+    return _query_igdb(query)
+
+
+def _contains(word: str) -> str:
+    """Filter for one query word or phrase; slugs have no accents or apostrophes and "-" for every space."""
+    slug = fold(word).replace(" ", "-")
+    slugs = [slug] if slug.replace("-", "").isascii() else []
+    slugs += [other for other in (DIGIT_TO_ROMAN.get(slug), ROMAN_TO_DIGIT.get(slug)) if other]
+    return "(" + " | ".join([f'slug ~ *"{slug}"*' for slug in slugs] + [f'name ~ *"{word}"*']) + ")"
+
+
+def _popular_games(where: str) -> str:
+    return f"{_LOOKUP_FIELDS} where {where}; sort total_rating_count desc; limit {SEARCH_RESULT_LIMIT};"
+
+
+def _popularity(game: dict[str, Any]) -> int:
+    return (game.get("total_rating_count") or 0) + (game.get("hypes") or 0)
+
+
+def lookup_games(name: str) -> list[dict[str, Any]]:
+    """Matches for a title that is still being typed: unfinished words and wrong spaces are fine."""
+    trimmed = name.strip()
+    if not trimmed:
+        raise ValueError("Game name is required")
+    get_access_token()  # Once up front, so the parallel requests don't both fetch one.
+
+    safe_name = trimmed.replace("\\", "\\\\").replace('"', '\\"')
+    queries = [f'search "{safe_name}"; {_LOOKUP_FIELDS} limit {SEARCH_RESULT_LIMIT};']
+    words = [word for word in raw_words(trimmed) if word not in ("and", "und")][:MAX_WORDS]
+    if len("".join(words)) > 2:
+        queries.append(_popular_games(" & ".join(_contains(word) for word in words)))
+    elif words:
+        # One or two letters are inside almost every title, so only its beginning counts.
+        queries.append(_popular_games(f'name ~ "{" ".join(words)}"*'))
+
+    found: dict[int, tuple[int, dict[str, Any]]] = {}
+
+    def add(games: list[dict[str, Any]], keep_unmatched: bool) -> None:
+        for game in games:
+            aliases = [alias.get("name") for alias in game.get("alternative_names") or [] if isinstance(alias, dict)]
+            match = match_title(trimmed, [game.get("name"), *aliases])
+            if match != NO_MATCH or keep_unmatched:
+                found.setdefault(game["id"], (match, game))
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        requests = [executor.submit(_lookup_query, query) for query in queries]
+    errors = [request.exception() for request in requests]
+    if all(errors):
+        raise errors[0]
+    for index, request in enumerate(requests):
+        if errors[index]:
+            logger.warning("IGDB lookup request failed: %s", errors[index])
+        else:
+            add(request.result(), keep_unmatched=index == 0)
+
+    known = [match for match, game in found.values() if match != NO_MATCH and _popularity(game) >= KNOWN_GAME_RATINGS]
+    variants = spacing_variants(words)
+    if len(known) < FEW_RESULTS and EXACT not in known and variants:
+        where = " | ".join("(" + " & ".join(_contains(part) for part in variant) + ")" for variant in variants)
+        try:
+            add(_lookup_query(_popular_games(where)), keep_unmatched=False)
+        except httpx.HTTPError as error:
+            logger.warning("IGDB lookup with other spaces failed: %s", error)
+
+    # sorted() is stable: equally good and popular games keep IGDB's order.
+    ranked = sorted(found.values(), key=lambda entry: (-entry[0], -_popularity(entry[1]) if entry[0] else 0))
+    return [
+        {
+            "id": game["id"],
+            "name": game.get("name", trimmed),
+            "first_release_date": game.get("first_release_date"),
+        }
+        for _, game in ranked[:SEARCH_RESULT_LIMIT]
     ]
 
 

@@ -3,16 +3,7 @@ import type { Messages } from '../types';
 // Steam sync: settings section, review / report dialog, auto-sync snackbar.
 export const steamMessages = {
   'steam.title': { en: 'Steam Sync', de: 'Steam-Sync' },
-  'steam.intro': {
-    en: 'Bring your Steam playtime into MediaVault automatically, and choose how much happens without asking you.',
-    de: 'Übernimm deine Steam-Spielzeit automatisch in MediaVault und lege fest, was ohne Rückfrage passieren darf.',
-  },
 
-  'steam.connection.title': { en: 'Steam account', de: 'Steam-Konto' },
-  'steam.connection.subtitle': {
-    en: 'Playtime is read from your public Steam profile.',
-    de: 'Die Spielzeit wird aus deinem öffentlichen Steam-Profil gelesen.',
-  },
   'steam.connection.profileLabel': { en: 'Steam profile URL or ID', de: 'Steam-Profil-URL oder ID' },
   'steam.connection.profileHint': {
     en: 'In your Steam privacy settings, "Game details" must be set to Public.',
@@ -47,11 +38,6 @@ export const steamMessages = {
     de: 'Steam-Sync hat {count} Änderung(en) gespeichert.',
   },
 
-  'steam.settings.title': { en: 'Sync settings', de: 'Sync-Einstellungen' },
-  'steam.settings.subtitle': {
-    en: 'Changes take effect after you press Apply.',
-    de: 'Änderungen gelten, sobald du auf Übernehmen klickst.',
-  },
   'steam.settings.review': { en: 'Review changes before saving', de: 'Änderungen vor dem Speichern prüfen' },
   'steam.settings.reviewHint': {
     en: 'Every sync shows a list of what would change, and you decide game by game.',
@@ -63,10 +49,6 @@ export const steamMessages = {
     de: 'Höchstens alle 6 Stunden. Aus: nur über „Jetzt synchronisieren“.',
   },
   'steam.settings.addGames': { en: 'Add games from Steam', de: 'Spiele von Steam hinzufügen' },
-  'steam.settings.addGamesHint': {
-    en: 'Which Steam games that are not in your library yet may be added.',
-    de: 'Welche Steam-Spiele, die noch nicht in deiner Bibliothek sind, hinzugefügt werden dürfen.',
-  },
   'steam.settings.addGames.off': { en: 'Off', de: 'Aus' },
   'steam.settings.addGames.offHint': {
     en: 'Only update games that are already in your library.',
@@ -92,10 +74,6 @@ export const steamMessages = {
     de: 'Spiele aus Backlog, Wunschliste oder Pausiert wechseln zu „Am Spielen“, sobald du sie spielst.',
   },
   'steam.settings.journal': { en: 'Journal days', de: 'Journal-Tage' },
-  'steam.settings.journalHint': {
-    en: 'Steam reports the day you last played a game. That day can go into the game\'s journal, which also sets "Last played" in your library.',
-    de: 'Steam meldet den Tag, an dem du ein Spiel zuletzt gespielt hast. Dieser Tag kann ins Journal des Spiels, was auch „Zuletzt gespielt“ in deiner Bibliothek setzt.',
-  },
   'steam.settings.journal.off': { en: 'Off', de: 'Aus' },
   'steam.settings.journal.offHint': {
     en: 'Steam never adds journal days.',
@@ -127,22 +105,12 @@ export const steamMessages = {
   },
   'steam.settings.minMinutesOff': { en: 'Any', de: 'Beliebig' },
   'steam.settings.apiKey': { en: 'Own Steam API key', de: 'Eigener Steam-API-Schlüssel' },
-  'steam.settings.apiKeyHint': {
-    en: 'Steam only reports when you last played to a key that belongs to your own account. Without your own key, playtime is synced but no journal days are added automatically if the server key belongs to someone else.',
-    de: 'Steam verrät nur einem Schlüssel deines eigenen Kontos, wann du zuletzt gespielt hast. Ohne eigenen Schlüssel wird die Spielzeit abgeglichen, aber es entstehen keine automatischen Tagebuch-Tage, wenn der Server-Schlüssel jemand anderem gehört.',
-  },
   'steam.settings.apiKeyLink': { en: 'Get your key from Steam', de: 'Schlüssel bei Steam holen' },
   'steam.settings.apiKeyPlaceholder': { en: 'Paste key', de: 'Schlüssel einfügen' },
-  'steam.settings.apiKeyReplace': { en: 'Paste a new key to replace', de: 'Neuen Schlüssel einfügen zum Ersetzen' },
   'steam.settings.apiKeySaved': { en: 'Key saved', de: 'Schlüssel gespeichert' },
   'steam.settings.apiKeyRemoving': { en: 'Will be removed on Apply', de: 'Wird beim Übernehmen entfernt' },
   'steam.settings.saveFailed': { en: 'Settings could not be saved.', de: 'Einstellungen konnten nicht gespeichert werden.' },
 
-  'steam.ignored.title': { en: 'Ignored games', de: 'Ignorierte Spiele' },
-  'steam.ignored.subtitle': {
-    en: 'Never synced. Games you delete from your library land here too.',
-    de: 'Werden nie synchronisiert. Auch Spiele, die du aus der Bibliothek löschst, landen hier.',
-  },
   'steam.ignored.empty': { en: 'No ignored games.', de: 'Keine ignorierten Spiele.' },
   'steam.ignored.onSteam': { en: '{time} on Steam', de: '{time} auf Steam' },
   'steam.ignored.restore': { en: 'Sync again', de: 'Wieder synchronisieren' },

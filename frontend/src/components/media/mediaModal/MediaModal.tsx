@@ -15,7 +15,7 @@ import {
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CoverDetails } from './CoverDetails';
 import { MediaModalTabs } from './MediaModalTabs';
-import { getCoverProvider } from './constants';
+import { episodeProgress, getCoverProvider } from './constants';
 import { MediaTypeSelect } from './MediaTypeSelect';
 import { RatingRow } from './overview/RatingRow';
 import { OverviewTab } from './overview/OverviewTab';
@@ -78,6 +78,7 @@ export function MediaModal() {
   const usesIgdb = isGameType(form.mediaType);
   const isMovie = form.mediaType === 'Movie';
   const isTv = form.mediaType === 'Series' || form.mediaType === 'Anime';
+  const progress = episodeProgress(form);
   const usesTmdb = isMovie || isTv;
   const isBook = form.mediaType === 'Book';
   const statusStyle = getStatusColor(form.status);
@@ -168,7 +169,9 @@ export function MediaModal() {
         usesIgdb && Object.keys(form.playedMinutes).length > 0 ? form.playedMinutes : null,
       watched_episodes:
         isTv && Object.keys(form.watchedEpisodes).length > 0 ? form.watchedEpisodes : null,
-      episodes_adjustment: isTv ? form.episodesAdjustment || null : null,
+      episodes_adjustment: isTv
+        ? (progress.complete ? progress.watched - progress.journal : form.episodesAdjustment) || null
+        : null,
       number_of_rewatches: supportsRewatches(form.mediaType) ? form.rewatchCount : null,
       is_favorite: form.isFavorite,
       hide_season_name: form.hideSeasonName,

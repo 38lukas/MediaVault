@@ -24,6 +24,7 @@ def test_stats_only_use_own_entries(client, db):
     assert body["finished"]["total"] == 1
     assert body["finished_this_year"]["game"] == 1
     assert body["finished_year"] == THIS_YEAR
+    assert body["finished_by_year"] == {str(THIS_YEAR): body["finished_this_year"]}
     assert {b["rating"]: b["count"] for b in body["rating_distribution"]}[8] == 1
     assert sum(b["count"] for b in body["rating_distribution"]) == 1
     assert body["unrated_count"] == 1

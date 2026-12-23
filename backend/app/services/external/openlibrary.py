@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+import logging
 import re
+import unicodedata
 from collections import Counter
 from typing import Any
 
 import httpx
+
+from app.services.external.title_match import (
+    ARTICLES,
+    EXACT,
+    FEW_RESULTS,
+    MAX_WORDS,
+    NO_MATCH,
+    match_title,
+    spacing_variants,
+)
+
+logger = logging.getLogger(__name__)
 
 OPEN_LIBRARY_SEARCH_URL = "https://openlibrary.org/search.json"
 OPEN_LIBRARY_WORK_URL = "https://openlibrary.org/works/{work_id}.json"
@@ -15,6 +29,7 @@ OPEN_LIBRARY_AUTHOR_URL = "https://openlibrary.org{author_key}.json"
 COVER_URL_TEMPLATE = "https://covers.openlibrary.org/b/id/{cover_id}-L.jpg"
 
 WORK_ID_PATTERN = re.compile(r"^OL\d+W$")
+WORD_PATTERN = re.compile(r"[^\W_]+(?:'[^\W_]+)*")
 YEAR_PATTERN = re.compile(r"\b(\d{4})\b")
 
 MAX_AUTHORS = 5
@@ -23,6 +38,7 @@ MAX_PUBLISHERS = 5
 MAX_SERIES = 3
 EDITIONS_LIMIT = 50
 SEARCH_RESULT_LIMIT = 100
+KNOWN_BOOK_EDITIONS = 5  # Works with fewer editions don't count as proof that the spelling was right.
 
 # Library/catalog tags Open Library mixes into subjects that aren't genres.
 SUBJECT_BLOCKLIST = {
@@ -125,6 +141,68 @@ def search_books_by_name(name: str, limit: int = SEARCH_RESULT_LIMIT) -> list[di
         }
         for book in data.get("docs") or []
         if book.get("key")
+    ]
+
+
+def _lookup_docs(query: str) -> list[dict[str, Any]]:
+    params = {"q": query, "fields": "key,title,first_publish_year,edition_count", "limit": SEARCH_RESULT_LIMIT}
+    return [book for book in _get_open_library(OPEN_LIBRARY_SEARCH_URL, params).get("docs") or [] if book.get("key")]
+
+
+def _title_term(word: str, is_last: bool) -> str:
+    """Solr term for one query word; every longer word may be unfinished."""
+    if word in ARTICLES or word.isdigit() or (len(word) < 3 and not is_last):
+        return word
+    # "enders game" is how people type "Ender's Game", and Solr keeps the apostrophe.
+    possessive = f" OR {word[:-1]}'s" if len(word) > 3 and word.endswith("s") and "'" not in word else ""
+    return f"({word}*{possessive})"
+
+
+def lookup_books(name: str) -> list[dict[str, Any]]:
+    """Matches for a title that is still being typed; the plain title search only knows finished words."""
+    trimmed = name.strip()
+    if not trimmed:
+        raise ValueError("Book title is required")
+    # Lower-case words of letters, digits and apostrophes can't be read as Solr operators.
+    typed = WORD_PATTERN.findall(unicodedata.normalize("NFC", trimmed).lower().replace("’", "'"))
+    words = [word for word in typed if word not in ("and", "und")][:MAX_WORDS]
+    # An article alone matches millions of works and takes Open Library ten seconds.
+    if all(word in ARTICLES for word in words):
+        return []
+
+    *finished, last = words
+    terms = [_title_term(word, is_last=False) for word in finished]
+    if len(last) < 3 and all(word in ARTICLES for word in finished):
+        query = " AND ".join(words)
+    elif len(last) < 3:
+        # One or two letters are too vague as a prefix; they only move complete matches up.
+        query = f"({' AND '.join([*terms, last])}) OR ({' AND '.join(terms)})"
+    else:
+        query = " AND ".join([*terms, _title_term(last, is_last=True)])
+    # title_suggest is the title field without stemming, which unfinished words need.
+    books = _lookup_docs(f"title_suggest:({query})")
+
+    def fit(book: dict[str, Any]) -> int:
+        return match_title(trimmed, [book.get("title")])
+
+    known = [book for book in books if fit(book) and (book.get("edition_count") or 0) >= KNOWN_BOOK_EDITIONS]
+    variants = spacing_variants(words)
+    if len(known) < FEW_RESULTS and not any(fit(book) == EXACT for book in known) and variants:
+        spellings = " OR ".join("(" + " AND ".join(f'"{part}"' for part in variant) + ")" for variant in variants)
+        try:
+            books += [book for book in _lookup_docs(f"title_suggest:({spellings})") if fit(book) != NO_MATCH]
+        except httpx.HTTPError as error:
+            logger.warning("Open Library lookup with other spaces failed: %s", error)
+
+    unique = {book["key"]: book for book in books}
+    ranked = sorted(unique.values(), key=lambda book: (-fit(book), -(book.get("edition_count") or 0) if fit(book) else 0))
+    return [
+        {
+            "id": book["key"].rsplit("/", 1)[-1],
+            "name": book.get("title") or trimmed,
+            "first_publish_year": book.get("first_publish_year"),
+        }
+        for book in ranked[:SEARCH_RESULT_LIMIT]
     ]
 
 

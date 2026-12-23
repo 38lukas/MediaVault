@@ -89,7 +89,8 @@ export const modalMessages = {
   'modal.dateOrder': { en: 'The end is before the start.', de: 'Das Ende liegt vor dem Beginn.' },
   'modal.pickDate': { en: '{label}: pick from calendar', de: '{label}: im Kalender auswählen' },
 
-  'modal.search.minChars': { en: 'Type at least 3 characters', de: 'Mindestens 3 Zeichen eingeben' },
+  'modal.search.typeToSearch': { en: 'Type a title to search', de: 'Titel eintippen, um zu suchen' },
+  'modal.search.searching': { en: 'Searching…', de: 'Suche läuft …' },
   'modal.search.noGames': { en: 'No matching games', de: 'Keine passenden Spiele' },
   'modal.search.noBooks': { en: 'No matching books', de: 'Keine passenden Bücher' },
   'modal.search.noMovies': { en: 'No matching movies', de: 'Keine passenden Filme' },

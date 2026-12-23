@@ -140,26 +140,7 @@ export default function ProfilePage() {
               )}
             </Box>
           )}
-          {(show('finished_all_time') || show('finished_year')) && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' },
-                columnGap: 5,
-                rowGap: 3,
-              }}
-            >
-              {show('finished_all_time') && (
-                <FinishedStats label={t('profile.finishedAllTime')} finished={data.finished} />
-              )}
-              {show('finished_year') && (
-                <FinishedStats
-                  label={t('profile.finishedInYear', { year: data.finished_year })}
-                  finished={data.finished_this_year}
-                />
-              )}
-            </Box>
-          )}
+          {(show('finished_all_time') || show('finished_year')) && <FinishedStats stats={data} />}
           {show('statuses') && <StatusStats counts={data.status_counts} />}
           {show('favorites') && (
             <FavoriteMedia favorites={data.favorites} readOnly={Boolean(viewingAs)} />

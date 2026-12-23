@@ -26,6 +26,7 @@ import {
   FavoriteIcon,
   SearchIcon,
   SORT_FIELD_ICONS,
+  TYPE_FILTER_ICONS,
 } from '@/lib/icons';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { FilterPill } from '@/components/library/FilterPill';
@@ -65,7 +66,7 @@ import { genreLabel } from '@/utils/genres';
 const RATING_OPTIONS: RatingFilter[] = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, RATING_FILTER_UNRATED];
 
 // Width from which the type pills and the filter pills fit in one row.
-const ONE_ROW = '@media (min-width: 1060px)';
+const ONE_ROW = '@media (min-width: 1220px)';
 
 function toggled<T>(values: readonly T[], value: T): T[] {
   return values.includes(value) ? values.filter((other) => other !== value) : [...values, value];
@@ -121,16 +122,20 @@ export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbar
       </>
     );
 
-  const typePills = TYPE_FILTERS.map((type) => (
-    <FilterPill
-      key={type}
-      selected={typeFilter === type}
-      aria-pressed={typeFilter === type}
-      onClick={() => dispatch(setTypeFilter(type))}
-    >
-      {typeFilterLabel(t, type)}
-    </FilterPill>
-  ));
+  const typePills = TYPE_FILTERS.map((type) => {
+    const Icon = TYPE_FILTER_ICONS[type];
+    return (
+      <FilterPill
+        key={type}
+        selected={typeFilter === type}
+        aria-pressed={typeFilter === type}
+        onClick={() => dispatch(setTypeFilter(type))}
+      >
+        <Icon sx={{ fontSize: 17 }} />
+        {typeFilterLabel(t, type)}
+      </FilterPill>
+    );
+  });
 
   const statusPills = (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>

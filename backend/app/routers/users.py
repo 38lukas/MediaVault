@@ -48,11 +48,10 @@ def upload_avatar(
 ):
     """Upload an avatar for the logged-in user and persist its public URL."""
     user = db.query(models.User).filter(models.User.username == username).first()
-    user.avatar_path = save_avatar(
-        username,
-        file,
-        user.avatar_path,
-    )
+    previous_path = user.avatar_path
+    # Hands the connection back to the pool; the upload to the storage can take seconds.
+    db.commit()
+    user.avatar_path = save_avatar(username, file, previous_path)
     db.commit()
     db.refresh(user)
     return user

@@ -29,6 +29,7 @@ import {
   tmdbTitleLoaded,
 } from '@/redux/slices/mediaModalSlice';
 import {
+  episodeProgress,
   getCoverProvider,
   parseTmdbShowId,
   sanitizeIntegerInput,
@@ -81,10 +82,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
   const searchKey = `${open}:${item?.id ?? 'new'}:${form.mediaType}`;
   const isTv = form.mediaType === 'Series' || form.mediaType === 'Anime';
   const tmdbShowId = isTv ? parseTmdbShowId(form.externalId) : null;
-  // Episodes from the journal plus the manual correction, kept between 0 and the episode count.
-  const journalEpisodes = Object.values(form.watchedEpisodes).reduce((sum, n) => sum + n, 0);
-  const episodeLimit = form.numberOfEpisodes ?? Infinity;
-  const watched = Math.min(episodeLimit, Math.max(0, journalEpisodes + form.episodesAdjustment));
+  const { journal: journalEpisodes, limit: episodeLimit, complete, watched } = episodeProgress(form);
   // Corrects the total to the shown value plus the step; journal days stay untouched.
   const setWatched = (episodes: number) =>
     dispatch(patchForm({ episodesAdjustment: episodes - journalEpisodes }));
@@ -402,7 +400,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
                     ? t('modal.ofEpisodes', { count: form.numberOfEpisodes })
                     : t('modal.episodes', { count: watched })
                 }
-                readOnly={readOnly}
+                readOnly={readOnly || complete}
                 onChange={setWatched}
               />
             </FieldLabel>

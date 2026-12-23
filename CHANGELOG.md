@@ -7,6 +7,16 @@ benannt wird.
 ## [Unreleased]
 
 ### Oberfläche
+- Suche verzeiht falsche oder fehlende Leerzeichen, Tippfehler und römische Zahlen; die Titelsuche
+  startet ab dem ersten Buchstaben und findet auch halbe Wörter.
+- Neues Logo: ein M mit leuchtendem V, in Kopfzeile, Anmeldung, Browser-Tab und als App-Icon.
+- Einstellungen neu geordnet: Bereiche mit Unterseiten statt langer Seiten.
+- Einstellungen › Bibliothek › Karten: Titel, Bewertung, Status, Datum und Symbole auf den Karten
+  einzeln ein- und ausschalten, mit Vorschau.
+- Profil: Bewertungen ohne Kasten, „Abgeschlossen“ als eine Zeile mit Jahresauswahl, Zahlen in
+  einheitlichen Kacheln, neuer Hover bei den Favoriten.
+- Aufklappbare Abschnitte in Bibliothek und Erfolgen ruhiger gestaltet; die ganze Zeile ist klickbar.
+- Animierte Profilbilder: GIF und WebP bis 8 MB, mit klaren Meldungen beim Hochladen.
 - Eintragsfenster neu geordnet: Status als leuchtende Pillen, nur noch Felder, die zum Status
   passen, Zeitraum als ein kompaktes Feld mit „Heute“ und „Gestern“. Pausierte und abgebrochene
   Titel haben kein Enddatum mehr; der Tag bleibt im Tagebuch.
@@ -22,6 +32,8 @@ benannt wird.
 - Die Suche findet auch Reihe, Entwickler, Regie, Serienschöpfer, Autor und Originaltitel.
 
 ### Einträge
+- Gesehene Serien und Anime zeigen immer den vollen Fortschritt.
+- Ein neu eingetragenes Enddatum verschwindet wieder, wenn der Titel zurück auf aktiv oder geplant geht.
 - Wer einen Titel auf „Abgeschlossen“, „Gesehen“ oder „Gelesen“ stellt, bekommt das heutige
   Enddatum vorausgefüllt.
 - „Staffel 3 beginnen“ legt nach einer gesehenen Staffel die nächste vorausgefüllt an.

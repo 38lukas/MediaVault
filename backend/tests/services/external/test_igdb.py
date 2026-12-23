@@ -119,3 +119,109 @@ def test_fetch_games_by_ids_batches_and_parses(queries):
     assert len(sent) == 1 and "where id = (1,3); limit 100;" in sent[0]
     assert games[1]["external_id"] == "igdb_1" and games[1]["poster_path"].endswith("/x.jpg")
     assert games[3]["name"] == "C"
+
+
+@pytest.fixture
+def lookup(monkeypatch):
+    """Answer the ranked search, the contains query and the respelled query separately; errors are raised."""
+    sent: list[str] = []
+    answers: dict[str, object] = {"search": [], "contains": [], "respelled": []}
+
+    def fake_query(query):
+        sent.append(query)
+        kind = "search" if query.startswith("search") else "respelled" if ") | (" in query else "contains"
+        if isinstance(answers[kind], Exception):
+            raise answers[kind]
+        return answers[kind]
+
+    monkeypatch.setattr(igdb, "get_access_token", lambda: "token")
+    monkeypatch.setattr(igdb, "_query_igdb", fake_query)
+    igdb._lookup_times.clear()
+    return sent, answers
+
+
+def game(game_id, name, ratings=100, **fields):
+    return {"id": game_id, "name": name, "total_rating_count": ratings, **fields}
+
+
+def names(results):
+    return [result["name"] for result in results]
+
+
+def test_lookup_merges_ranks_and_dedupes_in_two_requests(lookup):
+    sent, answers = lookup
+    answers["search"] = [game(1, "Hollow Heart", 2), game(2, "Hollow Knight", 900)]
+    answers["contains"] = [game(2, "Hollow Knight", 900), game(3, "Hollow Knight: Silksong", 950), game(4, "Hollow Knights", 9)]
+    assert names(igdb.lookup_games("hollow kni")) == [
+        "Hollow Knight: Silksong", "Hollow Knight", "Hollow Knights", "Hollow Heart",
+    ]
+    assert len(sent) == 2
+    contains = next(query for query in sent if not query.startswith("search"))
+    assert 'where (slug ~ *"hollow"* | name ~ *"hollow"*) & (slug ~ *"kni"* | name ~ *"kni"*);' in contains
+    assert "sort total_rating_count desc; limit 100;" in contains
+
+
+def test_lookup_retries_with_other_spaces_only_when_little_is_found(lookup):
+    sent, answers = lookup
+    answers["search"] = [game(1, "Spiderman Fan Game", 0)]
+    answers["respelled"] = [game(2, "Marvel's Spider-Man", 800), game(3, "Spiders and Mankind", 50)]
+    assert names(igdb.lookup_games("spiderman")) == ["Marvel's Spider-Man", "Spiderman Fan Game"]
+    assert len(sent) == 3
+    assert 'slug ~ *"spider-man"*' in sent[2]
+
+
+def test_lookup_short_query_uses_the_title_beginning(lookup):
+    sent, answers = lookup
+    answers["contains"] = [game(1, "It Takes Two", 700)]
+    answers["search"] = [game(2, "It", 1)]
+    assert names(igdb.lookup_games("It")) == ["It", "It Takes Two"]
+    assert sum('where name ~ "it"*;' in query for query in sent) == 1
+    assert len(sent) == 2
+
+
+def test_lookup_finds_aliases_and_roman_numbers(lookup):
+    sent, answers = lookup
+    answers["search"] = [game(1, "Grand Theft Auto V", alternative_names=[{"id": 5, "name": "GTA 5"}, 7])]
+    assert names(igdb.lookup_games("gta 5")) == ["Grand Theft Auto V"]
+    assert any('slug ~ *"5"* | slug ~ *"v"*' in query for query in sent)
+
+
+def test_lookup_escapes_input(lookup):
+    sent, _ = lookup
+    igdb.lookup_games('a"b\\ | id = 1;')
+    assert 'search "a\\"b\\\\ | id = 1;";' in next(query for query in sent if query.startswith("search"))
+    others = [query for query in sent if not query.startswith("search")]
+    assert others and all("id = 1" not in query for query in others)
+
+
+@pytest.mark.parametrize("failing, remaining", [("search", "contains"), ("contains", "search")])
+def test_lookup_survives_one_failing_request(lookup, failing, remaining):
+    _, answers = lookup
+    answers[failing] = httpx.ConnectError("down")
+    answers[remaining] = [game(1, "Halo"), game(2, "Halo 2"), game(3, "Halo 3")]
+    assert len(igdb.lookup_games("halo")) == 3
+
+
+def test_lookup_survives_a_failing_retry(lookup):
+    _, answers = lookup
+    answers["search"] = [game(1, "Hollowknight", 0)]
+    answers["respelled"] = httpx.ReadTimeout("slow")
+    assert names(igdb.lookup_games("hollowknight")) == ["Hollowknight"]
+
+
+def test_lookup_reports_an_outage(lookup):
+    _, answers = lookup
+    answers["search"] = answers["contains"] = httpx.ConnectError("down")
+    with pytest.raises(httpx.ConnectError):
+        igdb.lookup_games("halo")
+    with pytest.raises(ValueError):
+        igdb.lookup_games("  ")
+
+
+def test_lookup_waits_at_the_rate_limit(lookup, monkeypatch):
+    naps: list[float] = []
+    monkeypatch.setattr(igdb.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(igdb.time, "sleep", naps.append)
+    for _ in range(5):
+        igdb._lookup_query("search")
+    assert naps == [1.0]

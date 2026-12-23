@@ -19,7 +19,7 @@ def search_tmdb_titles(
 ):
     """Return up to 100 TMDB title matches without fetching their full details."""
     try:
-        return tmdb_service.search_titles_by_name(name, media_type)
+        return tmdb_service.lookup_titles(name, media_type)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except httpx.HTTPError as e:

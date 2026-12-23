@@ -150,6 +150,7 @@ export function FavoritePickerDialog({
                 skipSearchForTitle={skipSearchForTitle}
                 onTitleChange={(value, hadSelection) => {
                   setTitle(value);
+                  setSearchError(null);
                   if (hadSelection) {
                     setExternalId("");
                     setPosterUrl("");
@@ -177,6 +178,7 @@ export function FavoritePickerDialog({
                 skipSearchForTitle={skipSearchForTitle}
                 onTitleChange={(value, hadSelection) => {
                   setTitle(value);
+                  setSearchError(null);
                   if (hadSelection) {
                     setExternalId("");
                     setPosterUrl("");
@@ -203,6 +205,7 @@ export function FavoritePickerDialog({
                 skipSearchForTitle={skipSearchForTitle}
                 onTitleChange={(value, hadSelection) => {
                   setTitle(value);
+                  setSearchError(null);
                   if (hadSelection) {
                     setExternalId("");
                     setPosterUrl("");

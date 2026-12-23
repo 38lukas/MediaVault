@@ -1,3 +1,4 @@
+import type { MediaForm } from '@/redux/slices/mediaModalSlice';
 import { isGameType, type MediaType } from '@/types/media';
 
 export const sanitizeIntegerInput = (value: string) => value.replace(/\D/g, '');
@@ -44,4 +45,16 @@ export function parseTmdbShowId(externalId: string): number | null {
   if (!match) return null;
   const id = Number(match[1]);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+// Watched episodes of a show: journal plus manual correction, kept between 0 and the episode count.
+// A watched show counts as complete, whatever was logged.
+export function episodeProgress(
+  form: Pick<MediaForm, 'status' | 'numberOfEpisodes' | 'watchedEpisodes' | 'episodesAdjustment'>,
+) {
+  const journal = Object.values(form.watchedEpisodes).reduce((sum, n) => sum + n, 0);
+  const limit = form.numberOfEpisodes ?? Infinity;
+  const complete = form.status === 'Watched' && Boolean(form.numberOfEpisodes);
+  const watched = complete ? limit : Math.min(limit, Math.max(0, journal + form.episodesAdjustment));
+  return { journal, limit, complete, watched };
 }

@@ -110,6 +110,7 @@ export interface ProfileStats {
   finished: FinishedCounts;
   finished_this_year: FinishedCounts;
   finished_year: number;
+  finished_by_year?: Record<string, FinishedCounts>; // Years with finishes; missing on an older backend.
   rating_distribution: RatingBucket[];
   unrated_count: number;
   recent_activity: MediaItem[];
@@ -128,7 +129,6 @@ export interface ProfileStats {
 }
 
 // Profile page elements the user can hide in the settings (ids must match the backend ProfileSection).
-// Labels: "profileSection.<id>" messages.
 export const PROFILE_SECTIONS = [
   'avatar',
   'rating',
@@ -142,6 +142,12 @@ export const PROFILE_SECTIONS = [
 ] as const;
 
 export type ProfileSectionId = (typeof PROFILE_SECTIONS)[number];
+
+// One visibility switch per entry, in display order. The profile shows both finished counts in one row,
+// so they share a switch: it is off only while both ids are hidden.
+export const PROFILE_SECTION_SWITCHES = PROFILE_SECTIONS.filter((id) => id !== 'finished_year').map(
+  (id): ProfileSectionId[] => (id === 'finished_all_time' ? [id, 'finished_year'] : [id]),
+);
 
 // Animated profile header backgrounds (ids must match the backend ProfileBackground). Labels: "profileBackground.<id>".
 export const PROFILE_BACKGROUNDS = ['none', 'forest', 'aurora', 'city', 'ocean'] as const;

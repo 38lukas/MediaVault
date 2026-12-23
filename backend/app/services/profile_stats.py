@@ -48,6 +48,16 @@ def finished_counts(entries: list[models.MediaEntry], year: int | None = None) -
     )
 
 
+def finished_counts_by_year(entries: list[models.MediaEntry]) -> dict[int, schemas.FinishedCounts]:
+    """finished_counts for every year with a dated completion, newest first."""
+    years = {
+        completion_year(entry.finished_at)
+        for entry in entries
+        if entry.status in FINISHED_STATUSES and entry.finished_at is not None
+    }
+    return {year: finished_counts(entries, year) for year in sorted(years, reverse=True)}
+
+
 def last_activity(entry: models.MediaEntry) -> date | None:
     """Latest journal day, finish date or start date of an entry."""
     days = list(entry.played_dates or [])

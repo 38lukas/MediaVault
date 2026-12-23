@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
+import { AvatarImage } from '@/components/profile/AvatarImage';
 import { CloseIcon, PersonAddOutlinedIcon, PersonOutlinedIcon } from '@/lib/icons';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { palette } from '@/lib/palette';
@@ -184,19 +185,7 @@ export default function FriendsPage() {
               >
                 <ListItemAvatar sx={{ minWidth: 48 }}>
                   {friend.avatar_path ? (
-                    <Box
-                      component="img"
-                      src={friend.avatar_path}
-                      alt=""
-                      draggable={false}
-                      sx={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: '50%',
-                        objectFit: 'cover',
-                        display: 'block',
-                      }}
-                    />
+                    <AvatarImage src={friend.avatar_path} sx={{ width: 36, height: 36, borderRadius: '50%' }} />
                   ) : (
                     <Box
                       sx={{

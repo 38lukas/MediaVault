@@ -2,6 +2,7 @@
 
 import { Alert, Box, Stack, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
+import { AvatarImage } from '@/components/profile/AvatarImage';
 import { PersonOutlinedIcon } from '@/lib/icons';
 import { StarRating } from '@/components/common/StarRating';
 import { palette } from '@/lib/palette';
@@ -19,20 +20,7 @@ const AVATAR_SIZE = 40;
 function FriendAvatar({ src }: { src: string | null }) {
   if (src) {
     return (
-      <Box
-        component="img"
-        src={src}
-        alt=""
-        draggable={false}
-        sx={{
-          width: AVATAR_SIZE,
-          height: AVATAR_SIZE,
-          borderRadius: '50%',
-          objectFit: 'cover',
-          display: 'block',
-          flexShrink: 0,
-        }}
-      />
+      <AvatarImage src={src} sx={{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: '50%' }} />
     );
   }
   return (

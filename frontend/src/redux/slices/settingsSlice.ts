@@ -1,117 +1,67 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { SettingsSection } from '@/types/media';
 import { DEFAULT_PRIMARY_COLOR } from '@/lib/palette';
 import { DEFAULT_LANGUAGE, type Language } from '@/i18n/language';
 import { clearUsername } from './authSlice';
 
+// What a library card can show on hover, each switchable in the settings.
+export const CARD_DETAILS = ['title', 'rating', 'status', 'fact', 'badges'] as const;
+export type CardDetail = (typeof CARD_DETAILS)[number];
+export type CardDetails = Record<CardDetail, boolean>;
+
+// Anything missing or unknown in the stored value counts as on.
+export function parseCardDetails(stored: string | null): CardDetails {
+  let value: Partial<Record<CardDetail, unknown>> | null = null;
+  try {
+    value = JSON.parse(stored ?? 'null');
+  } catch {
+    // Damaged value: everything on.
+  }
+  return Object.fromEntries(CARD_DETAILS.map((id) => [id, value?.[id] !== false])) as CardDetails;
+}
+
 interface SettingsState {
-  activeSection: SettingsSection;
-  usernameDraft: string;
-  currentPasswordDraft: string;
-  newPasswordDraft: string;
-  confirmPasswordDraft: string;
-  editingUsername: boolean;
-  editingPassword: boolean;
+  // Unsaved changes per settings page; a page is only listed while it differs from what is saved.
+  drafts: Record<string, Record<string, unknown>>;
   primaryColor: string;
   language: Language;
+  cardDetails: CardDetails;
 }
 
 const initialState: SettingsState = {
-  activeSection: 'account',
-  usernameDraft: '',
-  currentPasswordDraft: '',
-  newPasswordDraft: '',
-  confirmPasswordDraft: '',
-  editingUsername: false,
-  editingPassword: false,
+  drafts: {},
   primaryColor: DEFAULT_PRIMARY_COLOR,
   language: DEFAULT_LANGUAGE,
+  cardDetails: parseCardDetails(null),
 };
 
-// Settings page UI: active section, account drafts, primary color and UI language.
+// Settings: drafts of the settings pages, plus the choices kept on this device (color, language, card details).
 const settingsSlice = createSlice({
   name: 'settings',
   initialState,
   reducers: {
-    setActiveSection(state, action: PayloadAction<SettingsSection>) {
-      state.activeSection = action.payload;
-    },
     setPrimaryColor(state, action: PayloadAction<string>) {
       state.primaryColor = action.payload;
     },
     setLanguage(state, action: PayloadAction<Language>) {
       state.language = action.payload;
     },
-    setUsernameDraft(state, action: PayloadAction<string>) {
-      state.usernameDraft = action.payload;
+    setCardDetails(state, action: PayloadAction<Partial<CardDetails>>) {
+      Object.assign(state.cardDetails, action.payload);
     },
-    setCurrentPasswordDraft(state, action: PayloadAction<string>) {
-      state.currentPasswordDraft = action.payload;
-    },
-    setNewPasswordDraft(state, action: PayloadAction<string>) {
-      state.newPasswordDraft = action.payload;
-    },
-    setConfirmPasswordDraft(state, action: PayloadAction<string>) {
-      state.confirmPasswordDraft = action.payload;
-    },
-    initAccountDrafts(state, action: PayloadAction<string>) {
-      state.usernameDraft = action.payload;
-      state.currentPasswordDraft = '';
-      state.newPasswordDraft = '';
-      state.confirmPasswordDraft = '';
-      state.editingUsername = false;
-      state.editingPassword = false;
-    },
-    resetAccountDrafts(state) {
-      state.currentPasswordDraft = '';
-      state.newPasswordDraft = '';
-      state.confirmPasswordDraft = '';
-      state.editingUsername = false;
-      state.editingPassword = false;
-    },
-    startEditingUsername(state) {
-      state.editingUsername = true;
-    },
-    cancelEditingUsername(state, action: PayloadAction<string>) {
-      state.editingUsername = false;
-      state.usernameDraft = action.payload;
-    },
-    startEditingPassword(state) {
-      state.editingPassword = true;
-      state.currentPasswordDraft = '';
-      state.newPasswordDraft = '';
-      state.confirmPasswordDraft = '';
-    },
-    cancelEditingPassword(state) {
-      state.editingPassword = false;
-      state.currentPasswordDraft = '';
-      state.newPasswordDraft = '';
-      state.confirmPasswordDraft = '';
+    // An empty draft removes the page from the list.
+    setDraft(state, action: PayloadAction<{ page: string; draft: Record<string, unknown> }>) {
+      const { page, draft } = action.payload;
+      if (Object.keys(draft).length > 0) state.drafts[page] = draft;
+      else delete state.drafts[page];
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(clearUsername, (state) => ({
-      ...initialState,
-      primaryColor: state.primaryColor,
-      language: state.language,
-    }));
+    builder.addCase(clearUsername, (state) => {
+      state.drafts = {};
+    });
   },
 });
 
-export const {
-  setActiveSection,
-  setPrimaryColor,
-  setLanguage,
-  setUsernameDraft,
-  setCurrentPasswordDraft,
-  setNewPasswordDraft,
-  setConfirmPasswordDraft,
-  initAccountDrafts,
-  resetAccountDrafts,
-  startEditingUsername,
-  cancelEditingUsername,
-  startEditingPassword,
-  cancelEditingPassword,
-} = settingsSlice.actions;
+export const { setPrimaryColor, setLanguage, setCardDetails, setDraft } = settingsSlice.actions;
 
 export default settingsSlice.reducer;

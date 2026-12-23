@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import {
   STATUSES_BY_TYPE,
+  countsAsFinished,
   isGameType,
   isMediaType,
   supportsRewatches,
@@ -169,6 +170,7 @@ function dropMilestoneDay({ form, openedForm }: MediaModalState, day: string) {
 }
 
 // Switches the status. A finished one fills a missing end date with today; leaving it takes that back.
+// Going back to an active or planned one also drops an end date entered since the entry was opened.
 function applyStatus(state: MediaModalState, status: string, today: string) {
   const { form, openedForm, autoFinish } = state;
   form.status = status;
@@ -177,6 +179,16 @@ function applyStatus(state: MediaModalState, status: string, today: string) {
     form.finishedAt = '';
     if (autoFinish.addedToJournal) dropMilestoneDay(state, autoFinish.day);
     state.autoFinish = null;
+  } else if (
+    !finished &&
+    status !== 'Played' &&
+    countsAsFinished(status) &&
+    form.finishedAt &&
+    form.finishedAt !== openedForm.finishedAt
+  ) {
+    const entered = form.finishedAt;
+    form.finishedAt = openedForm.finishedAt;
+    dropMilestoneDay(state, entered);
   } else if (finished && !form.finishedAt && status !== openedForm.status) {
     state.autoFinish = { day: today, addedToJournal: !form.playedDates.includes(today) };
     form.finishedAt = today;

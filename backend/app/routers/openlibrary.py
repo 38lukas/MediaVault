@@ -12,7 +12,7 @@ router = APIRouter(prefix="/openlibrary", tags=["openlibrary"])
 def search_openlibrary_books(name: str = Query(..., min_length=1)):
     """Return up to 100 Open Library book matches without fetching their full details."""
     try:
-        return openlibrary_service.search_books_by_name(name)
+        return openlibrary_service.lookup_books(name)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
     except httpx.HTTPError as error:

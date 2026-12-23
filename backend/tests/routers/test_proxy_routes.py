@@ -11,14 +11,14 @@ client = TestClient(app)
 
 # (service module, function name, URL that calls it)
 ROUTES = [
-    (igdb, "search_games_by_name", "/api/igdb/search?name=x"),
+    (igdb, "lookup_games", "/api/igdb/search?name=x"),
     (igdb, "fetch_game_by_id", "/api/igdb/games/1"),
     (igdb, "fetch_cover_by_name", "/api/igdb/cover?name=x"),
-    (tmdb, "search_titles_by_name", "/api/tmdb/search?name=x&media_type=Movie"),
+    (tmdb, "lookup_titles", "/api/tmdb/search?name=x&media_type=Movie"),
     (tmdb, "fetch_title_by_id", "/api/tmdb/titles/1?media_type=Series"),
     (tmdb, "fetch_season", "/api/tmdb/titles/1/seasons/1"),
     (tmdb, "fetch_cover_by_name", "/api/tmdb/cover?name=x&media_type=Anime"),
-    (openlibrary, "search_books_by_name", "/api/openlibrary/search?name=x"),
+    (openlibrary, "lookup_books", "/api/openlibrary/search?name=x"),
     (openlibrary, "fetch_book_by_id", "/api/openlibrary/books/OL1W"),
     (openlibrary, "fetch_cover_by_name", "/api/openlibrary/cover?name=x"),
 ]
@@ -50,7 +50,7 @@ def test_errors_map_to_status_codes(monkeypatch, module, func, url, error, code)
     assert client.get(url).status_code == code
 
 
-@pytest.mark.parametrize("module, func, url", [r for r in ROUTES if "search" not in r[1]])
+@pytest.mark.parametrize("module, func, url", [r for r in ROUTES if "lookup" not in r[1]])
 def test_lookup_error_is_404(monkeypatch, module, func, url):
     monkeypatch.setattr(module, func, raiser(LookupError("missing")))
     response = client.get(url)

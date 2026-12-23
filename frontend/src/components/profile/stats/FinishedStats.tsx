@@ -1,13 +1,15 @@
 'use client';
 
-import { Box, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Box } from '@mui/material';
+import { PillSelect } from '@/components/common/PillSelect';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { useT } from '@/i18n';
 import { mediaPluralLabel } from '@/i18n/labels';
-import { palette } from '@/lib/palette';
-import type { FinishedCounts } from '@/types/profile';
+import type { FinishedCounts, ProfileStats } from '@/types/profile';
+import { StatTile, StatTiles } from './StatTiles';
 
-// Per-type rows shown next to the all-time finished total (media type for the label).
+// Per-type rows shown next to the finished total (media type for the label).
 const TYPE_ROWS: { key: keyof Omit<FinishedCounts, 'total'>; mediaType: string }[] = [
   { key: 'game', mediaType: 'Game' },
   { key: 'dlc', mediaType: 'DLC' },
@@ -18,87 +20,46 @@ const TYPE_ROWS: { key: keyof Omit<FinishedCounts, 'total'>; mediaType: string }
 ];
 
 interface FinishedStatsProps {
-  label: string;
-  finished: FinishedCounts;
+  stats: Pick<ProfileStats, 'finished' | 'finished_this_year' | 'finished_year' | 'finished_by_year'>;
 }
 
-// Shared height so the total and per-type chips line up in one row.
-const CHIP_HEIGHT = 40;
-
-// Finished counts: total plus per media type.
-export function FinishedStats({ label, finished }: FinishedStatsProps) {
+// Finished counts, total plus per media type: all time, or one year picked on the right.
+export function FinishedStats({ stats }: FinishedStatsProps) {
   const t = useT();
+  const [selected, setSelected] = useState<number | 'all'>('all');
+  const { finished: allTime, finished_this_year, finished_year } = stats;
+  // An older backend sends only the running year.
+  const byYear: Record<string, FinishedCounts> =
+    stats.finished_by_year ?? (finished_this_year.total > 0 ? { [finished_year]: finished_this_year } : {});
+  const years = Object.keys(byYear).map(Number).sort((a, b) => b - a);
+  const period = selected !== 'all' && byYear[selected] ? selected : 'all';
+  const finished = period === 'all' ? allTime : byYear[period];
+
   return (
     <Box sx={{ minWidth: 0 }}>
-      <SectionDivider label={label} />
+      <SectionDivider
+        label={t('profile.finished')}
+        endAction={
+          years.length > 0 && (
+            <PillSelect
+              value={period}
+              options={[
+                { value: 'all', label: t('profile.allTime') },
+                ...years.map((year) => ({ value: year, label: String(year) })),
+              ]}
+              onChange={setSelected}
+              ariaLabel={t('profile.period')}
+            />
+          )
+        }
+      />
 
-      <Box
-        sx={{
-          // Two tile columns on phones, a wrapping row from sm.
-          display: { xs: 'grid', sm: 'flex' },
-          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-          flexWrap: 'wrap',
-          alignItems: 'stretch',
-          gap: 1,
-        }}
-      >
-        <Box
-          sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 0.75,
-            px: 1.75,
-            gridColumn: { xs: '1 / -1', sm: 'auto' },
-            height: CHIP_HEIGHT,
-            borderRadius: 1.5,
-            border: `1px solid ${palette.primary}`,
-            backgroundColor: palette.surface,
-          }}
-        >
-          <Typography
-            variant="h6"
-            component="span"
-            sx={{ fontWeight: 700, color: palette.primary, lineHeight: 1.2 }}
-          >
-            {finished.total}
-          </Typography>
-          <Typography
-            variant="h6"
-            component="span"
-            sx={{ fontWeight: 400, color: palette.primary, lineHeight: 1.2 }}
-          >
-            {t('profile.total')}
-          </Typography>
-        </Box>
-
+      <StatTiles>
+        <StatTile total value={finished.total} label={t('profile.total')} span={{ xs: 3, sm: 2 }} />
         {TYPE_ROWS.map(({ key, mediaType }) => (
-          <Box
-            key={key}
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 0.6,
-              px: 1.25,
-              minWidth: 0,
-              height: CHIP_HEIGHT,
-              borderRadius: 1.5,
-              border: `1px solid ${palette.borderSubtle}`,
-              backgroundColor: palette.fieldBg,
-            }}
-          >
-            <Typography
-              variant="body1"
-              component="span"
-              sx={{ fontWeight: 600, color: palette.textOnDark, lineHeight: 1.2 }}
-            >
-              {finished[key]}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {mediaPluralLabel(t, mediaType)}
-            </Typography>
-          </Box>
+          <StatTile key={key} value={finished[key]} label={mediaPluralLabel(t, mediaType)} />
         ))}
-      </Box>
+      </StatTiles>
     </Box>
   );
 }

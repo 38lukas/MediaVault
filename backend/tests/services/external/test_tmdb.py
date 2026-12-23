@@ -160,3 +160,57 @@ def test_season_total_runtime(tmdb_api):
     assert tmdb.fetch_season(5, 1)["total_runtime"] == 49
     responses[tmdb.TMDB_TV_SEASON_URL.format(tmdb_id=5, season_number=2)] = {"episodes": [{}]}
     assert tmdb.fetch_season(5, 2)["total_runtime"] is None
+
+
+def lookup_answers(pages):
+    """Answer by (query, page); an exception is raised, anything unknown finds nothing."""
+    def answer(params):
+        result = pages.get((params["query"], params["page"]), [])
+        if isinstance(result, Exception):
+            raise result
+        return {"results": result}
+    return answer
+
+
+def movie(movie_id, title, popularity=1.0, **fields):
+    return {"id": movie_id, "title": title, "popularity": popularity, **fields}
+
+
+def test_lookup_loads_two_pages_and_puts_the_best_fit_first(tmdb_api):
+    responses, calls = tmdb_api
+    responses[tmdb.TMDB_SEARCH_MOVIE_URL] = lookup_answers({
+        ("up", 1): [movie(1, "Upgrade", 90), movie(2, "Translated", 99), movie(3, "Step Up", 50)],
+        ("up", 2): [movie(4, "Up", 40), movie(1, "Upgrade", 90)],
+    })
+    assert [r["name"] for r in tmdb.lookup_titles("up", "Movie")] == ["Up", "Upgrade", "Step Up", "Translated"]
+    assert sorted(params["page"] for _, params in calls) == [1, 2]
+
+
+def test_lookup_retries_with_other_spaces(tmdb_api):
+    responses, calls = tmdb_api
+    responses[tmdb.TMDB_SEARCH_TV_URL] = lookup_answers({
+        ("breaking bad", 1): [{"id": 1, "name": "Breaking Bad", "first_air_date": "2008-01-20"}, {"id": 2, "name": "Bad"}],
+    })
+    assert tmdb.lookup_titles("breakingbad", "Series") == [
+        {"id": 1, "name": "Breaking Bad", "release_date": "2008-01-20"},
+    ]
+    assert len(calls) <= 2 + tmdb.LOOKUP_RESPELLINGS
+
+
+def test_lookup_keeps_a_single_exact_hit_without_retry(tmdb_api):
+    responses, calls = tmdb_api
+    responses[tmdb.TMDB_SEARCH_MOVIE_URL] = lookup_answers({("spiderman", 1): [movie(1, "Spider-Man")]})
+    assert len(tmdb.lookup_titles("spiderman", "Movie")) == 1
+    assert len(calls) == 2
+
+
+def test_lookup_survives_one_failing_page_but_reports_an_outage(tmdb_api):
+    responses, _ = tmdb_api
+    down = httpx.ConnectError("down")
+    responses[tmdb.TMDB_SEARCH_MOVIE_URL] = lookup_answers({("dune", 1): down, ("dune", 2): [movie(1, "Dune")]})
+    assert len(tmdb.lookup_titles("dune", "Movie")) == 1
+    responses[tmdb.TMDB_SEARCH_MOVIE_URL] = lookup_answers({("dune", 1): down, ("dune", 2): down})
+    with pytest.raises(httpx.ConnectError):
+        tmdb.lookup_titles("dune", "Movie")
+    with pytest.raises(ValueError):
+        tmdb.lookup_titles(" ", "Movie")

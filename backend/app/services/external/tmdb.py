@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 import httpx
+
+from app.services.external.title_match import EXACT, FEW_RESULTS, match_title, raw_words, spacing_variants
+
+logger = logging.getLogger(__name__)
 
 TMDB_SEARCH_MOVIE_URL = "https://api.themoviedb.org/3/search/movie"
 TMDB_SEARCH_TV_URL = "https://api.themoviedb.org/3/search/tv"
@@ -19,6 +24,8 @@ APPEND_LIMIT = 20
 # TMDB search returns 20 hits per page. Five pages cover the autocomplete cap.
 TMDB_PAGE_SIZE = 20
 SEARCH_RESULT_LIMIT = 100
+LOOKUP_PAGES = 2
+LOOKUP_RESPELLINGS = 8
 
 MediaType = Literal["Movie", "Series", "Anime"]
 
@@ -233,6 +240,53 @@ def search_titles_by_name(
         _search_item(item, trimmed, is_movie)
         for item in _search_pages(url, trimmed, capped)
     ]
+
+
+def _search_all(url: str, requests: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[httpx.HTTPError]]:
+    """Run search requests side by side; returns the hits in request order and the errors."""
+    hits: list[dict[str, Any]] = []
+    errors: list[httpx.HTTPError] = []
+    with ThreadPoolExecutor(max_workers=len(requests)) as executor:
+        for future in [executor.submit(_get_tmdb, url, params) for params in requests]:
+            try:
+                hits += future.result().get("results") or []
+            except httpx.HTTPError as error:
+                logger.warning("TMDB lookup request failed: %s", error)
+                errors.append(error)
+    return hits, errors
+
+
+def lookup_titles(name: str, media_type: MediaType) -> list[dict[str, Any]]:
+    """Matches for a title that is still being typed, best fit first; retries with other spaces if TMDB finds little."""
+    trimmed = name.strip()
+    if not trimmed:
+        raise ValueError("Media name is required")
+    _validate_media_type(media_type)
+
+    is_movie = media_type == "Movie"
+    url = TMDB_SEARCH_MOVIE_URL if is_movie else TMDB_SEARCH_TV_URL
+    pages = [{"query": trimmed, "page": page} for page in range(1, LOOKUP_PAGES + 1)]
+    hits, errors = _search_all(url, pages)
+    if len(errors) == len(pages):
+        raise errors[0]
+
+    def fit(item: dict[str, Any]) -> int:
+        return match_title(
+            trimmed, [item.get("title") or item.get("name"), item.get("original_title") or item.get("original_name")]
+        )
+
+    if len(hits) < FEW_RESULTS and not any(fit(item) == EXACT for item in hits):
+        spellings = [" ".join(words) for words in spacing_variants(raw_words(trimmed))][:LOOKUP_RESPELLINGS]
+        if spellings:
+            respelled, _ = _search_all(url, [{"query": spelling, "page": 1} for spelling in spellings])
+            hits += [item for item in respelled if fit(item)]
+
+    unique = {item["id"]: item for item in hits}
+    # Hits that only fit by a translated title keep TMDB's order below the visible matches.
+    ranked = sorted(unique.values(), key=lambda item: (
+        -fit(item), -(item.get("popularity") or 0) if fit(item) else 0
+    ))
+    return [_search_item(item, trimmed, is_movie) for item in ranked]
 
 
 def fetch_title_by_id(tmdb_id: int, media_type: MediaType) -> dict[str, Any]:

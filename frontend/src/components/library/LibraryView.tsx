@@ -17,9 +17,10 @@ import {
   lastPlayedSectionKey,
   ratingSectionKey,
   statusSectionKey,
+  type LibrarySection,
 } from '@/utils/mediaGrouping';
 import { getApiErrorMessage } from '@/utils/apiError';
-import { createFuzzyMatcher, creditSearchText } from '@/utils/fuzzySearch';
+import { creditNames, EXACT_MATCH, fuzzyScores, normalizeSearchText } from '@/utils/fuzzySearch';
 import { matchesGenres } from '@/utils/genres';
 import { useLocale, useT } from '@/i18n';
 import { sortMediaItems } from '@/utils/mediaSort';
@@ -38,6 +39,8 @@ import {
 } from '@/types/media';
 
 const NO_ITEMS: MediaItem[] = [];
+// Search score of entries found by franchise, studio or person instead of the title.
+const CREDIT_MATCH = 1;
 
 // Renders filtered/sorted library sections. All entries are preloaded at startup; status sections the user
 // did not mark as "expanded" in the settings start collapsed, and their covers are only drawn once expanded.
@@ -91,43 +94,55 @@ export function LibraryView() {
     deferredSortDirection !== sortDirection ||
     deferredSearchQuery !== searchQuery;
 
-  const creditTexts = useMemo(() => new Map(items.map((item) => [item.id, creditSearchText(item)])), [items]);
+  const credits = useMemo(() => new Map(items.map((item) => [item.id, creditNames(item)])), [items]);
+
+  const filteredItems = useMemo(
+    () =>
+      items.filter((item) => {
+        if (!matchesTypeFilter(item.media_type, deferredTypeFilter)) return false;
+        if (!matchesStatusFilters(item.status, deferredStatusFilter)) return false;
+        if (
+          deferredRatingFilter.length > 0 &&
+          !deferredRatingFilter.some((rating) =>
+            rating === RATING_FILTER_UNRATED ? item.rating == null : item.rating === rating
+          )
+        ) {
+          return false;
+        }
+        return !deferredFavoritesOnly || item.is_favorite;
+      }),
+    [items, deferredTypeFilter, deferredStatusFilter, deferredRatingFilter, deferredFavoritesOnly]
+  );
+
+  const searchScores = useMemo(() => {
+    const query = normalizeSearchText(deferredSearchQuery);
+    if (!query) return null;
+    return fuzzyScores(filteredItems, deferredSearchQuery, (item, match) => {
+      const score = Math.max(match(mediaDisplayTitle(item)), item.original_title ? match(item.original_title) : 0);
+      // One or two letters would fit some name of nearly every entry.
+      if (score > 0 || query.length < 3) return score;
+      return credits.get(item.id)?.some((name) => match(name) > 0) ? CREDIT_MATCH : 0;
+    });
+  }, [filteredItems, credits, deferredSearchQuery]);
 
   // Everything except the genre filter, which also gives the genre counts.
-  const genreItems = useMemo(() => {
-    const creditQuery = deferredSearchQuery.trim().toLowerCase();
-    const matchesQuery = creditQuery ? createFuzzyMatcher(deferredSearchQuery) : null;
-    return items.filter((item) => {
-      if (!matchesTypeFilter(item.media_type, deferredTypeFilter)) return false;
-      if (!matchesStatusFilters(item.status, deferredStatusFilter)) return false;
-      if (
-        deferredRatingFilter.length > 0 &&
-        !deferredRatingFilter.some((rating) =>
-          rating === RATING_FILTER_UNRATED ? item.rating == null : item.rating === rating
-        )
-      ) {
-        return false;
-      }
-      if (deferredFavoritesOnly && !item.is_favorite) return false;
-      if (
-        matchesQuery &&
-        matchesQuery(mediaDisplayTitle(item)) === 0 &&
-        !creditTexts.get(item.id)?.includes(creditQuery)
-      ) {
-        return false;
-      }
-      return true;
-    });
+  const genreItems = useMemo(
+    () => (searchScores ? filteredItems.filter((item) => searchScores.has(item)) : filteredItems),
+    [filteredItems, searchScores]
+  );
 
-  }, [
-    items,
-    creditTexts,
-    deferredTypeFilter,
-    deferredStatusFilter,
-    deferredRatingFilter,
-    deferredFavoritesOnly,
-    deferredSearchQuery,
-  ]);
+  // The chosen sort stays while searching; only a fully typed title moves up and franchise or studio hits move down.
+  const bestMatchesFirst = useCallback(
+    (list: MediaItem[]) => {
+      if (!searchScores) return list;
+      const rank = (item: MediaItem) => {
+        const score = searchScores.get(item) ?? 0;
+        return score >= EXACT_MATCH ? 2 : score > CREDIT_MATCH ? 1 : 0;
+      };
+      return [...list].sort((a, b) => rank(b) - rank(a));
+    },
+    [searchScores]
+  );
 
   const visibleItems = useMemo(
     () =>
@@ -138,34 +153,38 @@ export function LibraryView() {
   );
 
   const sections = useMemo(() => {
+    const inOrder = (groups: LibrarySection[]) =>
+      groups.map((group) => ({ ...group, items: bestMatchesFirst(group.items) }));
     if (deferredSortField === 'status') {
-      return groupConsecutive(visibleItems, (item) =>
+      return inOrder(groupConsecutive(visibleItems, (item) =>
         statusSectionKey(item, deferredTypeFilter)
-      );
+      ));
     }
     if (deferredSortField === 'months') {
-      return groupConsecutive(visibleItems, finishedMonthKey, (key) =>
+      return inOrder(groupConsecutive(visibleItems, finishedMonthKey, (key) =>
         formatFinishedMonthLabel(key, t, locale)
-      );
+      ));
     }
     if (deferredSortField === 'year') {
-      return groupConsecutive(visibleItems, finishedYearKey, (key) => formatFinishedYearLabel(key, t));
+      return inOrder(groupConsecutive(visibleItems, finishedYearKey, (key) => formatFinishedYearLabel(key, t)));
     }
     if (deferredSortField === 'rating') {
-      return groupConsecutive(
+      return inOrder(groupConsecutive(
         visibleItems,
         ratingSectionKey,
         (key) => formatRatingLabel(key, t),
         (item) => item.rating
-      );
+      ));
     }
     if (deferredSortField === 'last_played') {
-      return groupConsecutive(visibleItems, lastPlayedSectionKey, (key) =>
+      return inOrder(groupConsecutive(visibleItems, lastPlayedSectionKey, (key) =>
         formatLastPlayedLabel(key, t)
-      );
+      ));
     }
     return null;
-  }, [visibleItems, deferredSortField, deferredTypeFilter, t, locale]);
+  }, [visibleItems, deferredSortField, deferredTypeFilter, t, locale, bestMatchesFirst]);
+
+  const ungroupedItems = useMemo(() => bestMatchesFirst(visibleItems), [visibleItems, bestMatchesFirst]);
 
   const errorMessage = getApiErrorMessage(error, t('library.loadFailed'), t);
   const hideStatus = deferredSortField === 'status';
@@ -316,7 +335,7 @@ export function LibraryView() {
                 })}
               </Stack>
             ) : (
-              <MediaGrid items={visibleItems} onItemClick={handleItemClick} />
+              <MediaGrid items={ungroupedItems} onItemClick={handleItemClick} />
             )}
           </Box>
         )}

@@ -153,6 +153,7 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
         finished=finished,
         finished_this_year=finished_this_year,
         finished_year=finished_year,
+        finished_by_year=profile_stats.finished_counts_by_year(entries),
         rating_distribution=rating_distribution,
         unrated_count=unrated_count,
         recent_activity=[entry for _, entry in active_entries[:8]],

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Box, CircularProgress, LinearProgress, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import { useT } from '@/i18n';
+import { LogoMark } from '@/components/layout/LogoMark';
 import { palette } from '@/lib/palette';
 
 // screen = app start, page = content area, section = card or dialog, inline = next to text
@@ -66,7 +67,8 @@ export function Loader({ label, size = 'page', detail, progress, sx }: LoaderPro
       ]}
     >
       {isScreen && (
-        <Typography variant="h4" sx={{ fontWeight: 'bold', color: palette.primary }}>
+        <Typography variant="h4" sx={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em', fontWeight: 'bold', color: palette.primary }}>
+          <LogoMark />
           MediaVault
         </Typography>
       )}

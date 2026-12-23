@@ -7,7 +7,9 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { useRef, useState } from 'react';
 import { BookshelfIcon, CalendarMonthOutlinedIcon, EmojiEventsOutlinedIcon, FormatListBulletedOutlinedIcon, PeopleOutlinedIcon, PersonOutlinedIcon, SettingsIcon } from '@/lib/icons';
 import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
+import { AvatarImage } from '@/components/profile/AvatarImage';
 import { useT } from '@/i18n';
+import { LogoMark } from '@/components/layout/LogoMark';
 import { palette } from '@/lib/palette';
 import { MOBILE_NAV_HEIGHT, TAB_IDLE } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
@@ -138,19 +140,10 @@ export function AppHeader() {
 
   const renderIcon = (id: string, Icon: (typeof NAV_ITEMS)[number]['icon'], size: number) =>
     id === 'profile' && avatarSrc ? (
-      <Box
-        component="img"
+      <AvatarImage
         src={avatarSrc}
-        alt=""
-        draggable={false}
-        sx={{
-          width: size,
-          height: size,
-          marginBlock: '-3px',
-          borderRadius: '50%',
-          objectFit: 'cover',
-          display: 'block',
-        }}
+        still
+        sx={{ width: size, height: size, marginBlock: '-3px', borderRadius: '50%' }}
       />
     ) : (
       <Icon />
@@ -173,6 +166,9 @@ export function AppHeader() {
         href="/"
         onClick={onLogoClick}
         sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.4em',
           fontWeight: 'bold',
           lineHeight: 1,
           color: palette.primary,
@@ -181,6 +177,7 @@ export function AppHeader() {
           '&:hover': { color: palette.primary },
         }}
       >
+        <LogoMark />
         MediaVault
       </Typography>
 

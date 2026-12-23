@@ -13,14 +13,9 @@ from botocore.client import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import HTTPException, UploadFile, status
 
-ALLOWED_CONTENT_TYPES = {
-    "image/jpeg": ".jpg",
-    "image/jpg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-    "image/gif": ".gif",
-}
+# Keep both limits in sync with frontend/src/components/profile/Avatar.tsx.
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB
+MAX_ANIMATED_BYTES = 8 * 1024 * 1024  # 8 MB: GIFs and animated WebP
 AVATAR_KEY_PREFIX = "avatars/"
 
 
@@ -32,6 +27,25 @@ def safe_stem(username: str) -> str:
     """
     cleaned = re.sub(r"[^\w\-]", "_", username.strip(), flags=re.UNICODE)
     return cleaned or "user"
+
+
+def _detect_image(data: bytes) -> tuple[str, str, int] | None:
+    """Identify an image by its first bytes; the browser's content type is not trusted.
+
+    @param data: File content.
+    @returns Content type, file extension and size limit, or None when unsupported.
+    """
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg", ".jpg", MAX_IMAGE_BYTES
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png", ".png", MAX_IMAGE_BYTES
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif", ".gif", MAX_ANIMATED_BYTES
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        # Extended header (VP8X) with the animation flag set.
+        animated = data[12:16] == b"VP8X" and bool(data[20:21]) and bool(data[20] & 0x02)
+        return "image/webp", ".webp", MAX_ANIMATED_BYTES if animated else MAX_IMAGE_BYTES
+    return None
 
 
 def _require_env(name: str) -> str:
@@ -62,15 +76,18 @@ def _s3_client():
     region = (os.getenv("S3_REGION") or os.getenv("AWS_REGION") or "auto").strip()
     endpoint = (os.getenv("S3_ENDPOINT_URL") or "").strip() or None
 
+    # A hanging storage must not keep an API thread busy for minutes (the default is 60 s per try).
+    config = Config(connect_timeout=5, read_timeout=30, retries={"total_max_attempts": 2})
     kwargs: dict = {
         "service_name": "s3",
         "aws_access_key_id": access_key,
         "aws_secret_access_key": secret_key,
         "region_name": region,
+        "config": config,
     }
     if endpoint:
         kwargs["endpoint_url"] = endpoint
-        kwargs["config"] = Config(signature_version="s3v4")
+        kwargs["config"] = config.merge(Config(signature_version="s3v4"))
 
     return boto3.client(**kwargs)
 
@@ -147,24 +164,23 @@ def save_avatar(username: str, upload: UploadFile, previous_path: str | None) ->
     @param previous_path: Existing public URL to delete after a successful save.
     @returns Public HTTPS URL for the new avatar.
     """
-    content_type = (upload.content_type or "").lower()
-    ext = ALLOWED_CONTENT_TYPES.get(content_type)
-    if ext is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Avatar must be a JPEG, PNG, WebP, or GIF image",
-        )
-
-    data = upload.file.read(MAX_IMAGE_BYTES + 1)
+    data = upload.file.read(MAX_ANIMATED_BYTES + 1)
     if not data:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded file is empty",
         )
-    if len(data) > MAX_IMAGE_BYTES:
+    detected = _detect_image(data)
+    if detected is None:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Avatar must be 2 MB or smaller",
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Avatar must be a JPEG, PNG, WebP, or GIF image",
+        )
+    content_type, ext, max_bytes = detected
+    if len(data) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"This avatar must be {max_bytes // (1024 * 1024)} MB or smaller",
         )
 
     key = f"{AVATAR_KEY_PREFIX}{safe_stem(username)}_{uuid.uuid4().hex[:8]}{ext}"

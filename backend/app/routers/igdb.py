@@ -12,7 +12,7 @@ router = APIRouter(prefix="/igdb", tags=["igdb"])
 def search_igdb_games(name: str = Query(..., min_length=1)):
     """Return up to 100 IGDB title matches without fetching their full details."""
     try:
-        return igdb_service.search_games_by_name(name)
+        return igdb_service.lookup_games(name)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except httpx.HTTPError as e:

@@ -16,8 +16,7 @@ import {
 } from '@/redux/api';
 import { useT } from '@/i18n';
 
-const SEARCH_DEBOUNCE_MS = 650;
-const MIN_QUERY_LENGTH = 3;
+const SEARCH_DEBOUNCE_MS = 400;
 // Listbox padding is 8px on each end; a single-line option is 36px.
 const VISIBLE_RESULT_ROWS = 5;
 const LISTBOX_MAX_HEIGHT = 16 + 36 * VISIBLE_RESULT_ROWS;
@@ -64,7 +63,9 @@ export function TmdbTitleSearch({
   const [fetchTitle, titleState] = useLazyFetchTmdbTitleQuery();
   const [results, setResults] = useState<TmdbSearchResult[]>([]);
   const [selected, setSelected] = useState<TmdbSearchResult | null>(null);
+  // From the first keystroke on, so waiting never looks like "nothing found".
   const [isSearching, setIsSearching] = useState(false);
+  const [searchedQuery, setSearchedQuery] = useState<string | null>(null);
   const searchRequestIdRef = useRef(0);
   const detailRequestIdRef = useRef(0);
   const detailRequestRef = useRef<ReturnType<typeof fetchTitle> | null>(null);
@@ -74,7 +75,7 @@ export function TmdbTitleSearch({
 
     const query = title.trim();
     if (
-      query.length < MIN_QUERY_LENGTH ||
+      !query ||
       (skipSearchForTitle && query.toLowerCase() === skipSearchForTitle.trim().toLowerCase())
     ) {
       return;
@@ -84,14 +85,17 @@ export function TmdbTitleSearch({
     let request: ReturnType<typeof searchTitles> | undefined;
     const timer = window.setTimeout(() => {
       setIsSearching(true);
-      request = searchTitles({ name: query, mediaType });
+      request = searchTitles({ name: query, mediaType }, true);
       void request
         .unwrap()
         .then((matches) => {
-          if (requestId === searchRequestIdRef.current) setResults(matches);
+          if (requestId !== searchRequestIdRef.current) return;
+          setResults(matches);
+          setSearchedQuery(query);
         })
         .catch((error: unknown) => {
           if (requestId !== searchRequestIdRef.current || isAbortError(error)) return;
+          setResults([]);
           onError(error);
         })
         .finally(() => {
@@ -147,9 +151,10 @@ export function TmdbTitleSearch({
       filterOptions={(options) => options}
       slotProps={{ listbox: { sx: { maxHeight: LISTBOX_MAX_HEIGHT, '& .MuiAutocomplete-option': { overflowWrap: 'anywhere' } } } }}
       loading={isSearching}
+      loadingText={t('modal.search.searching')}
       noOptionsText={
-        title.trim().length < MIN_QUERY_LENGTH
-          ? t('modal.search.minChars')
+        title.trim() !== searchedQuery
+          ? t('modal.search.typeToSearch')
           : mediaType === 'Movie'
             ? t('modal.search.noMovies')
             : t('modal.search.noShows')
@@ -162,8 +167,11 @@ export function TmdbTitleSearch({
         detailRequestRef.current?.abort();
         detailRequestRef.current = null;
         setSelected(null);
-        setResults([]);
-        setIsSearching(false);
+        const query = value.trim().toLowerCase();
+        const willSearch = query !== '' && query !== skipSearchForTitle?.trim().toLowerCase();
+        // Earlier results stay visible until the new ones arrive.
+        if (!willSearch) setResults([]);
+        setIsSearching(willSearch);
         onSelectionChange(null, false);
         onTitleChange(value, hadSelection);
       }}

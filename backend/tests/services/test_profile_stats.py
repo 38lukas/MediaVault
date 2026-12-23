@@ -4,6 +4,7 @@ from app import models
 from app.services.profile_stats import (
     completion_year,
     finished_counts,
+    finished_counts_by_year,
     journal_streaks,
     last_activity,
     consumed_minutes,
@@ -34,6 +35,12 @@ def test_finished_counts_by_type_and_year():
     assert (all_time.total, all_time.game, all_time.movie, all_time.book) == (4, 2, 1, 1)
     in_2025 = finished_counts(entries, year=2025)
     assert (in_2025.total, in_2025.game, in_2025.movie, in_2025.book) == (2, 1, 0, 1)
+    # The undated movie counts only in the all-time total; the unfinished game nowhere.
+    by_year = finished_counts_by_year(entries)
+    assert list(by_year) == [2025, 2024]
+    assert by_year[2025] == in_2025
+    assert by_year[2024].total == 1
+    assert finished_counts_by_year([]) == {}
 
 
 def test_last_activity_is_latest_of_journal_start_and_finish():

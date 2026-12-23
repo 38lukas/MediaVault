@@ -80,3 +80,72 @@ def test_cover_by_name_without_match(api):
     api[ol.OPEN_LIBRARY_SEARCH_URL] = {"docs": []}
     with pytest.raises(LookupError):
         ol.fetch_cover_by_name("nothing")
+
+
+@pytest.fixture
+def lookup(monkeypatch):
+    """Answer the lookups one after another; errors are raised."""
+    sent: list[str] = []
+    answers: list = []
+
+    def fake_get(url, params=None):
+        sent.append(params["q"])
+        answer = answers.pop(0) if answers else []
+        if isinstance(answer, Exception):
+            raise answer
+        return {"docs": answer}
+
+    monkeypatch.setattr(ol, "_get_open_library", fake_get)
+    return sent, answers
+
+
+def book(work, title, editions=50):
+    return {"key": f"/works/OL{work}W", "title": title, "edition_count": editions, "first_publish_year": 2000}
+
+
+@pytest.mark.parametrize("typed, query", [
+    ("Harry Potte", "title_suggest:((harry*) AND (potte*))"),
+    ("the hobbi", "title_suggest:(the AND (hobbi*))"),
+    ("it", "title_suggest:(it)"),
+    ("harry p", "title_suggest:(((harry*) AND p) OR ((harry*)))"),
+    ("Enders Game", "title_suggest:((enders* OR ender's) AND (game*))"),
+    ('NOT "x") OR *:*', "title_suggest:(((not*) AND x AND or) OR ((not*) AND x))"),
+])
+def test_lookup_query(lookup, typed, query):
+    sent, answers = lookup
+    answers.append([book(1, typed)])
+    ol.lookup_books(typed)
+    assert sent == [query]
+
+
+def test_lookup_ranks_by_fit_and_editions(lookup):
+    sent, answers = lookup
+    answers.append([book(1, "Unrelated", 900), book(2, "Dune Messiah", 101), book(3, "Dune", 7), book(4, "Children of Dune", 300)])
+    results = ol.lookup_books("dune")
+    assert [r["name"] for r in results] == ["Dune", "Children of Dune", "Dune Messiah", "Unrelated"]
+    assert results[0] == {"id": "OL3W", "name": "Dune", "first_publish_year": 2000}
+    assert len(sent) == 1
+
+
+def test_lookup_retries_with_other_spaces(lookup):
+    sent, answers = lookup
+    answers += [[book(1, "Starwars Notebook", 1)], [book(2, "Star Wars", 60), book(3, "Stars at Wars", 60)]]
+    assert [r["name"] for r in ol.lookup_books("starwars")] == ["Star Wars", "Starwars Notebook"]
+    assert '("star wars")' in sent[1]
+
+
+def test_lookup_errors(lookup):
+    _, answers = lookup
+    answers += [[book(1, "Starwars Notebook", 1)], httpx.ReadTimeout("slow")]
+    assert len(ol.lookup_books("starwars")) == 1
+    answers.append(httpx.ConnectError("down"))
+    with pytest.raises(httpx.ConnectError):
+        ol.lookup_books("dune")
+    with pytest.raises(ValueError):
+        ol.lookup_books(" ")
+
+
+def test_lookup_skips_articles_alone(lookup):
+    sent, _ = lookup
+    assert ol.lookup_books("The") == ol.lookup_books("?!") == []
+    assert sent == []

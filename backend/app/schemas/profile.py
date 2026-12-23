@@ -152,6 +152,7 @@ class ProfileStatsResponse(BaseModel):
     finished: FinishedCounts
     finished_this_year: FinishedCounts
     finished_year: int
+    finished_by_year: dict[int, FinishedCounts] = {}  # Only years with a dated completion.
     rating_distribution: list[RatingBucket]
     unrated_count: int
     recent_activity: list[MediaEntryResponse]
