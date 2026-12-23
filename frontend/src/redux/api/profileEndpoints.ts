@@ -2,6 +2,7 @@ import type {
   AchievementRarity,
   FavoriteCategory,
   FavoriteGroup,
+  LibraryValue,
   ProfileStats,
   YearRecap,
 } from '@/types/profile';
@@ -31,6 +32,10 @@ export const profileEndpoints = mediaApi.injectEndpoints({
       query: () => '/profile/stats',
       providesTags: ['ProfileStats'],
     }),
+    getLibraryValue: builder.query<LibraryValue, void>({
+      query: () => '/profile/library-value',
+      providesTags: ['ProfileStats'],
+    }),
     // Own tag, so favorite edits don't refetch it; entry changes invalidate it.
     getYearRecap: builder.query<YearRecap, number>({
       query: (year) => ({ url: '/profile/recap', params: { year } }),
@@ -53,6 +58,7 @@ export const profileEndpoints = mediaApi.injectEndpoints({
 });
 
 export const {
+  useGetLibraryValueQuery,
   useGetProfileStatsQuery,
   useGetYearRecapQuery,
   useUpdateFavoriteSlotMutation,

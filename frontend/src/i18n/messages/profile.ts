@@ -15,6 +15,11 @@ export const profileMessages = {
   'profile.longestStreak': { en: 'Best streak', de: 'Beste Serie' },
   'profile.hours': { en: '{count} h', de: '{count} Std.' },
   'profile.hoursConsumed': { en: 'Consumed', de: 'Konsumiert' },
+  'profile.libraryValue': { en: 'Library value', de: 'Bibliothekswert' },
+  'profile.libraryValueHint': {
+    en: 'Regular Steam prices, known for {priced} of {games} games',
+    de: 'Normalpreise bei Steam, bekannt für {priced} von {games} Spielen',
+  },
   'profile.hours.games': { en: 'Games: {count} h', de: 'Spiele: {count} Std.' },
   'profile.hours.movies': { en: 'Movies: {count} h', de: 'Filme: {count} Std.' },
   'profile.hours.series': { en: 'Series: {count} h', de: 'Serien: {count} Std.' },

@@ -88,6 +88,13 @@ export interface FavoriteGroup {
 }
 
 // Headline numbers under the profile name.
+// What the user's games cost on Steam without a discount.
+export interface LibraryValue {
+  cents: number;
+  priced: number; // Games with a price.
+  games: number;
+}
+
 export interface ProfileHighlights {
   joined_date: string | null; // YYYY-MM-DD
   active_days: number;

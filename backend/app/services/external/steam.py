@@ -40,6 +40,7 @@ class OwnedGame:
 class Price:
     discount_percent: int
     cents: int
+    regular_cents: int = 0  # Without the discount.
 
 
 def _api_key(api_key: Optional[str] = None) -> str:
@@ -144,5 +145,5 @@ def fetch_prices(app_ids: list[int]) -> dict[int, Price]:
             data = details.get("data")
             price = data.get("price_overview") if isinstance(data, dict) else None  # An empty list without a price.
             if price:
-                found[int(app_id)] = Price(price["discount_percent"], price["final"])
+                found[int(app_id)] = Price(price["discount_percent"], price["final"], price["initial"])
     return found

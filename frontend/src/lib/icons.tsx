@@ -101,6 +101,7 @@ export { default as DeleteOutlinedIcon } from '@mui/icons-material/DeleteOutline
 export { default as DownloadIcon } from '@mui/icons-material/Download';
 export { default as DragIndicatorIcon } from '@mui/icons-material/DragIndicator';
 export { default as EditOutlinedIcon } from '@mui/icons-material/EditOutlined';
+export { default as PaymentsOutlinedIcon } from '@mui/icons-material/PaymentsOutlined';
 export { default as LocalOfferOutlinedIcon } from '@mui/icons-material/LocalOfferOutlined';
 export { default as ExpandMoreIcon } from '@mui/icons-material/ExpandMore';
 export { default as FavoriteBorderIcon } from '@mui/icons-material/FavoriteBorder';

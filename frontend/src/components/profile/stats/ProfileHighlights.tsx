@@ -1,21 +1,24 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Box, Tooltip, Typography } from '@mui/material';
+import { Box, Skeleton, Tooltip, Typography } from '@mui/material';
 import {
   EventAvailableOutlinedIcon,
   LocalFireDepartmentOutlinedIcon,
+  PaymentsOutlinedIcon,
   ScheduleOutlinedIcon,
   WhatshotOutlinedIcon,
 } from '@/lib/icons';
 import { useLocale, useT } from '@/i18n';
 import { palette } from '@/lib/palette';
+import { useGetLibraryValueQuery } from '@/redux/api';
+import { useAppSelector } from '@/redux/hooks';
 import type { ProfileHighlights as Highlights } from '@/types/profile';
 
 // One key figure: value over a small label; accent marks the live streak.
 function Figure({ icon, value, label, title, accent = false }: {
   icon: ReactNode;
-  value: string;
+  value: ReactNode;
   label: string;
   title?: string;
   accent?: boolean;
@@ -57,12 +60,14 @@ const CONSUMED_TYPES = [
   { key: 'anime', label: 'profile.hours.anime' },
 ] as const;
 
-// Headline numbers beside the profile name: joined, streaks, hours consumed (all timed media types).
+// Headline numbers beside the profile name: joined, streaks, hours consumed (all timed media types), and what the own games are worth.
 export function ProfileHighlights({ highlights }: { highlights: Highlights }) {
   const t = useT();
   const locale = useLocale();
   const { joined_date, current_streak, longest_streak, consumed } = highlights;
   const hours = Math.round(consumed.total / 60);
+  const viewingAs = useAppSelector((state) => state.auth.viewingAs);
+  const { data: worth, isLoading: worthLoading } = useGetLibraryValueQuery(undefined, { skip: viewingAs != null });
   // Per-type breakdown for the tooltip, e.g. "Games: 120 h · Movies: 45 h".
   const breakdown = CONSUMED_TYPES.filter(({ key }) => consumed[key] >= 60)
     .map(({ key, label }) =>
@@ -115,6 +120,21 @@ export function ProfileHighlights({ highlights }: { highlights: Highlights }) {
           value={t('profile.hours', { count: hours.toLocaleString(locale) })}
           label={t('profile.hoursConsumed')}
           title={breakdown || undefined}
+        />
+      )}
+      {/* New prices take seconds the first time; the placeholder keeps the other figures in place. */}
+      {(worthLoading || (worth && worth.cents > 0)) && (
+        <Figure
+          icon={<PaymentsOutlinedIcon />}
+          value={
+            worth ? (
+              (worth.cents / 100).toLocaleString(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+            ) : (
+              <Skeleton width={72} />
+            )
+          }
+          label={t('profile.libraryValue')}
+          title={worth && t('profile.libraryValueHint', { priced: worth.priced, games: worth.games })}
         />
       )}
     </Box>

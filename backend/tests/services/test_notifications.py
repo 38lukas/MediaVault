@@ -5,6 +5,7 @@ import pytest
 
 from app import models
 from app.services import notifications
+from app.services.external import steam
 from app.services.external.steam import Price
 from app.services.notifications import Entry, Sale, find_news, find_sales
 from tests.fakes import add_entry, add_user
@@ -49,7 +50,7 @@ def provider(monkeypatch):
             raise days["prices"]
         return {i: days["prices"][i] for i in app_ids if i in days["prices"]}
 
-    monkeypatch.setattr(notifications.steam, "fetch_prices", fetch_prices)
+    monkeypatch.setattr(steam, "fetch_prices", fetch_prices)
     return days
 
 

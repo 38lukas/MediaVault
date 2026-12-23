@@ -38,6 +38,12 @@ class ConsumedMinutes(BaseModel):
     anime: int
 
 
+class LibraryValueResponse(BaseModel):
+    cents: int  # Euro cents.
+    priced: int  # Games with a price.
+    games: int
+
+
 class ProfileHighlights(BaseModel):
     """Small headline numbers shown under the profile name."""
 

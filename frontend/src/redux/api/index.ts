@@ -68,6 +68,7 @@ export {
 } from './entriesEndpoints';
 
 export {
+  useGetLibraryValueQuery,
   useGetProfileStatsQuery,
   useGetYearRecapQuery,
   useUpdateFavoriteSlotMutation,

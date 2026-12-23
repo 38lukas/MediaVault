@@ -23,6 +23,7 @@ benannt wird.
   einzeln ein- und ausschalten, mit Vorschau.
 - Profil: Bewertungen ohne Kasten, „Abgeschlossen“ mit Jahresauswahl und „Bibliothek nach
   Status“ als kompakte Karten mit Anteilsbalken nebeneinander, neuer Hover bei den Favoriten.
+- Profil: Bibliothekswert, also was deine Spiele ohne Rabatt bei Steam kosten.
 - Aufklappbare Abschnitte in Bibliothek und Erfolgen ruhiger gestaltet, mit Animation beim Auf- und
   Zuklappen; die ganze Zeile ist klickbar.
 - Neuer Profil-Hintergrund „Eisnacht“ mit passendem Avatar-Rahmen „Eis“.

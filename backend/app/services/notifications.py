@@ -15,7 +15,8 @@ from app import models
 from app.core.database import SessionLocal
 from app.enums import MediaStatus, MediaType
 from app.models.notification import DEFAULT_MIN_DISCOUNT
-from app.services.external import igdb, steam, tmdb
+from app.services.external import igdb, tmdb
+from app.services.game_prices import steam_prices
 from app.services.library_repair import parse_provider_id
 
 logger = logging.getLogger(__name__)
@@ -166,17 +167,16 @@ def find_sales(entries: list[Entry], min_discount: int) -> dict[int, Sale] | Non
     if not wished:
         return {}
     try:
-        apps = igdb.steam_apps_for_games(sorted(set(wished.values())))
-        prices = steam.fetch_prices(sorted({app_id for app_ids in apps.values() for app_id in app_ids}))
+        prices = steam_prices(set(wished.values()))
     except (httpx.HTTPError, ValueError) as error:
         logger.warning("Notification lookup of sales failed: %s", error)
         return None
     sales: dict[int, Sale] = {}
     for entry_id, game_id in wished.items():
-        # A game can have several apps (old editions, demos); the first one with a price is the one sold.
-        app_id = next((app_id for app_id in apps.get(game_id, []) if app_id in prices), None)
-        if app_id is not None and prices[app_id].discount_percent >= min_discount:
-            sales[entry_id] = Sale(app_id, prices[app_id].discount_percent, prices[app_id].cents)
+        if game_id in prices:
+            app_id, price = prices[game_id]
+            if price.discount_percent >= min_discount:
+                sales[entry_id] = Sale(app_id, price.discount_percent, price.cents)
     return sales
 
 

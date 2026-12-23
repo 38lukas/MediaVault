@@ -74,7 +74,7 @@ def test_missing_api_key(monkeypatch):
 
 def test_prices_in_chunks_without_unpriced_apps(monkeypatch):
     answer = {
-        "10": {"success": True, "data": {"price_overview": {"currency": "EUR", "final": 839, "discount_percent": 40}}},
+        "10": {"success": True, "data": {"price_overview": {"currency": "EUR", "initial": 1399, "final": 839, "discount_percent": 40}}},
         "20": {"success": True, "data": []},
         "30": {"success": False},
     }
@@ -88,7 +88,7 @@ def test_prices_in_chunks_without_unpriced_apps(monkeypatch):
             return answer
 
     monkeypatch.setattr(steam.httpx, "get", lambda url, params, timeout: sent.append(params["appids"]) or Response())
-    assert steam.fetch_prices(list(range(1, 151))) == {10: steam.Price(40, 839)}
+    assert steam.fetch_prices(list(range(1, 151))) == {10: steam.Price(40, 839, 1399)}
     assert [len(ids.split(",")) for ids in sent] == [100, 50]
     answer = None
     with pytest.raises(ValueError):

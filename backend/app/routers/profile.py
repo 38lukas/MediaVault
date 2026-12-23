@@ -12,7 +12,7 @@ from app.core.dependencies import get_current_username
 from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app import models, schemas
 from app.schemas.user import AvatarFrame, ProfileBackground, known_or_none
-from app.services import achievements, profile_stats, year_recap
+from app.services import achievements, game_prices, profile_stats, year_recap
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -24,6 +24,12 @@ def get_profile_stats(
 ):
     """Aggregate finished counts, rating histogram, and recently active entries."""
     return build_profile_stats(db, username)
+
+
+@router.get("/library-value", response_model=schemas.LibraryValueResponse)
+def get_library_value(db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    """What the user's games cost on Steam. Apart from the stats, because new prices take seconds to load."""
+    return game_prices.library_value(db, username)
 
 
 @router.get("/recap", response_model=schemas.YearRecapResponse)
