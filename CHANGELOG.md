@@ -17,6 +17,7 @@ benannt wird.
 - Einstellungen neu geordnet: feste Bereiche links, Unterseiten als Reiter,
   Erklärungen hinter einem kleinen i. Neuer Bereich „Design“ mit Akzentfarbe, Hintergründen und
   Avatar-Rahmen an einem Ort.
+- Einstellungen › Über: Datenquellen mit den Hinweisen, die TMDB und JustWatch verlangen.
 - Einstellungen › Konto › Backup: alle Einträge, Listen, Favoriten und Einstellungen als Datei
   herunterladen.
 - Einstellungen › Bibliothek › Karten: Titel, Bewertung, Status, Datum und Symbole auf den Karten

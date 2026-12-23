@@ -10,6 +10,7 @@ import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 import { useGetUserSettingsQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
+import { AboutPage } from './AboutPage';
 import { AccountPage } from './AccountPage';
 import { DesignPage } from './DesignPage';
 import { InfoMark } from './parts';
@@ -37,6 +38,7 @@ const PAGES: Record<Exclude<SettingsPageId, 'library' | 'steam'>, ComponentType>
   'steam-connection': SteamConnectionPage,
   'steam-sync': SteamSyncPage,
   'steam-ignored': SteamIgnoredPage,
+  about: AboutPage,
 };
 
 const hasContent = (page: SettingsPageId): page is keyof typeof PAGES => page in PAGES;

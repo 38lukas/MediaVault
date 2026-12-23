@@ -184,6 +184,23 @@ export const settingsMessages = {
   'settings.steam.groupFlow': { en: 'Process', de: 'Ablauf' },
   'settings.steam.groupChanges': { en: 'What Steam may change', de: 'Was Steam ändern darf' },
 
+  'settings.page.about': { en: 'About', de: 'Über' },
+  'settings.hint.about': { en: 'Where the data comes from.', de: 'Woher die Daten kommen.' },
+  'settings.about.sources': { en: 'Data sources', de: 'Datenquellen' },
+  'settings.about.tmdb': {
+    en: 'Details and images of movies, series and anime.',
+    de: 'Details und Bilder von Filmen, Serien und Anime.',
+  },
+  'settings.about.justwatch': {
+    en: 'Where movies and series can be streamed, provided through TMDB.',
+    de: 'Wo Filme und Serien laufen, bereitgestellt über TMDB.',
+  },
+  'settings.about.igdb': { en: 'Details and covers of games.', de: 'Details und Cover von Spielen.' },
+  'settings.about.openlibrary': { en: 'Details and covers of books.', de: 'Details und Cover von Büchern.' },
+  'settings.about.steam': {
+    en: 'Playtime and prices. MediaVault is not affiliated with Valve or Steam.',
+    de: 'Spielzeiten und Preise. MediaVault steht in keiner Verbindung zu Valve oder Steam.',
+  },
   'settings.unpriced.title': { en: 'Without a Steam price', de: 'Ohne Steam-Preis' },
   'settings.unpriced.hint': {
     en: 'Games missing from the library value on your profile, and why. Click one to open the entry.',

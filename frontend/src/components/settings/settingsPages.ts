@@ -1,5 +1,5 @@
 import type { ElementType } from 'react';
-import { BookshelfIcon, NotificationsOutlinedIcon, PaletteIcon, PersonIcon, PersonOutlinedIcon, SyncIcon } from '@/lib/icons';
+import { BookshelfIcon, InfoOutlinedIcon, NotificationsOutlinedIcon, PaletteIcon, PersonIcon, PersonOutlinedIcon, SyncIcon } from '@/lib/icons';
 
 // The settings in two levels: areas, and inside them pages with one topic each. An area without pages is a
 // page itself. The ids are the ?page= values; labels: "settings.page.<id>", explanations: "settings.hint.<id>".
@@ -10,6 +10,7 @@ export const SETTINGS_AREAS = [
   { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-cards', 'library-check'] },
   { id: 'notifications', icon: NotificationsOutlinedIcon, pages: [] },
   { id: 'steam', icon: SyncIcon, pages: ['steam-connection', 'steam-sync', 'steam-ignored'] },
+  { id: 'about', icon: InfoOutlinedIcon, pages: [] },
 ] as const satisfies { id: string; icon: ElementType; pages: string[] }[];
 
 export type SettingsArea = (typeof SETTINGS_AREAS)[number];
