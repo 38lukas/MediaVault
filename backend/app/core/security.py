@@ -51,6 +51,16 @@ def check_user_password(user: models.User, password: str) -> bool:
     return bool(user.password_hash) and verify_password(password, user.password_hash)
 
 
+def username_problem(username: str) -> str | None:
+    """Reason a new username is not acceptable, or None if it is fine. Not for logins: old names stay valid."""
+    if len(username) > MAX_USERNAME_LENGTH:
+        return f"Username must be at most {MAX_USERNAME_LENGTH} characters"
+    # A slash breaks the /friends/{username} routes.
+    if "/" in username or not username.isprintable():
+        return "Username contains characters that are not allowed"
+    return None
+
+
 def password_problem(password: str) -> str | None:
     """Reason a new password is not acceptable, or None if it is fine."""
     if len(password) < MIN_PASSWORD_LENGTH:
@@ -60,6 +70,7 @@ def password_problem(password: str) -> str | None:
     return None
 
 
+MAX_USERNAME_LENGTH = 32
 TOKEN_LIFETIME = timedelta(days=60)
 TOKEN_ALGORITHM = "HS256"
 MIN_SECRET_LENGTH = 32

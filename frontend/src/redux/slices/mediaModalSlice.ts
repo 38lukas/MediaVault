@@ -71,6 +71,8 @@ interface MediaModalState {
   editingItem: MediaItem | null;
   activeTab: MediaModalTab;
   form: MediaForm;
+  // The form as it was opened, to notice unsaved changes.
+  openedForm: MediaForm;
   // IGDB / TMDB / Open Library search result picked, and whether its details are still loading.
   lookupSelected: boolean;
   lookupLoading: boolean;
@@ -82,6 +84,7 @@ const initialState: MediaModalState = {
   editingItem: null,
   activeTab: 'overview',
   form: INITIAL_MEDIA_FORM,
+  openedForm: INITIAL_MEDIA_FORM,
   lookupSelected: false,
   lookupLoading: false,
   fetchError: null,
@@ -128,6 +131,8 @@ function formFieldsFromTmdb(result: TmdbLookup): Partial<MediaForm> {
     originalTitle: result.original_title ?? '',
   };
 }
+
+const isShowType = (type: MediaType) => type === 'Series' || type === 'Anime';
 
 // Adds YYYY-MM-DD keys to playedDates (sorted, unique).
 function withPlayedDates(dates: string[], ...keys: Array<string | null | undefined>): string[] {
@@ -206,11 +211,13 @@ const mediaModalSlice = createSlice({
       return { ...initialState, isOpen: true };
     },
     openEditMediaModal(_state, action: PayloadAction<MediaItem>) {
+      const form = formFromItem(action.payload);
       return {
         ...initialState,
         isOpen: true,
         editingItem: action.payload,
-        form: formFromItem(action.payload),
+        form,
+        openedForm: form,
       };
     },
     closeMediaModal(state) {
@@ -226,12 +233,42 @@ const mediaModalSlice = createSlice({
         syncMilestoneDates(state.form);
       }
     },
+    // Start / finish day from a date field. The day it replaces leaves the journal again, unless it
+    // was already logged when the entry was opened or carries data of its own.
+    setMilestone(
+      state,
+      action: PayloadAction<{ field: 'startedAt' | 'finishedAt'; value: string }>,
+    ) {
+      const { field, value } = action.payload;
+      const { form, openedForm } = state;
+      const previous = form[field];
+      form[field] = value;
+      const other = field === 'startedAt' ? form.finishedAt : form.startedAt;
+      if (
+        previous &&
+        previous !== value &&
+        previous !== other &&
+        !openedForm.playedDates.includes(previous) &&
+        !form.rewatchDates.includes(previous) &&
+        !form.playedMinutes[previous] &&
+        !form.watchedEpisodes[previous]
+      ) {
+        form.playedDates = form.playedDates.filter((day) => day !== previous);
+      }
+      syncMilestoneDates(form);
+    },
     setMediaType(state, action: PayloadAction<MediaType>) {
       const type = action.payload;
       const form = state.form;
       if (type !== form.mediaType) {
-        Object.assign(form, METADATA_FIELDS_RESET);
-        form.externalId = form.externalId.replace(/^(tmdb_tv_\d+)_s\d+$/, '$1');
+        // Game/DLC and Series/Anime share their details, so switching between them keeps everything.
+        const sameKind =
+          (isGameType(type) && isGameType(form.mediaType)) ||
+          (isShowType(type) && isShowType(form.mediaType));
+        if (!sameKind) {
+          Object.assign(form, METADATA_FIELDS_RESET);
+          form.externalId = form.externalId.replace(/^(tmdb_tv_\d+)_s\d+$/, '$1');
+        }
         state.lookupSelected = false;
         state.lookupLoading = false;
       }
@@ -240,7 +277,7 @@ const mediaModalSlice = createSlice({
         form.playtimeMinutes = '';
         form.playedMinutes = {};
       }
-      if (type !== 'Series' && type !== 'Anime') {
+      if (!isShowType(type)) {
         form.watchedEpisodes = {};
         form.episodesAdjustment = 0;
       }
@@ -386,6 +423,7 @@ export const {
   closeMediaModal,
   setMediaModalTab,
   patchForm,
+  setMilestone,
   setMediaType,
   setFetchError,
   lookupTitleChanged,

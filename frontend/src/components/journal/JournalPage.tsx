@@ -259,9 +259,9 @@ export function JournalPage() {
         </Box>
 
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {thisMonthLogs} {thisMonthLogs === 1 ? 'entry' : 'entries'} logged in {MONTHS[view.month]}
+          {t('journal.monthEntries', { count: thisMonthLogs, month: MONTHS[view.month] })}
           {' · '}
-          {thisMonthDays} {thisMonthDays === 1 ? 'day' : 'days'}
+          {t('journal.monthDays', { count: thisMonthDays })}
         </Typography>
       </Stack>
     </>

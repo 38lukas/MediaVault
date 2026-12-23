@@ -15,6 +15,8 @@ export const commonMessages = {
   'common.add': { en: 'Add', de: 'Hinzufügen' },
   'common.search': { en: 'Search', de: 'Suchen' },
   'common.loading': { en: 'Loading…', de: 'Lädt…' },
+  'common.retry': { en: 'Try again', de: 'Erneut versuchen' },
+  'common.saveFailed': { en: 'Your changes could not be saved', de: 'Deine Änderungen konnten nicht gespeichert werden' },
   'common.noDate': { en: 'No date', de: 'Kein Datum' },
 
   // Loader texts

@@ -6,7 +6,7 @@ import { Box, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
 import { useLocale, useT, type TFunction } from '@/i18n';
 import { palette } from '@/lib/palette';
-import { isGameType, mediaDisplayTitle, type MediaItem } from '@/types/media';
+import { countsAsFinished, isGameType, mediaDisplayTitle, type MediaItem } from '@/types/media';
 
 interface ActivityLogListProps {
   items: MediaItem[];
@@ -56,7 +56,7 @@ function simpleLogWord(t: TFunction, mediaType: string): string {
 function logLabel(t: TFunction, item: MediaItem, day: string): string {
   const parts: string[] = [];
   if (dateKeyOf(item.started_at) === day) parts.push(t('activity.started'));
-  if (dateKeyOf(item.finished_at) === day) parts.push(t('activity.finished'));
+  if (countsAsFinished(item.status) && dateKeyOf(item.finished_at) === day) parts.push(t('activity.finished'));
   if ((item.rewatch_dates ?? []).some((raw) => dateKeyOf(raw) === day)) {
     parts.push(replayWord(t, item.media_type));
   }
@@ -146,7 +146,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                   // Phones: day, cover, then title with the meta line (status, platform, playtime) below it.
                   gridTemplateColumns: {
                     xs: '28px 36px minmax(0, 1fr)',
-                    sm: '28px 36px minmax(0, 1fr) 13rem 6.5rem 18rem',
+                    md: '28px 36px minmax(0, 1fr) 13rem 6.5rem 18rem',
                   },
                   columnGap: { xs: 1.5, sm: 2 },
                   minHeight: 44,
@@ -162,7 +162,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                 <Typography
                   component="span"
                   sx={{
-                    gridRow: { xs: '1 / span 2', sm: 'auto' },
+                    gridRow: { xs: '1 / span 2', md: 'auto' },
                     width: 28,
                     flexShrink: 0,
                     textAlign: 'right',
@@ -175,7 +175,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                 </Typography>
                 <Box
                   sx={{
-                    gridRow: { xs: '1 / span 2', sm: 'auto' },
+                    gridRow: { xs: '1 / span 2', md: 'auto' },
                     width: 36,
                     height: 54,
                     flexShrink: 0,
@@ -187,6 +187,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                   {row.item.poster_path ? (
                     <Box
                       component="img"
+                      loading="lazy"
                       src={row.item.poster_path}
                       alt=""
                       draggable={false}
@@ -211,7 +212,7 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                   sx={{
                     flex: 1,
                     minWidth: 0,
-                    alignSelf: { xs: 'end', sm: 'stretch' },
+                    alignSelf: { xs: 'end', md: 'stretch' },
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
@@ -237,11 +238,11 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                     </Box>
                   )}
                 </Box>
-                {/* Phones: one wrapped meta line under the title; from sm the three values are grid columns. */}
+                {/* Phones: one wrapped meta line under the title; from md the three values are grid columns. */}
                 <Box
                   sx={{
-                    gridColumn: { xs: 3, sm: 'auto' },
-                    display: { xs: 'flex', sm: 'contents' },
+                    gridColumn: { xs: 3, md: 'auto' },
+                    display: { xs: 'flex', md: 'contents' },
                     flexWrap: 'wrap',
                     alignItems: 'baseline',
                     columnGap: 1.25,
@@ -250,22 +251,22 @@ export function ActivityLogList({ items, onItemClick }: ActivityLogListProps) {
                 >
                   <Typography
                     variant="body2"
-                    sx={{ pl: { sm: 1 }, order: { xs: 1, sm: 0 }, '&:empty': { display: { xs: 'none', sm: 'block' } } }}
+                    sx={{ pl: { md: 1 }, order: { xs: 1, md: 0 }, '&:empty': { display: { xs: 'none', md: 'block' } } }}
                   >
                     {platform}
                   </Typography>
                   <Typography
                     variant="body2"
                     color="text.secondary"
-                    sx={{ order: { xs: 2, sm: 0 }, '&:empty': { display: { xs: 'none', sm: 'block' } } }}
+                    sx={{ order: { xs: 2, md: 0 }, '&:empty': { display: { xs: 'none', md: 'block' } } }}
                   >
                     {playtime}
                   </Typography>
                   <Typography
                     component="span"
                     sx={{
-                      textAlign: { sm: 'right' },
-                      whiteSpace: { xs: 'normal', sm: 'nowrap' },
+                      textAlign: { md: 'right' },
+                      whiteSpace: { xs: 'normal', md: 'nowrap' },
                       fontWeight: 600,
                       fontSize: '0.875rem',
                       color: palette.primary,

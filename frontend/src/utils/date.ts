@@ -25,6 +25,7 @@ export function formatDisplayDate(value?: string | null, locale?: string): strin
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    timeZone: 'UTC', // Dates are stored as midnight UTC; local time would show the day before in America.
   });
 }
 

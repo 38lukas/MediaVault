@@ -139,7 +139,7 @@ def delete_avatar_file(public_path: str | None) -> None:
         return
 
 
-async def save_avatar(username: str, upload: UploadFile, previous_path: str | None) -> str:
+def save_avatar(username: str, upload: UploadFile, previous_path: str | None) -> str:
     """Validate and upload an avatar to S3; replace any previous object.
 
     @param username: Account username (used in the object key).
@@ -155,7 +155,7 @@ async def save_avatar(username: str, upload: UploadFile, previous_path: str | No
             detail="Avatar must be a JPEG, PNG, WebP, or GIF image",
         )
 
-    data = await upload.read()
+    data = upload.file.read(MAX_IMAGE_BYTES + 1)
     if not data:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

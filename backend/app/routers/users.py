@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
-from app.core.security import check_user_password, create_access_token, hash_password, password_problem
+from app.core.security import check_user_password, create_access_token, hash_password, password_problem, username_problem
 from app import models, schemas
 from app.services.avatars import save_avatar
 
@@ -41,14 +41,14 @@ def update_user_settings(
 
 
 @router.post("/avatar", response_model=schemas.UserSettingsResponse)
-async def upload_avatar(
+def upload_avatar(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     username: str = Depends(get_current_username),
 ):
     """Upload an avatar for the logged-in user and persist its public URL."""
     user = db.query(models.User).filter(models.User.username == username).first()
-    user.avatar_path = await save_avatar(
+    user.avatar_path = save_avatar(
         username,
         file,
         user.avatar_path,
@@ -85,6 +85,9 @@ def update_account(
     # Validates if the new username is already taken
     new_username = payload.new_username.strip() if payload.new_username else ""
     if new_username and new_username != username:
+        problem = username_problem(new_username)
+        if problem:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
         taken = db.query(models.User).filter(models.User.username == new_username).first()
         if taken is not None:
             raise HTTPException(

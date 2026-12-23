@@ -93,8 +93,8 @@ export function ProgressBar({
           background:
             rarity === 'Mythic'
               ? 'linear-gradient(90deg, #ff4fd8, #7a5cff, #3de0ff, #ffe14a)'
-              : `linear-gradient(90deg, ${color}99, ${color})`,
-          boxShadow: `0 0 8px ${color}66`,
+              : `linear-gradient(90deg, color-mix(in srgb, ${color} 60%, transparent), ${color})`,
+          boxShadow: `0 0 8px color-mix(in srgb, ${color} 40%, transparent)`,
           transition: 'width 0.6s ease',
         }}
       />

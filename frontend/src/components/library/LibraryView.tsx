@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { Alert, Box, Stack } from '@mui/material';
+import { Alert, Box, Button, Stack } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { MediaGrid } from '@/components/media/MediaGrid';
 import { SectionDivider } from '@/components/common/SectionDivider';
@@ -48,6 +48,7 @@ export function LibraryView() {
     isFetching,
     isError,
     error,
+    refetch,
   } = useGetMediaEntriesQuery(undefined, { skip: !username });
   const { data: settings } = useGetUserSettingsQuery(undefined, { skip: !username });
   // Status sections that start expanded; everything if never configured.
@@ -183,7 +184,15 @@ export function LibraryView() {
       <LibraryToolbar />
 
       {isError && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => void refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        >
           {errorMessage}
         </Alert>
       )}
@@ -215,7 +224,7 @@ export function LibraryView() {
           </Box>
         )}
 
-        {!isLoading && !isError && (
+        {!isLoading && (!isError || items.length > 0) && (
           <Box
             sx={{
               opacity: isFilterPending || isFetching ? 0.55 : 1,
@@ -225,7 +234,8 @@ export function LibraryView() {
             {sections && sections.length > 0 ? (
               <Stack spacing={3}>
                 {sections.map((section) => {
-                  const sectionId = `${deferredSortField}:${section.key}`;
+                  // Searching starts from open sections: clicks made outside of this search don't hide its results.
+                  const sectionId = `${deferredSearchQuery.trim()}|${deferredSortField}:${section.key}`;
                   const collapsed = isCollapsed(sectionId, hideStatus ? section.key : null);
                   return (
                     <Box key={section.key}>

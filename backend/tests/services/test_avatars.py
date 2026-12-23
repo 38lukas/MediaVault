@@ -1,4 +1,3 @@
-import asyncio
 import io
 
 import pytest
@@ -40,7 +39,7 @@ def upload(data=b"img", content_type="image/png"):
 
 
 def save(file, previous=None):
-    return asyncio.run(avatars.save_avatar("al ice/../x", file, previous))
+    return avatars.save_avatar("al ice/../x", file, previous)
 
 
 def test_safe_stem():

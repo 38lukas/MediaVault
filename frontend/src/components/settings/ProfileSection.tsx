@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Box, Button, ButtonBase, Checkbox, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, Checkbox, Stack, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { ProfileBackground } from '@/components/profile/backgrounds/ProfileBackground';
 import { AvatarFrame } from '@/components/profile/frames/AvatarFrame';
@@ -10,6 +10,7 @@ import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery, useUpdateUserSettingsMutation } from '@/redux/api';
 import { useT } from '@/i18n';
+import { getApiErrorMessage } from '@/utils/apiError';
 import {
   AVATAR_FRAMES,
   PROFILE_BACKGROUNDS,
@@ -234,6 +235,9 @@ export function ProfileSection() {
         />
       ))}
 
+      {updateState.isError && (
+        <Alert severity="error">{getApiErrorMessage(updateState.error, t('common.saveFailed'), t)}</Alert>
+      )}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pt: 1.5 }}>
         <Button
           variant="contained"

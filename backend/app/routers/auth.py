@@ -13,6 +13,7 @@ from app.core.security import (
     create_access_token,
     hash_password,
     password_problem,
+    username_problem,
 )
 from app import models, schemas
 
@@ -43,7 +44,7 @@ def register(credentials: schemas.RegisterRequest, db: Session = Depends(get_db)
     """Create a new account with a hashed password and log it in."""
     username, password = _clean_credentials(credentials)
 
-    problem = password_problem(password)
+    problem = username_problem(username) or password_problem(password)
     if problem:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
 

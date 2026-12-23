@@ -287,3 +287,13 @@ def test_utc_offset_moves_a_late_session_to_the_next_local_day():
     run(db, [game(minutes=90, last=late)], utc_offset=timedelta(minutes=60))
     assert entry.played_dates == [date(2026, 11, 6)]
     assert entry.played_minutes == {"2026-11-06": 30}
+
+
+def test_older_snapshot_after_a_newer_one_is_not_counted_twice():
+    db = setup()
+    entry = add_entry(db, "alice", playtime=0)
+    run(db, [game(minutes=200)])
+    run(db, [game(minutes=150, last=BEFORE)])  # A review dialog left open in another tab.
+    run(db, [game(minutes=200)])
+    (row,) = db.rows(models.PlaytimeSource)
+    assert (entry.playtime, row.minutes, row.last_played_at) == (200, 200, AFTER)

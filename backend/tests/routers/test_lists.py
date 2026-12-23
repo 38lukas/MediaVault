@@ -117,3 +117,12 @@ def test_delete_list_keeps_library_entries(client, db):
     assert db.rows(models.MediaList) == [keep]
     assert [item.list_id for item in db.rows(models.MediaListItem)] == [keep.id]
     assert db.rows(models.MediaEntry) == [entry]
+
+
+def test_new_item_goes_last_after_library_entries_were_deleted(client, db):
+    setup(db)
+    row = make_list(db)
+    add_items(client, row.id, [add_entry(db, "alice", title=t) for t in ("A", "B", "C")])
+    for item in db.rows(models.MediaListItem)[:2]:  # The database cascade leaves such gaps.
+        db.delete(item)
+    assert titles(add_items(client, row.id, [add_entry(db, "alice", title="D")])) == ["C", "D"]

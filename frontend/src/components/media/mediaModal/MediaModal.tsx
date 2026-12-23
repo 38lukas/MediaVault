@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   Alert,
   Box,
@@ -12,6 +12,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CoverDetails } from './CoverDetails';
 import { MediaModalTabs } from './MediaModalTabs';
 import { getCoverProvider } from './constants';
@@ -63,9 +64,10 @@ export function MediaModal() {
   const isMobile = useIsMobile();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const readOnly = Boolean(viewingAs);
-  const { isOpen: open, editingItem: item, activeTab, form, lookupLoading, fetchError } =
+  const { isOpen: open, editingItem: item, activeTab, form, openedForm, lookupLoading, fetchError } =
     useAppSelector((state) => state.mediaModal);
   const isEdit = item != null;
+  const [confirming, setConfirming] = useState<'delete' | 'discard' | null>(null);
   const [createMediaEntry, createState] = useCreateMediaEntryMutation();
   const [updateMediaEntry, updateState] = useUpdateMediaEntryMutation();
   const [deleteMediaEntry, deleteState] = useDeleteMediaEntryMutation();
@@ -109,12 +111,17 @@ export function MediaModal() {
 
   const handleClose = () => {
     if (isBusy) return;
+    if (!readOnly && JSON.stringify(form) !== JSON.stringify(openedForm)) {
+      setConfirming('discard');
+      return;
+    }
     dispatch(closeMediaModal());
   };
 
   // overwrite: save even if the entry changed since the form was opened.
   const save = async (overwrite: boolean) => {
-    if (readOnly) return;
+    // !open: the buttons stay clickable while the dialog fades out; a second click would save twice.
+    if (readOnly || !open) return;
     const payload = {
       title: form.title.trim(),
       media_type: form.mediaType,
@@ -196,6 +203,7 @@ export function MediaModal() {
   };
 
   const handleDelete = async () => {
+    setConfirming(null);
     if (readOnly || !item) return;
     try {
       await deleteMediaEntry(item.id).unwrap();
@@ -205,6 +213,7 @@ export function MediaModal() {
   };
 
   return (
+    <>
     <Dialog
       open={open}
       onClose={handleClose}
@@ -369,7 +378,7 @@ export function MediaModal() {
             <Button
               color="error"
               variant="text"
-              onClick={handleDelete}
+              onClick={() => setConfirming('delete')}
               disabled={isBusy}
               sx={{ mr: 'auto' }}
             >
@@ -392,5 +401,27 @@ export function MediaModal() {
         </DialogActions>
       </Box>
     </Dialog>
+    <ConfirmDialog
+      open={open && confirming === 'delete'}
+      title={t('modal.deleteTitle')}
+      text={t('modal.deleteConfirm', { title: item?.title ?? '' })}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('common.delete')}
+      onCancel={() => setConfirming(null)}
+      onConfirm={() => void handleDelete()}
+    />
+    <ConfirmDialog
+      open={open && confirming === 'discard'}
+      title={t('modal.discardTitle')}
+      text={t('modal.discardConfirm')}
+      cancelLabel={t('modal.keepEditing')}
+      confirmLabel={t('common.discard')}
+      onCancel={() => setConfirming(null)}
+      onConfirm={() => {
+        setConfirming(null);
+        dispatch(closeMediaModal());
+      }}
+    />
+    </>
   );
 }

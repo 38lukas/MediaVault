@@ -1,6 +1,10 @@
 import type { MediaEntryPayload, MediaItem } from '@/types/media';
 import { mediaApi } from './baseApi';
 
+// Writes the server's answer into the cached library, so one save doesn't reload every entry.
+const patchEntries = (recipe: (draft: MediaItem[]) => void | MediaItem[]) =>
+  entriesEndpoints.util.updateQueryData('getMediaEntries', undefined, recipe);
+
 // Media library CRUD endpoints.
 export const entriesEndpoints = mediaApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -13,7 +17,15 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
 
     createMediaEntry: builder.mutation<MediaItem, MediaEntryPayload>({
       query: (body) => ({ url: '/entries', method: 'POST', body }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
+      async onQueryStarted(_body, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(patchEntries((draft) => void draft.unshift(data))); // Newest id first.
+        } catch {
+          // A failed create leaves the library unchanged.
+        }
+      },
+      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap'],
     }),
 
     // expectedUpdatedAt: the entry's updated_at when the form was opened; a newer save (e.g. a Steam
@@ -27,12 +39,33 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
         method: 'PUT',
         body: expectedUpdatedAt ? { ...body, expected_updated_at: expectedUpdatedAt } : body,
       }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            patchEntries((draft) => {
+              const index = draft.findIndex((entry) => entry.id === id);
+              if (index >= 0) draft[index] = data;
+            }),
+          );
+        } catch {
+          // A failed update leaves the library unchanged.
+        }
+      },
+      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap'],
     }),
 
     deleteMediaEntry: builder.mutation<void, number>({
       query: (id) => ({ url: `/entries/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap'],
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(patchEntries((draft) => draft.filter((entry) => entry.id !== id)));
+        } catch {
+          // A failed delete leaves the library unchanged.
+        }
+      },
+      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap'],
     }),
   }),
 });

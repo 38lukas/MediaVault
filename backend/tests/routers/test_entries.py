@@ -179,3 +179,17 @@ def test_deleting_a_synced_game_ignores_it(client, db):
     db.add(row)
     assert client.delete(f"/api/entries/{entry.id}", headers=headers("alice")).status_code == 204
     assert (row.entry_id, row.ignored) == (None, True)
+
+
+def test_changing_the_type_drops_values_it_does_not_allow(client, db):
+    add_user(db, "alice")
+    entry = add_entry(db, "alice", played_dates=[], played_minutes={"2026-01-01": 60})
+    body = {"title": "Dune", "media_type": "Book", "status": "Reading", "external_id": "igdb_1"}
+    assert client.put(f"/api/entries/{entry.id}", json=body, headers=headers("alice")).status_code == 200
+    assert entry.played_minutes is None
+
+
+def test_too_large_playtime_is_rejected(client, db):
+    add_user(db, "alice")
+    body = {"title": "A", "media_type": "Game", "status": "Playing", "external_id": "igdb_1", "playtime": 3_000_000_000}
+    assert client.post("/api/entries", json=body, headers=headers("alice")).status_code == 422

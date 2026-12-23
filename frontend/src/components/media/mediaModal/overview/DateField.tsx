@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarTodayOutlinedIcon } from '@/lib/icons';
 import { Box, IconButton, InputAdornment, TextField } from '@mui/material';
 import { useT } from '@/i18n';
@@ -9,7 +9,10 @@ interface DateFieldProps {
   label: string;
   // ISO date (YYYY-MM-DD) or '' when empty.
   value: string;
+  // Only called with a complete, real date or '' for an emptied field.
   onChange: (value: string) => void;
+  // Called when the form can't be submitted because the typed date is unfinished or impossible.
+  onInvalid?: () => void;
 }
 
 // ISO (YYYY-MM-DD) -> German display (TT.MM.JJJJ).
@@ -33,6 +36,7 @@ function displayToIso(display: string): string {
   const [, day, month, year] = match;
   const date = new Date(Number(year), Number(month) - 1, Number(day));
   const valid =
+    Number(year) >= 1900 &&
     date.getFullYear() === Number(year) &&
     date.getMonth() === Number(month) - 1 &&
     date.getDate() === Number(day);
@@ -40,10 +44,11 @@ function displayToIso(display: string): string {
 }
 
 // Date input that always shows the German format, independent of the browser/OS locale.
-export function DateField({ label, value, onChange }: DateFieldProps) {
+export function DateField({ label, value, onChange, onInvalid }: DateFieldProps) {
   const t = useT();
   const [text, setText] = useState(() => isoToDisplay(value));
   const [syncedValue, setSyncedValue] = useState(value);
+  const inputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
 
   // Follow outside changes (loading an entry, picking from the calendar) but not our own partial typing.
@@ -52,10 +57,22 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
     if (displayToIso(text) !== value) setText(isoToDisplay(value));
   }
 
-  const handleTyping = (raw: string) => {
+  const invalid = text !== '' && displayToIso(text) === '';
+
+  // Blocks saving through the browser's form validation, so an unfinished date never overwrites the stored one.
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(invalid ? t('modal.dateInvalid') : '');
+  }, [invalid, t]);
+
+  const handleTyping = (raw: string, caret: number) => {
     const formatted = formatDigits(raw.replace(/\D/g, '').slice(0, 8));
     setText(formatted);
-    onChange(displayToIso(formatted));
+    const iso = displayToIso(formatted);
+    if (iso || !formatted) onChange(iso);
+    // Reformatting moves the caret to the end; put it back when editing in the middle.
+    if (caret < raw.length) {
+      requestAnimationFrame(() => inputRef.current?.setSelectionRange(caret, caret));
+    }
   };
 
   return (
@@ -66,10 +83,12 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
         fullWidth
         value={text}
         placeholder={t('modal.datePlaceholder')}
-        onChange={(e) => handleTyping(e.target.value)}
+        error={invalid}
+        inputRef={inputRef}
+        onChange={(e) => handleTyping(e.target.value, e.target.selectionStart ?? e.target.value.length)}
         slotProps={{
           inputLabel: { shrink: true },
-          htmlInput: { inputMode: 'numeric', autoComplete: 'off' },
+          htmlInput: { inputMode: 'numeric', autoComplete: 'off', onInvalid },
           input: {
             endAdornment: (
               <InputAdornment position="end">
@@ -93,7 +112,10 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
         tabIndex={-1}
         aria-hidden
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          setText(isoToDisplay(e.target.value));
+          onChange(e.target.value);
+        }}
         style={{
           position: 'absolute',
           left: 0,

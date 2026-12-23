@@ -113,6 +113,7 @@ const libraryUiSlice = createSlice({
       state.statusFilter = [];
       state.ratingFilter = [];
       state.favoritesOnly = false;
+      state.searchQuery = '';
       state.filtersOpen = false;
     });
 
@@ -135,6 +136,15 @@ const libraryUiSlice = createSlice({
       (state, action) => {
         if (action.meta.arg.originalArgs.default_card_size !== undefined) {
           state.cardSize = action.payload.default_card_size;
+        }
+        if (action.meta.arg.originalArgs.default_sort_field !== undefined) {
+          state.sortField = action.payload.default_sort_field;
+          state.sortDirection = SORT_FIELD_DEFAULT_DIRECTION[action.payload.default_sort_field];
+        }
+        if (action.meta.arg.originalArgs.default_type_filter !== undefined) {
+          state.typeFilter = action.payload.default_type_filter;
+          const allowed = statusesForTypeFilter(state.typeFilter);
+          state.statusFilter = state.statusFilter.filter((status) => allowed.includes(status));
         }
       },
     );

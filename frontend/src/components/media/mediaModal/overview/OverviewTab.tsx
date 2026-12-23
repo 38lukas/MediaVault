@@ -35,7 +35,9 @@ import {
   openLibraryBookLoaded,
   patchForm,
   setFetchError,
+  setMediaModalTab,
   setMediaType,
+  setMilestone,
   tmdbTitleLoaded,
 } from '@/redux/slices/mediaModalSlice';
 import {
@@ -101,6 +103,9 @@ export function OverviewTab() {
   // Steps from the shown value, so an arrow always has a visible effect; journal days stay untouched.
   const stepEpisodes = (step: number) =>
     dispatch(patchForm({ episodesAdjustment: watched + step - journalEpisodes }));
+
+  // Saving from another tab: bring the field with the invalid date into view.
+  const showOverview = () => dispatch(setMediaModalTab('overview'));
 
   const handleIgdbSearchError = useCallback(
     (err: unknown) => dispatch(setFetchError(coverFetchErrorMessage(err, 'IGDB', t))),
@@ -243,7 +248,7 @@ export function OverviewTab() {
               value={form.playtimeHours}
               onKeyDown={blockNonIntegerKeys}
               onChange={(e) =>
-                dispatch(patchForm({ playtimeHours: sanitizeIntegerInput(e.target.value) }))
+                dispatch(patchForm({ playtimeHours: sanitizeIntegerInput(e.target.value).slice(0, 5) }))
               }
               slotProps={{
                 inputLabel: { shrink: true },
@@ -257,7 +262,7 @@ export function OverviewTab() {
               value={form.playtimeMinutes}
               onKeyDown={blockNonIntegerKeys}
               onChange={(e) =>
-                dispatch(patchForm({ playtimeMinutes: sanitizeIntegerInput(e.target.value) }))
+                dispatch(patchForm({ playtimeMinutes: sanitizeIntegerInput(e.target.value).slice(0, 5) }))
               }
               slotProps={{
                 inputLabel: { shrink: true },
@@ -347,12 +352,14 @@ export function OverviewTab() {
         <DateField
           label={t('modal.startedAt')}
           value={form.startedAt}
-          onChange={(startedAt) => dispatch(patchForm({ startedAt }))}
+          onChange={(value) => dispatch(setMilestone({ field: 'startedAt', value }))}
+          onInvalid={showOverview}
         />
         <DateField
           label={t('modal.finishedAt')}
           value={form.finishedAt}
-          onChange={(finishedAt) => dispatch(patchForm({ finishedAt }))}
+          onChange={(value) => dispatch(setMilestone({ field: 'finishedAt', value }))}
+          onInvalid={showOverview}
         />
         {isTv && (
           <TextField

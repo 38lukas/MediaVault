@@ -1,6 +1,7 @@
 """Friends routes under /api/friends."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -112,7 +113,14 @@ def add_friend(
         friend_username=friend_username,
     )
     db.add(friendship)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # Same friend added twice at once.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Already in your friends list",
+        )
     return schemas.FriendResponse(username=friend.username, avatar_path=friend.avatar_path)
 
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
   Checkbox,
@@ -24,6 +25,7 @@ import {
   type UserSettingsUpdate,
 } from '@/redux/api';
 import { useT } from '@/i18n';
+import { getApiErrorMessage } from '@/utils/apiError';
 import { sortFieldLabel, statusLabel, typeFilterLabel } from '@/i18n/labels';
 import {
   CARD_SIZE_OPTIONS,
@@ -194,6 +196,9 @@ export function GeneralSection() {
         </FormHelperText>
       </FormControl>
 
+      {updateState.isError && (
+        <Alert severity="error">{getApiErrorMessage(updateState.error, t('common.saveFailed'), t)}</Alert>
+      )}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Button
           variant="contained"

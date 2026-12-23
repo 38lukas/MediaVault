@@ -1,6 +1,7 @@
 """Media list routes under /api."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -171,19 +172,25 @@ def add_list_item(
     if existing is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That media is already in this list")
 
-    position = (
+    # Not the item count: deleting a library entry leaves gaps in the positions.
+    last = (
         db.query(models.MediaListItem)
         .filter(models.MediaListItem.list_id == row.id)
-        .count()
+        .order_by(models.MediaListItem.position.desc())
+        .first()
     )
     db.add(
         models.MediaListItem(
             list_id=row.id,
             entry_id=entry.id,
-            position=position,
+            position=last.position + 1 if last is not None else 0,
         )
     )
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # Same media added twice at once.
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That media is already in this list")
     return _load_list(db, username, list_id)
 
 

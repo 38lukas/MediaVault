@@ -14,7 +14,8 @@ load_dotenv(_ROOT_DIR / ".env")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 # SQLAlchemy engine, session and base setup
-engine = create_engine(DATABASE_URL)
+# pre_ping: Neon drops idle connections; without it the first request after a pause fails with a 500.
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

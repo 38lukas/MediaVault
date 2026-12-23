@@ -10,9 +10,13 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app import models, schemas
+from app.enums import MediaType
 from app.models.media import UNIQUE_ENTRY_INDEX
 
 router = APIRouter(prefix="/entries", tags=["entries"])
+
+GAME_TYPES = {MediaType.GAME, MediaType.DLC}
+EPISODE_TYPES = {MediaType.SERIES, MediaType.ANIME}
 
 ENTRY_CHANGED_DETAIL = "This entry was changed in the meantime"
 
@@ -130,6 +134,7 @@ def update_entry(
             models.MediaEntry.id == entry_id,
             models.MediaEntry.username == username,
         )
+        .with_for_update()  # Parallel saves wait here, so the expected_updated_at check below is reliable.
         .first()
     )
     if entry is None:
@@ -173,11 +178,12 @@ def update_entry(
     entry.played_dates = entry_in.played_dates
     entry.rewatch_dates = entry_in.rewatch_dates
     # A client that predates per-day playtime doesn't send the field; keep what the sync stored.
-    if "played_minutes" in entry_in.model_fields_set:
+    # Values the new media type doesn't allow must go, or the entry can't be read any more.
+    if "played_minutes" in entry_in.model_fields_set or entry_in.media_type not in GAME_TYPES:
         entry.played_minutes = _per_day_json(entry_in.played_minutes)
-    if "watched_episodes" in entry_in.model_fields_set:
+    if "watched_episodes" in entry_in.model_fields_set or entry_in.media_type not in EPISODE_TYPES:
         entry.watched_episodes = _per_day_json(entry_in.watched_episodes)
-    if "episodes_adjustment" in entry_in.model_fields_set:
+    if "episodes_adjustment" in entry_in.model_fields_set or entry_in.media_type not in EPISODE_TYPES:
         entry.episodes_adjustment = entry_in.episodes_adjustment
     entry.number_of_rewatches = entry_in.number_of_rewatches
     entry.is_favorite = entry_in.is_favorite

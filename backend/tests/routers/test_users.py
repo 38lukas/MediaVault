@@ -100,7 +100,7 @@ def test_avatar_upload_stores_returned_url(client, db, monkeypatch):
     user = add_user(db, "alice", avatar_path="https://cdn/avatars/old.png")
     calls = []
 
-    async def fake_save_avatar(username, upload, previous_path):
+    def fake_save_avatar(username, upload, previous_path):
         calls.append((username, upload.filename, previous_path))
         return "https://cdn/avatars/new.png"
 

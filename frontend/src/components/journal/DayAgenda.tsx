@@ -85,6 +85,7 @@ export function DayAgenda({
                   {log.item.poster_path ? (
                     <Box
                       component="img"
+                      loading="lazy"
                       src={log.item.poster_path}
                       alt=""
                       draggable={false}

@@ -337,7 +337,15 @@ def apply(
             if change.first_match:
                 result.linked += 1
 
-        row.minutes = game.minutes
-        row.last_played_at = game.last_played_at
+        # A review left open while a newer sync ran: stepping back would count that playtime twice.
+        outdated = (
+            row.last_played_at is not None
+            and game.last_played_at is not None
+            and game.last_played_at < row.last_played_at
+            and game.minutes <= (row.minutes or 0)
+        )
+        if not outdated:
+            row.minutes = game.minutes
+            row.last_played_at = game.last_played_at
         row.title = game.title
     return result

@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.enums import ALLOWED_STATUSES, MediaStatus, MediaType
 
 NOTES_MAX_LENGTH = 5000  # Matches ck_media_entries_notes_length.
+DB_INT_MAX = 2_147_483_647  # Largest value an INTEGER column holds; bigger ones would be a 500.
 
 
 class MediaEntryBase(BaseModel):
@@ -16,7 +17,7 @@ class MediaEntryBase(BaseModel):
     title: str
     media_type: MediaType
     status: MediaStatus
-    playtime: Optional[int] = Field(default=None, ge=0)  # Minutes; non-negative if set.
+    playtime: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)  # Minutes; non-negative if set.
     release_date: Optional[datetime] = None
     platforms: Optional[list[str]] = None
     franchises: Optional[list[str]] = None
@@ -26,13 +27,13 @@ class MediaEntryBase(BaseModel):
     directors: Optional[list[str]] = None
     creators: Optional[list[str]] = None
     production_companies: Optional[list[str]] = None
-    runtime: Optional[int] = Field(default=None, ge=0)  # Movie minutes.
-    total_runtime: Optional[int] = Field(default=None, ge=0)  # Series/anime: summed episode minutes.
+    runtime: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)  # Movie minutes.
+    total_runtime: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)  # Series/anime: summed episode minutes.
     last_air_date: Optional[datetime] = None
-    number_of_seasons: Optional[int] = Field(default=None, ge=0)
-    number_of_episodes: Optional[int] = Field(default=None, ge=0)
+    number_of_seasons: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)
+    number_of_episodes: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)
     original_title: Optional[str] = None
-    season_number: Optional[int] = Field(default=None, ge=1)  # Null = entry covers the whole show.
+    season_number: Optional[int] = Field(default=None, ge=1, le=DB_INT_MAX)  # Null = entry covers the whole show.
     season_name: Optional[str] = None
     authors: Optional[list[str]] = None
     first_publish_date: Optional[str] = None
@@ -47,7 +48,7 @@ class MediaEntryBase(BaseModel):
     played_minutes: Optional[dict[date, int]] = None  # Games/DLC: minutes per journal day.
     watched_episodes: Optional[dict[date, int]] = None  # Series/anime: episodes per journal day.
     episodes_adjustment: Optional[int] = None  # Series/anime: manual correction of the watched total.
-    number_of_rewatches: Optional[int] = Field(default=None, ge=0)  # Replays/rewatches; not for books.
+    number_of_rewatches: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)  # Replays/rewatches; not for books.
     is_favorite: bool = False  # Heart toggle in the media modal.
     hide_season_name: bool = False  # Eye toggle: show only the show title, not "Show: Season".
     notes: Optional[str] = Field(default=None, max_length=NOTES_MAX_LENGTH)  # Private notes / review.

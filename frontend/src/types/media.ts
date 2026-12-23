@@ -212,6 +212,11 @@ export function matchesStatusFilters(itemStatus: string, statusFilters: readonly
   return statusFilters.length === 0 || statusFilters.some((filter) => matchesStatusFilter(itemStatus, filter));
 }
 
+// A dropped or shelved title can carry an end date, but it was never finished
+export function countsAsFinished(status: string): boolean {
+  return status !== 'Dropped' && status !== 'Shelved';
+}
+
 // Map stored type-specific statuses to a unified section/filter label
 export function unifiedStatusLabel(status: string): string {
   if (ACTIVE_STATUSES.has(status)) return 'Active';

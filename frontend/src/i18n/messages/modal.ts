@@ -9,6 +9,17 @@ export const modalMessages = {
   'modal.editMedia': { en: 'Edit media', de: 'Medium bearbeiten' },
   'modal.addMedia': { en: 'Add media', de: 'Medium hinzufügen' },
   'modal.removing': { en: 'Removing…', de: 'Wird entfernt…' },
+  'modal.deleteTitle': { en: 'Delete entry?', de: 'Eintrag löschen?' },
+  'modal.deleteConfirm': {
+    en: '“{title}” will be deleted with its journal and notes. This cannot be undone.',
+    de: '„{title}“ wird samt Tagebuch und Notizen gelöscht. Das lässt sich nicht rückgängig machen.',
+  },
+  'modal.discardTitle': { en: 'Discard changes?', de: 'Änderungen verwerfen?' },
+  'modal.discardConfirm': {
+    en: 'Your changes to this entry have not been saved.',
+    de: 'Deine Änderungen an diesem Eintrag sind noch nicht gespeichert.',
+  },
+  'modal.keepEditing': { en: 'Keep editing', de: 'Weiter bearbeiten' },
   'modal.deleteFailed': { en: 'Failed to delete media entry', de: 'Eintrag konnte nicht gelöscht werden' },
   'modal.updateFailed': { en: 'Failed to update media entry', de: 'Eintrag konnte nicht aktualisiert werden' },
   'modal.changedMeanwhile': {
@@ -55,6 +66,10 @@ export const modalMessages = {
   'modal.notesPlaceholder': { en: 'Thoughts, review, where you left off…', de: 'Gedanken, Rezension, wo du aufgehört hast…' },
   'modal.notesPrivate': { en: 'Only visible to you', de: 'Nur für dich sichtbar' },
   'modal.datePlaceholder': { en: 'DD.MM.YYYY', de: 'TT.MM.JJJJ' },
+  'modal.dateInvalid': {
+    en: 'Enter a complete, real date (DD.MM.YYYY) or clear the field.',
+    de: 'Gib ein vollständiges, gültiges Datum ein (TT.MM.JJJJ) oder leere das Feld.',
+  },
   'modal.pickDate': { en: 'Pick {label} from calendar', de: '{label} im Kalender auswählen' },
 
   'modal.search.minChars': { en: 'Type at least 3 characters', de: 'Mindestens 3 Zeichen eingeben' },

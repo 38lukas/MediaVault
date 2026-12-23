@@ -1,6 +1,6 @@
 import { palette } from '@/lib/palette';
 import { type TFunction } from '@/i18n';
-import { isGameType, mediaDisplayTitle, type MediaItem } from '@/types/media';
+import { countsAsFinished, isGameType, mediaDisplayTitle, type MediaItem } from '@/types/media';
 
 export type DayLog = {
   item: MediaItem;
@@ -48,7 +48,7 @@ export function logsByDate(items: MediaItem[]): Map<string, DayLog[]> {
         title,
         rewatch: rewatch.has(key),
         started: dateKeyOf(item.started_at ?? '') === key,
-        finished: dateKeyOf(item.finished_at ?? '') === key,
+        finished: countsAsFinished(item.status) && dateKeyOf(item.finished_at ?? '') === key,
       };
       if (logs) logs.push(log);
       else byDate.set(key, [log]);

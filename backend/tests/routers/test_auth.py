@@ -65,3 +65,10 @@ def test_wrong_password_and_unknown_user_look_the_same(client, db):
 def test_login_blank_credentials(client):
     assert post(client, "login", "   ", "secret").status_code == 400
     assert post(client, "login", "alice", "").status_code == 400
+
+
+def test_register_rejects_unusable_usernames(client, db):
+    for name in ("back/slash", "a\x00b", "x" * 33):
+        response = client.post("/api/auth/register", json={"username": name, "password": "long-enough-1"})
+        assert response.status_code == 400, name
+    assert db.rows(models.User) == []

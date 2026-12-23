@@ -37,6 +37,23 @@ benannt wird.
 - Eigener Steam-API-Schlüssel in den Sync-Einstellungen: Damit entstehen automatische
   Tagebuch-Tage auch dann, wenn der Server-Schlüssel zu einem anderen Steam-Konto gehört.
 
+### Behoben
+- Unvollständige oder ungültige Datumseingaben löschen das gespeicherte Datum nicht mehr, und
+  Zwischenstände beim Tippen landen nicht mehr als Tag im Tagebuch.
+- Entfernen und Schließen mit ungespeicherten Änderungen fragen vorher nach.
+- Schnelles Mehrfachklicken auf Speichern legt keine doppelten Einträge mehr an.
+- Wechsel zwischen Spiel und DLC oder Serie und Anime behält die Details.
+- Speichern aktualisiert nur den geänderten Eintrag, statt die ganze Bibliothek neu zu laden.
+- Bibliothek und Listen bleiben sichtbar, wenn das Nachladen fehlschlägt.
+- Die Suche findet Treffer auch in eingeklappten Abschnitten.
+- Abgebrochene und pausierte Titel erscheinen in Aktivität und Tagebuch nicht mehr als „Beendet“.
+- Fortschrittsbalken der Erfolg-Kategorien werden wieder gefüllt angezeigt.
+- Aktivität: Titel sind auf dem Tablet wieder lesbar.
+- Einstellungen: Fehler beim Speichern werden angezeigt, neue Standards gelten sofort.
+- Neue Listeneinträge landen immer am Ende, gelöschte neue Listen verschwinden sofort.
+- Steam-Sync: Ein veralteter Prüfdialog zählt Spielzeit nicht mehr doppelt.
+- Erste Anfrage nach einer getrennten Datenbank-Verbindung schlägt nicht mehr fehl.
+
 ## [1.0.2] - 2026-12-06
 
 ### Behoben

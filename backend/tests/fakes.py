@@ -95,6 +95,9 @@ class FakeQuery:
             rows.sort(key=lambda row: _value(column, row), reverse=descending)
         return self._with(rows)
 
+    def with_for_update(self) -> "FakeQuery":
+        return self
+
     def _project(self, row: Row) -> Any:
         values = []
         for entity in self.entities:

@@ -105,6 +105,7 @@ export function ListsPage() {
       .unwrap()
       .then(() => {
         setDeleteOpen(false);
+        setCreatedList((current) => (current?.id === removedId ? null : current));
         setSelectedId((current) => (current === removedId ? null : current));
       })
       .catch(() => {
@@ -145,7 +146,7 @@ export function ListsPage() {
           <Loader label={t('loading.lists')} />
         )}
 
-        {!isLoading && !isError && (
+        {!isLoading && (!isError || lists.length > 0) && (
           <Box
             sx={{
               display: 'flex',
