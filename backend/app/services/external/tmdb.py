@@ -33,6 +33,9 @@ SEARCH_RESULT_LIMIT = 100
 LOOKUP_PAGES = 2
 LOOKUP_RESPELLINGS = 8
 
+# Shared, because setting up a connection per request costs several times the CPU time of the request itself.
+_client = httpx.Client(timeout=15.0)
+
 MediaType = Literal["Movie", "Series", "Anime"]
 
 
@@ -46,11 +49,10 @@ def _require_access_token() -> str:
 
 def _get_tmdb(url: str, params: dict[str, Any]) -> dict[str, Any]:
     """Run an authenticated GET request against the TMDB API."""
-    response = httpx.get(
+    response = _client.get(
         url,
         params=params,
         headers={"Authorization": f"Bearer {_require_access_token()}"},
-        timeout=15.0,
     )
     response.raise_for_status()
     return response.json()
@@ -184,13 +186,12 @@ def fetch_season_days(tmdb_id: int) -> dict[int, date]:
     return {number: day for number, day in days.items() if day}
 
 
-# "Netflix Standard with Ads" is Netflix, "Crunchyroll Amazon Channel" is Crunchyroll booked through Amazon.
+# "Netflix Standard with Ads" is Netflix.
 _AD_TIER = re.compile(r"\s+(?:(?:standard|basic)\s+)?with ads$", re.IGNORECASE)
-_CHANNEL = re.compile(r"\s+(?:amazon|apple tv|roku premium) channel\s*$", re.IGNORECASE)
 
 
 def _streaming_services(offers: dict[str, Any]) -> list[dict[str, Any]]:
-    """Services that include the title, most common first; other ways to book the same one are left out."""
+    """Services that include the title, most common first; a tier with ads counts as the service itself."""
     listed = [p for kind in ("flatrate", "free", "ads") for p in offers.get(kind) or [] if p.get("provider_name")]
     listed.sort(key=lambda p: p.get("display_priority") or 0)
     # The plain service comes before its ad tier, so it provides id and logo when both are there.
@@ -204,7 +205,7 @@ def _streaming_services(offers: dict[str, Any]) -> list[dict[str, Any]]:
             "name": name,
             "logo": LOGO_URL_TEMPLATE.format(logo_path=logo) if logo else None,
         })
-    return [service for name, service in services.items() if _CHANNEL.sub("", name) not in services or not _CHANNEL.search(name)]
+    return list(services.values())
 
 
 def fetch_streaming(tmdb_id: int, is_movie: bool) -> dict[str, Any]:

@@ -238,7 +238,7 @@ def test_release_days(tmdb_api):
         tmdb.fetch_season_days(4)
 
 
-def test_streaming_merges_ad_tiers_and_channels(tmdb_api):
+def test_streaming_merges_ad_tiers(tmdb_api):
     responses, _ = tmdb_api
 
     def offer(number, name, priority=0):
@@ -250,14 +250,13 @@ def test_streaming_merges_ad_tiers_and_channels(tmdb_api):
             "link": "https://www.themoviedb.org/tv/1/watch?locale=DE",
             "flatrate": [
                 offer(1796, "Netflix Standard with Ads", 0), offer(283, "Crunchyroll", 5), offer(8, "Netflix", 1),
-                offer(1968, "Crunchyroll Amazon Channel", 2), offer(99, "Shudder Amazon Channel", 9),
             ],
             "buy": [offer(2, "Apple TV")],
         },
     }}
     info = tmdb.fetch_streaming(1, is_movie=False)
     assert [(s["id"], s["name"]) for s in info["services"]] == [
-        (8, "Netflix"), (283, "Crunchyroll"), (99, "Shudder Amazon Channel"),
+        (8, "Netflix"), (283, "Crunchyroll"),
     ]
     assert info["services"][0]["logo"] == "https://image.tmdb.org/t/p/w92/8.jpg"
     assert info["rentable"] and info["link"].endswith("locale=DE")

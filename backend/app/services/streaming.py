@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -18,10 +19,13 @@ from app.services.library_repair import parse_provider_id
 
 logger = logging.getLogger(__name__)
 
-MAX_AGE = timedelta(days=3)
-# Titles looked up per request, so the first visit with a big library stays below any timeout.
-LOOKUP_LIMIT = 150
-PARALLEL_REQUESTS = 10
+MAX_AGE = timedelta(days=7)
+# Small steps: the server has little CPU, and a big library must not slow down everything else.
+LOOKUP_LIMIT = 40
+PARALLEL_REQUESTS = 4
+
+# Add-ons booked inside another service ("RTL+ Max Amazon Channel") and copies of one: too many to be useful.
+_HIDDEN_SERVICE = re.compile(r" channel\s*$|^netflix kids$", re.IGNORECASE)
 
 _FIELDS = ("services", "rentable", "link")
 _NOWHERE: dict[str, Any] = {"services": [], "rentable": False, "link": None}
@@ -47,12 +51,16 @@ def _fetch(key: str) -> dict[str, Any] | None:
         return None
 
 
+def _without_hidden(info: dict[str, Any]) -> dict[str, Any]:
+    return {**info, "services": [s for s in info["services"] if not _HIDDEN_SERVICE.search(s["name"])]}
+
+
 def streaming_info(db: Session, keys: set[str]) -> tuple[dict[str, dict[str, Any]], bool]:
     """Info by title key, and whether every title is up to date (or could not be loaded)."""
     title = models.StreamingTitle
     now = datetime.now(timezone.utc)
     rows = db.query(title).filter(title.key.in_(keys)).all() if keys else []
-    info = {row.key: {field: getattr(row, field) for field in _FIELDS} for row in rows}
+    info = {row.key: _without_hidden({field: getattr(row, field) for field in _FIELDS}) for row in rows}
     fresh = {row.key for row in rows if row.checked_at > now - MAX_AGE}
     # Titles never looked up come first.
     due = sorted(keys - fresh, key=lambda key: (key in info, key))
@@ -64,7 +72,7 @@ def streaming_info(db: Session, keys: set[str]) -> tuple[dict[str, dict[str, Any
     db.commit()
     with ThreadPoolExecutor(max_workers=PARALLEL_REQUESTS) as executor:
         found = {key: result for key, result in zip(batch, executor.map(_fetch, batch)) if result is not None}
-    info.update(found)
+    info.update({key: _without_hidden(result) for key, result in found.items()})
 
     known = {row.key: row for row in db.query(title).filter(title.key.in_(batch)).all()}
     for key, result in found.items():

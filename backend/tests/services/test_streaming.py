@@ -103,3 +103,12 @@ def test_friend_library_needs_friendship(client, db, lookups):
     assert client.get(url, headers=headers("alice")).status_code == 404
     db.add(models.Friendship(owner_username="alice", friend_username="bob"))
     assert list(client.get(url, headers=headers("alice")).json()["titles"]) == ["movie_9"]
+
+
+def test_channels_are_hidden_in_new_and_cached_answers(db, monkeypatch):
+    channel = {"id": 99, "name": "RTL+ Max Amazon Channel", "logo": None}
+    monkeypatch.setattr(
+        tmdb, "fetch_streaming", lambda *_: {"services": [channel, NETFLIX], "rentable": False, "link": None}
+    )
+    for _ in range(2):
+        assert streaming.streaming_info(db, {"movie_1"})[0]["movie_1"]["services"] == [NETFLIX]
