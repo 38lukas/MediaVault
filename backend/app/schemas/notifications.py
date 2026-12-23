@@ -31,6 +31,10 @@ class NotificationsResponse(BaseModel):
     checking: bool  # A check has just started; news may follow in a few seconds.
 
 
+class SalesCheckResponse(BaseModel):
+    count: int  # Wishlist games on sale with at least the chosen discount.
+
+
 class NotificationSettingsResponse(BaseModel):
     releases: bool = True
     seasons: bool = True

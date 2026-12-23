@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.core.database import SessionLocal
 from app.enums import MediaStatus, MediaType
+from app.models.notification import DEFAULT_MIN_DISCOUNT
 from app.services.external import igdb, steam, tmdb
 from app.services.library_repair import parse_provider_id
 
@@ -199,6 +200,39 @@ def store_sales(db: Session, username: str, sales: dict[int, Sale], today: date)
         ))
 
 
+def _load_entries(db: Session, username: str) -> list[Entry]:
+    entry = models.MediaEntry
+    return [
+        Entry(*row)
+        for row in db.query(
+            entry.id, entry.media_type, entry.status, entry.external_id,
+            entry.season_number, entry.release_date, entry.created_at,
+        ).filter(entry.username == username, entry.media_type != MediaType.BOOK.value).all()
+    ]
+
+
+def check_sales(db: Session, username: str) -> int | None:
+    """Look up the wishlist's Steam sales right now; returns how many there are, None when the lookup failed."""
+    settings, entry = models.NotificationSettings, models.MediaEntry
+    choice = db.query(settings).filter(settings.username == username).first()
+    min_discount = choice.min_discount if choice else DEFAULT_MIN_DISCOUNT
+    entries = _load_entries(db, username)
+    # Hands the connection back to the pool; the lookups take seconds.
+    db.commit()
+    sales = find_sales(entries, min_discount)
+    if sales is None:
+        return None
+    # Entries can be deleted while the lookups run.
+    existing = {entry_id for entry_id, _ in db.query(entry.id, entry.title).filter(entry.username == username).all()}
+    sales = {key: sale for key, sale in sales.items() if key in existing}
+    store_sales(db, username, sales, datetime.now(timezone.utc).date())
+    try:
+        db.commit()
+    except IntegrityError:  # The daily check stored the same sales at the same moment.
+        db.rollback()
+    return len(sales)
+
+
 def check_for_news(username: str) -> None:
     """Find and store a user's news. Runs after the response, so it uses its own session."""
     db = SessionLocal()
@@ -209,13 +243,7 @@ def check_for_news(username: str) -> None:
             return
         releases, seasons, covered_until = choice.releases, choice.seasons, choice.covered_until
         min_discount = choice.min_discount if choice.sales else None
-        entries = [
-            Entry(*row)
-            for row in db.query(
-                entry.id, entry.media_type, entry.status, entry.external_id,
-                entry.season_number, entry.release_date, entry.created_at,
-            ).filter(entry.username == username, entry.media_type != MediaType.BOOK.value).all()
-        ]
+        entries = _load_entries(db, username)
         # Hands the connection back to the pool; the lookups take seconds.
         db.commit()
 

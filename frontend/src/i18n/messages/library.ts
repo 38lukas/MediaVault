@@ -48,6 +48,15 @@ export const libraryMessages = {
   'library.noDateTitle': { en: 'No Date', de: 'Kein Datum' },
   'library.pickForMe': { en: 'Random pick', de: 'Zufallsauswahl' },
   // Random picker dialog.
+  'library.checkSales': { en: 'Check sales', de: 'Rabatte prüfen' },
+  'library.checkSalesHint': {
+    en: 'Check the Steam prices of your wishlist now',
+    de: 'Steam-Preise deiner Wunschliste jetzt prüfen',
+  },
+  'library.checkingSales': { en: 'Checking…', de: 'Wird geprüft…' },
+  'library.salesFound': { en: '{count} on sale', de: '{count} im Angebot' },
+  'library.salesNone': { en: 'None from {percent}%', de: 'Nichts ab {percent} %' },
+  'library.salesFailed': { en: 'Check failed', de: 'Fehlgeschlagen' },
   'picker.includeWishlist': { en: 'Include wishlist', de: 'Wunschliste einbeziehen' },
   'picker.candidates': { en: '{count} planned titles match', de: '{count} geplante Titel passen' },
   'picker.candidates_one': { en: '1 planned title matches', de: '1 geplanter Titel passt' },

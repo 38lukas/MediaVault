@@ -179,3 +179,19 @@ def test_sale_notification_follows_the_sale(db, provider, monkeypatch):
     assert check(Price(50, 1000)) == [(50, 1000, False)]
     settings.sales = False
     assert check(Price(50, 1000)) == []
+
+
+def test_check_sales_uses_the_wishlist_as_it_is_now(db, provider):
+    add_user(db, "alice")
+    first = add_entry(db, "alice", status="Wishlist", external_id="igdb_1")
+    second = add_entry(db, "alice", status="Backlog", external_id="igdb_2")
+    provider["apps"], provider["prices"] = {1: [10], 2: [20]}, {10: Price(50, 1000), 20: Price(80, 200)}
+
+    def check():
+        return notifications.check_sales(db, "alice"), {n.entry_id for n in db.rows(models.Notification)}
+
+    assert check() == (1, {first.id})
+    first.status, second.status = "Playing", "Wishlist"
+    assert check() == (1, {second.id})
+    provider["prices"] = httpx.ConnectError("down")
+    assert check() == (None, {second.id})

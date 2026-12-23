@@ -26,6 +26,11 @@ export const notificationsEndpoints = mediaApi.injectEndpoints({
       },
     }),
 
+    checkSales: builder.mutation<{ count: number }, void>({
+      query: () => ({ url: '/notifications/check-sales', method: 'POST' }),
+      invalidatesTags: ['Notifications'],
+    }),
+
     getNotificationSettings: builder.query<NotificationSettings, void>({
       query: () => '/notifications/settings',
     }),
@@ -46,6 +51,7 @@ export const notificationsEndpoints = mediaApi.injectEndpoints({
 });
 
 export const {
+  useCheckSalesMutation,
   useGetNotificationsQuery,
   useMarkNotificationsReadMutation,
   useGetNotificationSettingsQuery,

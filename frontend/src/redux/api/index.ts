@@ -125,6 +125,7 @@ export {
 } from './integrationsEndpoints';
 
 export {
+  useCheckSalesMutation,
   useGetNotificationsQuery,
   useMarkNotificationsReadMutation,
   useGetNotificationSettingsQuery,

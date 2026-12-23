@@ -76,5 +76,14 @@ def test_mark_all_read_only_touches_own(client, db):
     assert [n.read for n in db.rows(models.Notification)] == [True, False]
 
 
+def test_check_sales_reports_the_count_or_the_failure(client, db, monkeypatch):
+    add_user(db, "alice")
+    monkeypatch.setattr(router, "check_sales", lambda _db, username: 3 if username == "alice" else 0)
+    assert client.post("/api/notifications/check-sales", headers=ALICE).json() == {"count": 3}
+    monkeypatch.setattr(router, "check_sales", lambda *_: None)
+    assert client.post("/api/notifications/check-sales", headers=ALICE).status_code == 502
+    assert client.post("/api/notifications/check-sales").status_code == 401
+
+
 def test_needs_a_login(client):
     assert client.get("/api/notifications").status_code == 401

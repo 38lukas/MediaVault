@@ -23,6 +23,7 @@ import { Unfold } from '@/components/common/Unfold';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { creditNames, EXACT_MATCH, fuzzyScores, normalizeSearchText } from '@/utils/fuzzySearch';
 import { matchesGenres } from '@/utils/genres';
+import { CheckSalesButton } from './CheckSalesButton';
 import { countServices, streamingInfo } from '@/utils/streaming';
 import { useLocale, useT } from '@/i18n';
 import { sortMediaItems } from '@/utils/mediaSort';
@@ -349,6 +350,9 @@ export function LibraryView() {
                           collapsed={collapsed}
                           count={section.items.length}
                           onLabelClick={() => toggleSection(sectionId, collapsed)}
+                          endAction={
+                            hideStatus && section.key === 'Wishlist' && !viewingAs ? <CheckSalesButton /> : undefined
+                          }
                         />
                       ) : null}
                       <Unfold open={!collapsed}>

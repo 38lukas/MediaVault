@@ -1,12 +1,12 @@
 """Notification routes under /api/notifications."""
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
-from app.services.notifications import check_for_news, claim_check
+from app.services.notifications import check_for_news, check_sales, claim_check
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -61,6 +61,15 @@ def mark_all_read(db: Session = Depends(get_db), username: str = Depends(get_cur
         {"read": True}, synchronize_session=False
     )
     db.commit()
+
+
+@router.post("/check-sales", response_model=schemas.SalesCheckResponse)
+def check_sales_now(db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    """Check the Steam prices of the wishlist right now instead of waiting for the daily check."""
+    count = check_sales(db, username)
+    if count is None:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Steam prices could not be loaded")
+    return {"count": count}
 
 
 @router.get("/settings", response_model=schemas.NotificationSettingsResponse)

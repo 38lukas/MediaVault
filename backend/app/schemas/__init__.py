@@ -34,6 +34,7 @@ from app.schemas.notifications import (
     NotificationSettingsResponse,
     NotificationSettingsUpdate,
     NotificationsResponse,
+    SalesCheckResponse,
 )
 from app.schemas.profile import (
     Achievement,
@@ -98,6 +99,7 @@ __all__ = [
     "NotificationSettingsResponse",
     "NotificationSettingsUpdate",
     "NotificationsResponse",
+    "SalesCheckResponse",
     "ProfileHighlights",
     "FriendAddRequest",
     "FriendEntryResponse",
