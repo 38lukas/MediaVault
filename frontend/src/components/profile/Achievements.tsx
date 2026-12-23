@@ -19,8 +19,7 @@ interface AchievementsProps {
 }
 
 const ICON_SIZE = 60;
-const COLUMNS = 8;
-const MAX_SLOTS = COLUMNS * 2;
+const MAX_SLOTS = 16;
 
 // Showcase: rarest unlocked tracks first, then the closest locked ones. Past seasons stay in the overview.
 function showcase(achievements: Achievement[]): Achievement[] {
@@ -48,8 +47,8 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
   const span = Math.max(1, summary.level_end - summary.level_start);
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 0.5 }}>
+    <Box sx={{ containerType: 'inline-size' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 0.5 }}>
         <Typography variant="subtitle2" component="h2" sx={{ fontWeight: 700, letterSpacing: 0.4 }}>
           {t('achievements.title')}
         </Typography>
@@ -87,15 +86,15 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
       <Box
         sx={{
           display: 'grid',
-          // Fixed 8 columns from sm; on phones as many 60px icons as fit, centered.
-          gridTemplateColumns: {
-            xs: `repeat(auto-fill, minmax(${ICON_SIZE}px, 1fr))`,
-            sm: `repeat(${COLUMNS}, ${ICON_SIZE}px)`,
-          },
-          justifyItems: { xs: 'center', sm: 'start' },
+          // As many 60px icons as fit, spread over the width.
+          gridTemplateColumns: `repeat(auto-fit, minmax(${ICON_SIZE}px, 1fr))`,
+          justifyItems: 'center',
           gap: { xs: 1.25, sm: 1.75 },
           pt: 1,
-          pl: { xs: 0, sm: 1 },
+          // Six columns (beside the rating chart on narrow windows): two full rows instead of a ragged third.
+          '@container (min-width: 430px) and (max-width: 503px)': {
+            '& > :nth-of-type(n + 12):not(:last-child)': { display: 'none' },
+          },
         }}
       >
         {visible.map((achievement) => (

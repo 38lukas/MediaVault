@@ -5,7 +5,7 @@ import { VisibilityIcon, VisibilityOffIcon } from '@/lib/icons';
 import { CircularProgress, IconButton, MenuItem, TextField } from '@mui/material';
 import { palette } from '@/lib/palette';
 import { useT } from '@/i18n';
-import { FieldAction, FIELD_SPINNER_RIGHT_PX, fieldActionPaddingSx } from './FieldAction';
+import { FieldAction, FIELD_SPINNER_RIGHT_PX } from './FieldAction';
 import { skipToken } from '@reduxjs/toolkit/query';
 import {
   useFetchTmdbTitleQuery,
@@ -118,18 +118,29 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
 
   const isLoading = showQuery.isFetching || seasonState.isFetching;
 
+  // Without a linked show there is nothing to pick.
+  if (showId == null && seasonNumber == null) return null;
+
   return (
     <TextField
       select
       size="small"
       label={t('modal.season')}
-      fullWidth
       value={pendingSeason ?? seasonNumber ?? WHOLE_SHOW}
       onChange={(event) => void handleChange(Number(event.target.value))}
       disabled={!show}
-      helperText={showId == null ? t('modal.seasonHint') : undefined}
-      sx={fieldActionPaddingSx}
+      sx={{
+        width: { xs: '100%', sm: 208 },
+        flexShrink: 0,
+        '& .MuiOutlinedInput-root': { pr: 0 },
+        // Room for the arrow, the season name button and the spinner.
+        '& .MuiSelect-select.MuiSelect-select': { pr: isLoading ? 12 : seasonNumber != null ? 9 : 4 },
+      }}
       slotProps={{
+        select: {
+          renderValue: (value) =>
+            options.find((season) => season.season_number === value)?.name ?? t('modal.entireShow'),
+        },
         input: {
           endAdornment: (
             <>

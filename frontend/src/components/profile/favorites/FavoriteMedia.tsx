@@ -8,10 +8,10 @@ import { PillSelect } from '@/components/common/PillSelect';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { useT, type TranslationKey } from '@/i18n';
 import { useUpdateFavoriteSlotMutation } from '@/redux/api';
+import { MediaCover } from '@/components/media/MediaCover';
 import { CARD_GRID_COLS } from '@/components/media/MediaGrid';
 import type { FavoriteCategory, FavoriteGroup } from '@/types/profile';
 import { getApiErrorMessage } from '@/utils/apiError';
-import { FALLBACK_POSTER } from '@/lib/images';
 import { FavoritePickerDialog } from './FavoritePickerDialog';
 import { CrownMark, PEDESTAL_HEIGHTS, Pedestal } from './Pedestal';
 import { slotsFor } from './favoriteSlots';
@@ -217,18 +217,7 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
                         backgroundColor: palette.paper,
                       }}
                     >
-                      <Box
-                        component="img"
-                        src={slot.poster_path || FALLBACK_POSTER}
-                        alt={title}
-                        draggable={false}
-                        sx={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          display: "block",
-                        }}
-                      />
+                      <MediaCover src={slot.poster_path} title={title} mediaType={slot.media_type} />
                     </Box>
                     {!readOnly && (
                       <Box

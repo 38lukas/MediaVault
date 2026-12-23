@@ -138,83 +138,76 @@ export function CoverDetails({
   return (
     <>
       <Box
+        component="button"
+        type="button"
+        onClick={handleOpen}
+        aria-label={t('cover.editAria')}
         sx={{
-          width: { xs: '100%', md: 220 },
-          flexShrink: 0,
-          alignSelf: { xs: 'center', md: 'flex-start' },
+          position: 'relative',
+          display: 'block',
+          width: { xs: 88, sm: 148 },
+          p: 0,
+          border: 'none',
+          borderRadius: 2.5,
+          background: 'none',
+          cursor: 'pointer',
+          lineHeight: 0,
+          '&:hover .cover-edit-overlay, &:focus-visible .cover-edit-overlay': {
+            opacity: 1,
+          },
+          '&:focus-visible': {
+            outline: `2px solid ${palette.primary}`,
+            outlineOffset: 2,
+          },
         }}
       >
         <Box
-          component="button"
-          type="button"
-          onClick={handleOpen}
-          aria-label={t('cover.editAria')}
           sx={{
             position: 'relative',
-            display: 'block',
-            width: { xs: 120, md: 148 },
-            mx: { xs: 'auto', md: 0 },
-            p: 0,
-            border: 'none',
+            aspectRatio: '2 / 3',
             borderRadius: 2.5,
-            background: 'none',
-            cursor: 'pointer',
-            lineHeight: 0,
-            '&:hover .cover-edit-overlay, &:focus-visible .cover-edit-overlay': {
+            overflow: 'hidden',
+            backgroundColor: palette.surfaceElevated,
+            border: `1px solid ${statusBorder}`,
+            boxShadow: `0 12px 32px ${statusShadow}`,
+          }}
+        >
+          {posterUrl.trim() ? (
+            <Image
+              src={posterUrl.trim()}
+              alt={title || t('cover.previewAlt')}
+              fill
+              sizes="148px"
+              style={{ objectFit: 'cover' }}
+            />
+          ) : null}
+        </Box>
+        <Box
+          className="cover-edit-overlay"
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 2.5,
+            backgroundColor: 'rgba(0, 0, 0, 0.55)',
+            opacity: 0,
+            transition: 'opacity 0.15s ease',
+            color: palette.textOnDark,
+            // Friend view: nothing to edit.
+            'fieldset:disabled &': { display: 'none' },
+            // Touch devices have no hover: keep only a small edit badge in the corner.
+            '@media (hover: none)': {
+              inset: 'auto 4px 4px auto',
+              width: 30,
+              height: 30,
+              borderRadius: '50%',
               opacity: 1,
-            },
-            '&:focus-visible': {
-              outline: `2px solid ${palette.primary}`,
-              outlineOffset: 2,
             },
           }}
         >
-          <Box
-            sx={{
-              position: 'relative',
-              aspectRatio: '2 / 3',
-              borderRadius: 2.5,
-              overflow: 'hidden',
-              backgroundColor: palette.surfaceElevated,
-              border: `1px solid ${statusBorder}`,
-              boxShadow: `0 12px 32px ${statusShadow}`,
-            }}
-          >
-            {posterUrl.trim() ? (
-              <Image
-                src={posterUrl.trim()}
-                alt={title || t('cover.previewAlt')}
-                fill
-                sizes="148px"
-                style={{ objectFit: 'cover' }}
-              />
-            ) : null}
-          </Box>
-          <Box
-            className="cover-edit-overlay"
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: 2.5,
-              backgroundColor: 'rgba(0, 0, 0, 0.55)',
-              opacity: 0,
-              transition: 'opacity 0.15s ease',
-              color: palette.textOnDark,
-              // Touch devices have no hover: keep only a small edit badge in the corner.
-              '@media (hover: none)': {
-                inset: 'auto 6px 6px auto',
-                width: 36,
-                height: 36,
-                borderRadius: '50%',
-                opacity: 1,
-              },
-            }}
-          >
-            <EditOutlinedIcon sx={{ fontSize: { xs: 20, md: 36 } }} />
-          </Box>
+          <EditOutlinedIcon sx={{ fontSize: { xs: 18, sm: 36 } }} />
         </Box>
       </Box>
 

@@ -56,6 +56,15 @@ export const commonMessages = {
   'nav.more': { en: 'More', de: 'Mehr' },
   'nav.settings': { en: 'Settings', de: 'Einstellungen' },
 
+  // Next season of a watched show, offered in the entry modal
+  'nextSeason.start': { en: 'Start season {number}', de: 'Staffel {number} beginnen' },
+  'nextSeason.loading': { en: 'Loading season {number}…', de: 'Staffel {number} wird geladen…' },
+  'nextSeason.failed': {
+    en: 'Season {number} could not be loaded. Please try again.',
+    de: 'Staffel {number} konnte nicht geladen werden. Bitte versuche es erneut.',
+  },
+  'nextSeason.notFound': { en: 'TMDB does not list season {number} yet.', de: 'TMDB führt Staffel {number} noch nicht.' },
+
   // Rendered as prefix + highlighted username + suffix.
   'friendView.prefix': { en: 'Viewing ', de: 'Ansicht von ' },
   'friendView.suffix': { en: ' (read-only)', de: ' (nur lesen)' },

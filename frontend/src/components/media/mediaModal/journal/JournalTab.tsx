@@ -8,6 +8,7 @@ import { useLocale, useT } from '@/i18n';
 import { logWords, monthNames, weekdayNames } from '@/i18n/labels';
 import { buildMonthGrid, toDateKey } from '@/utils/calendar';
 import { useAppSelector } from '@/redux/hooks';
+import { countsAsFinished } from '@/types/media';
 import { formatMinutes } from '@/components/steam/steamSyncUtils';
 import { JournalDayPopover } from './JournalDayPopover';
 
@@ -36,6 +37,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
   const MONTHS = monthNames(locale);
   const playedDates = useAppSelector((state) => state.mediaModal.form.playedDates);
   const rewatchDates = useAppSelector((state) => state.mediaModal.form.rewatchDates);
+  const status = useAppSelector((state) => state.mediaModal.form.status);
   const mediaType = useAppSelector((state) => state.mediaModal.form.mediaType);
   const startedAt = useAppSelector((state) => state.mediaModal.form.startedAt);
   const finishedAt = useAppSelector((state) => state.mediaModal.form.finishedAt);
@@ -105,7 +107,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
         </Select>
         <Box sx={{ flex: 1, display: { xs: 'none', sm: 'block' } }} />
         <Button
-          variant="contained"
+          variant="outlined"
           aria-label={t('calendar.previousMonth')}
           onClick={() => shiftMonth(-1)}
           sx={{ minWidth: { xs: 44, sm: 48 }, px: { xs: 1, sm: 2 }, minHeight: 40, flexShrink: 0 }}
@@ -113,7 +115,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
           <ArrowBackIcon fontSize="small" />
         </Button>
         <Button
-          variant="contained"
+          variant="outlined"
           aria-label={t('calendar.nextMonth')}
           onClick={() => shiftMonth(1)}
           disabled={isCurrentMonth}
@@ -205,7 +207,7 @@ export function JournalTab({ readOnly = false }: { readOnly?: boolean }) {
                     {t('calendar.startedMarker')}
                   </Box>
                 )}
-                {key === finishedAt && (
+                {key === finishedAt && countsAsFinished(status) && (
                   <Box component="span" title={words.finished} sx={markerSx}>
                     {t('calendar.finishedMarker')}
                   </Box>

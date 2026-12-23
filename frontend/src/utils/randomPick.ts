@@ -1,15 +1,17 @@
 import { matchesTypeFilter, type MediaItem, type TypeFilter } from '@/types/media';
+import { matchesGenres, type GenreKey, type GenreMode } from '@/utils/genres';
 
 // Planned statuses the picker draws from; wishlist (not owned yet) only when asked for.
 const QUEUE_STATUSES = new Set(['Backlog', 'Watchlist']);
 
 export interface PickFilters {
   typeFilter: TypeFilter;
-  genres: readonly string[]; // Empty = any genre; otherwise the entry needs at least one of them.
+  genres: readonly GenreKey[]; // Empty = any genre.
+  genreMode: GenreMode;
   includeWishlist: boolean;
 }
 
-// Planned entries of the chosen type, ignoring the genre filter (used to offer genre options).
+// Planned entries of the chosen type, ignoring the genre filter (used for the genre counts).
 export function plannedEntries(items: readonly MediaItem[], typeFilter: TypeFilter, includeWishlist: boolean) {
   return items.filter(
     (item) =>
@@ -21,13 +23,7 @@ export function plannedEntries(items: readonly MediaItem[], typeFilter: TypeFilt
 // Entries the picker may choose from.
 export function pickCandidates(items: readonly MediaItem[], filters: PickFilters): MediaItem[] {
   const planned = plannedEntries(items, filters.typeFilter, filters.includeWishlist);
-  if (filters.genres.length === 0) return planned;
-  return planned.filter((item) => item.genres?.some((genre) => filters.genres.includes(genre)));
-}
-
-// Sorted, unique genres across entries.
-export function genresOf(items: readonly MediaItem[]): string[] {
-  return [...new Set(items.flatMap((item) => item.genres ?? []))].sort((a, b) => a.localeCompare(b));
+  return planned.filter((item) => matchesGenres(item, filters.genres, filters.genreMode));
 }
 
 // A random candidate, avoiding the previous pick when there is any alternative.

@@ -18,14 +18,12 @@ import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetProfileStatsQuery } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
-import { useLocale, useT } from '@/i18n';
-import { averageStars } from '@/utils/rating';
+import { useT } from '@/i18n';
 import type { ProfileSectionId } from '@/types/profile';
 
 // Home/profile page with stats, avatar, and recent activity
 export default function ProfilePage() {
   const t = useT();
-  const locale = useLocale();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const displayName = viewingAs ?? username;
@@ -37,7 +35,6 @@ export default function ProfilePage() {
   const hiddenSections = data?.hidden_sections ?? [];
   const show = (id: ProfileSectionId) => !hiddenSections.includes(id);
   const errorMessage = getApiErrorMessage(error, t('profile.loadFailed'), t);
-  const averageRating = data ? averageStars(data.rating_distribution) : null;
 
   return (
     <>
@@ -59,21 +56,17 @@ export default function ProfilePage() {
             <Box
               sx={{
                 display: 'grid',
-                // Wide: profile, rating chart and achievements in one row. Medium: rating chart under the
-                // profile with achievements on the right. Narrow: stacked.
+                // Profile across the full width, below it the rating chart and achievements (6 or 8 icons wide).
+                // Phones, or with one of the two hidden: a single column.
                 gridTemplateColumns: {
                   xs: 'minmax(0, 1fr)',
-                  md: 'minmax(0, 1fr) auto',
-                  xl: 'auto auto auto',
+                  ...(show('rating') && show('achievements') && {
+                    md: 'minmax(0, 1fr) 440px',
+                    lg: 'minmax(0, 1fr) 588px',
+                  }),
                 },
-                gridTemplateAreas: {
-                  xs: '"profile" "rating" "achievements"',
-                  md: '"profile achievements" "rating achievements"',
-                  xl: '"profile rating achievements"',
-                },
-                justifyContent: { xl: 'space-between' },
                 alignItems: 'start',
-                columnGap: 4,
+                columnGap: { md: 4, lg: 6 },
                 rowGap: { xs: 3, md: 4 },
                 p: { xs: 2, sm: 2.5, md: 3.5 },
                 borderRadius: 3,
@@ -81,6 +74,8 @@ export default function ProfilePage() {
                 backgroundColor: palette.surface,
                 position: 'relative',
                 overflow: 'hidden',
+                // Keeps the small labels readable on bright scenes.
+                ...(data.profile_background && { textShadow: '0 1px 4px rgba(0,0,0,0.8)' }),
                 // Content sits above the animated background.
                 '& > :not([data-profile-bg])': { position: 'relative', zIndex: 1 },
               }}
@@ -89,19 +84,30 @@ export default function ProfilePage() {
               {show('avatar') && (
                 <Box
                   sx={{
-                    gridArea: 'profile',
+                    gridColumn: '1 / -1',
                     display: 'flex',
                     // Phones: centered avatar with the name and highlights below it.
                     flexDirection: { xs: 'column', sm: 'row' },
-                    alignItems: { xs: 'center', sm: 'flex-start' },
-                    gap: { xs: 2, sm: 3 },
+                    alignItems: 'center',
+                    gap: { xs: 2, sm: 3, lg: 4 },
                     minWidth: 0,
                   }}
                 >
                   <AvatarFrame id={data.profile_avatar_frame}>
                     <Avatar username={displayName} readOnly={Boolean(viewingAs)} />
                   </AvatarFrame>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: { xs: 'center', sm: 'stretch' }, gap: 1.5, minWidth: 0, maxWidth: '100%' }}>
+                  <Box
+                    sx={{
+                      flex: { sm: 1 },
+                      display: 'flex',
+                      flexDirection: { xs: 'column', md: 'row' },
+                      alignItems: { xs: 'center', sm: 'stretch', md: 'center' },
+                      gap: { xs: 2, md: 4, lg: 6 },
+                      minWidth: 0,
+                      maxWidth: '100%',
+                      '& > :last-child': { flex: { md: '1 0 auto' } },
+                    }}
+                  >
                     {displayName && (
                       <Typography
                         variant="h3"
@@ -109,9 +115,8 @@ export default function ProfilePage() {
                         sx={{
                           fontWeight: 700,
                           color: palette.primary,
-                          // Tight line height and a small pull-up so the letters start at the avatar's top edge.
-                          lineHeight: 1,
-                          mt: '-0.1em',
+                          lineHeight: 1.1,
+                          minWidth: 0,
                           overflowWrap: 'anywhere',
                           textAlign: { xs: 'center', sm: 'left' },
                           fontSize: { xs: '2rem', sm: '3rem' },
@@ -125,48 +130,13 @@ export default function ProfilePage() {
                 </Box>
               )}
               {show('rating') && (
-                <Box
-                  sx={{
-                    gridArea: 'rating',
-                    justifySelf: { xs: 'stretch', sm: 'start' },
-                    minWidth: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 1.25,
-                  }}
-                >
-                  <RatingDistributionChart
-                    distribution={data.rating_distribution}
-                    unratedCount={data.unrated_count}
-                  />
-                  {averageRating != null && (
-                    <Typography
-                      variant="body1"
-                      component="p"
-                      sx={{ fontWeight: 600, color: palette.primary, whiteSpace: 'nowrap' }}
-                    >
-                      {t('profile.averageRating', {
-                        value: averageRating.toLocaleString(locale, {
-                          minimumFractionDigits: 1,
-                          maximumFractionDigits: 1,
-                        }),
-                      })}
-                    </Typography>
-                  )}
-                </Box>
+                <RatingDistributionChart
+                  distribution={data.rating_distribution}
+                  unratedCount={data.unrated_count}
+                />
               )}
               {show('achievements') && data.achievement_summary && (
-                <Box
-                  sx={{
-                    gridArea: 'achievements',
-                    alignSelf: { md: 'center', xl: 'start' },
-                    justifySelf: { xs: 'stretch', md: 'end' },
-                    minWidth: 0,
-                  }}
-                >
-                  <Achievements achievements={data.achievements} summary={data.achievement_summary} />
-                </Box>
+                <Achievements achievements={data.achievements} summary={data.achievement_summary} />
               )}
             </Box>
           )}

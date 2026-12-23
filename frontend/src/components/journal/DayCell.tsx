@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useState } from 'react';
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, IconButton, Stack, Typography } from '@mui/material';
 import { AddIcon, ReplayIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useLocale, useT } from '@/i18n';
@@ -45,9 +45,11 @@ export const DayCell = forwardRef<
     rowEnd: boolean;
     logs: DayLog[];
     onOpen: (item: MediaItem) => void;
+    // Missing when nothing can be logged here (future day, friend view).
+    onLog?: (cell: HTMLElement) => void;
   }
 >(function DayCell(
-  { date, inMonth, isFuture, isToday, column, rowEnd, logs, onOpen, ...props },
+  { date, inMonth, isFuture, isToday, column, rowEnd, logs, onOpen, onLog, ...props },
   ref,
 ) {
   const t = useT();
@@ -59,10 +61,12 @@ export const DayCell = forwardRef<
   // The "+N more" button the popover is anchored to; null = closed.
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
   const moreOpen = moreAnchor != null;
+  const isEmpty = logs.length === 0;
   return (
     <Box
       ref={ref}
       {...props}
+      data-day=""
       aria-label={titles ? `${dayName}, ${titles}` : dayName}
       onClick={(event) => {
         // Touch phones in landscape: covers are too narrow to tap, so the whole cell is the target.
@@ -74,8 +78,11 @@ export const DayCell = forwardRef<
       sx={{
         [`@media ${TOUCH_CELL_QUERY}`]: {
           cursor: 'pointer',
-          '& button': { pointerEvents: 'none' },
+          '& button:not([data-log-day])': { pointerEvents: 'none' },
         },
+        position: 'relative',
+        '&:hover [data-log-day], & [data-log-day]:focus-visible': { opacity: 1 },
+        ...(onLog && isEmpty && { '&:hover': { backgroundColor: palette.borderSubtle } }),
         minHeight: { xs: 72, sm: 96 },
         p: 0.75,
         display: 'flex',
@@ -92,13 +99,57 @@ export const DayCell = forwardRef<
         sx={{
           width: '100%',
           display: 'flex',
-          justifyContent: 'flex-end',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: 22,
           fontSize: { xs: '0.75rem', sm: '0.95rem' },
           fontWeight: isToday ? 700 : 500,
           lineHeight: 1.2,
         }}
       >
-        {date.getDate()}
+        {onLog && (
+          <IconButton
+            data-log-day=""
+            disableRipple
+            aria-label={t('journal.log.open', { date: dayName })}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.stopPropagation();
+              const cell = event.currentTarget.closest<HTMLElement>('[data-day]');
+              if (cell) onLog(cell);
+            }}
+            sx={{
+              p: 0,
+              width: 22,
+              height: 22,
+              minWidth: 0,
+              minHeight: 0,
+              position: 'static',
+              color: palette.primary,
+              opacity: 0,
+              transition: 'opacity 0.15s ease',
+              // An empty day is one big target.
+              ...(isEmpty && {
+                '&::after': { content: '""', position: 'absolute', inset: 0 },
+              }),
+              '&:focus-visible::after': {
+                content: '""',
+                position: 'absolute',
+                inset: 0,
+                outline: `2px solid ${palette.primary}`,
+                outlineOffset: -2,
+                pointerEvents: isEmpty ? 'auto' : 'none',
+              },
+              // No hover on touch screens: keep the button visible where the cell itself opens entries.
+              '@media (hover: none)': { opacity: isEmpty ? 0 : 0.7 },
+            }}
+          >
+            <AddIcon sx={{ fontSize: '1.15rem' }} />
+          </IconButton>
+        )}
+        <Box component="span" sx={{ ml: 'auto' }}>
+          {date.getDate()}
+        </Box>
       </Box>
       {visibleLogs.length > 0 && (
         <Box sx={{ display: 'flex', gap: 0.5, width: '100%' }}>

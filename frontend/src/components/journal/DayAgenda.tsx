@@ -6,6 +6,7 @@ import { palette } from '@/lib/palette';
 import { useLocale, useT } from '@/i18n';
 import { type MediaItem } from '@/types/media';
 import { type DayLog, markerSx, replayLabel } from './dayLogs';
+import { EntryCover } from './EntryCover';
 
 // Phone view of the journal: one block per logged day of the month, newest first.
 export function DayAgenda({
@@ -72,41 +73,7 @@ export function DayAgenda({
                   '&:active': { backgroundColor: palette.selectedBg },
                 }}
               >
-                <Box
-                  sx={{
-                    width: 32,
-                    aspectRatio: '2 / 3',
-                    flexShrink: 0,
-                    borderRadius: 0.5,
-                    overflow: 'hidden',
-                    backgroundColor: palette.paper,
-                  }}
-                >
-                  {log.item.poster_path ? (
-                    <Box
-                      component="img"
-                      loading="lazy"
-                      src={log.item.poster_path}
-                      alt=""
-                      draggable={false}
-                      sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
-                  ) : (
-                    <Box
-                      sx={{
-                        width: '100%',
-                        height: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {log.title.slice(0, 1)}
-                    </Box>
-                  )}
-                </Box>
+                <EntryCover src={log.item.poster_path} title={log.title} width={32} />
                 <Typography
                   variant="body2"
                   sx={{

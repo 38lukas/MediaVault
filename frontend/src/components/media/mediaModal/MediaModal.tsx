@@ -16,6 +16,8 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CoverDetails } from './CoverDetails';
 import { MediaModalTabs } from './MediaModalTabs';
 import { getCoverProvider } from './constants';
+import { MediaTypeSelect } from './MediaTypeSelect';
+import { RatingRow } from './overview/RatingRow';
 import { OverviewTab } from './overview/OverviewTab';
 import { DetailsTab } from './details/DetailsTab';
 import { JournalTab } from './journal/JournalTab';
@@ -23,10 +25,12 @@ import { FriendsTab } from './friends/FriendsTab';
 import { NotesTab } from './notes/NotesTab';
 import { palette } from '@/lib/palette';
 import { CloseIcon } from '@/lib/icons';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { formatMediaTitle, isGameType, supportsRewatches } from '@/types/media';
+import { countsAsFinished, formatMediaTitle, isGameType, supportsRewatches } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
+import { mediaTypeLabel } from '@/i18n/labels';
 import { toIsoDateOrNull } from '@/utils/date';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -117,6 +121,8 @@ export function MediaModal() {
     }
     dispatch(closeMediaModal());
   };
+  // While a question is open, back answers it with "cancel".
+  useCloseOnBack(open, () => (confirming ? setConfirming(null) : handleClose()));
 
   // overwrite: save even if the entry changed since the form was opened.
   const save = async (overwrite: boolean) => {
@@ -133,7 +139,8 @@ export function MediaModal() {
       external_id: form.externalId.trim() || `manual_${Date.now()}`,
       poster_path: form.posterUrl.trim() || null,
       started_at: toIsoDateOrNull(form.startedAt),
-      finished_at: toIsoDateOrNull(form.finishedAt),
+      // Shelved and dropped titles have no end date; the form keeps it in case the status is switched back.
+      finished_at: countsAsFinished(form.status) ? toIsoDateOrNull(form.finishedAt) : null,
       rating: form.rating,
       release_date: usesIgdb || usesTmdb ? form.releaseDate || null : null,
       platforms: usesIgdb ? form.platforms : null,
@@ -212,6 +219,22 @@ export function MediaModal() {
     }
   };
 
+  const cover = (
+    <CoverDetails
+      key={partKey}
+      posterUrl={form.posterUrl}
+      title={form.title}
+      externalId={form.externalId}
+      mediaType={form.mediaType}
+      coverProvider={getCoverProvider(form.mediaType)}
+      statusBorder={statusStyle.border}
+      statusShadow={statusStyle.bg}
+      onApply={(details) => {
+        if (!readOnly) dispatch(patchForm(details));
+      }}
+    />
+  );
+
   return (
     <>
     <Dialog
@@ -265,12 +288,16 @@ export function MediaModal() {
               <CloseIcon />
             </IconButton>
           )}
-          <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1.2 }}>
-            {readOnly ? t('modal.viewEntry') : isEdit ? t('modal.editEntry') : t('modal.newEntry')}
-          </Typography>
+          {isEdit && !readOnly ? (
+            <MediaTypeSelect />
+          ) : (
+            <Typography sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
+              {readOnly ? mediaTypeLabel(t, form.mediaType) : t('modal.newEntry')}
+            </Typography>
+          )}
           <Typography
             variant="h5"
-            sx={{ fontWeight: 700, mt: 0.5, pr: { xs: 5, sm: 0 }, fontSize: { xs: '1.25rem', sm: '1.5rem' }, overflowWrap: 'anywhere' }}
+            sx={{ fontWeight: 700, mt: { xs: 0, sm: 0.25 }, pr: { xs: 5, sm: 0 }, fontSize: { xs: '1.25rem', sm: '1.5rem' }, overflowWrap: 'anywhere' }}
           >
             {formatMediaTitle(form.title.trim(), form.hideSeasonName ? null : form.seasonName) ||
               (readOnly ? t('modal.media') : isEdit ? t('modal.editMedia') : t('modal.addMedia'))}
@@ -310,33 +337,22 @@ export function MediaModal() {
             )}
             {fetchError && <Alert severity="error">{fetchError}</Alert>}
 
-            <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              spacing={{ xs: 2, md: 3 }}
-              sx={{ alignItems: { md: 'flex-start' } }}
-            >
-              <Box sx={{ width: { xs: '100%', md: 220 }, maxWidth: '100%', flexShrink: 0 }}>
-                <fieldset disabled={readOnly} style={FIELDSET_STYLE}>
-                  <CoverDetails
-                    key={partKey}
-                    posterUrl={form.posterUrl}
-                    title={form.title}
-                    externalId={form.externalId}
-                    mediaType={form.mediaType}
-                    coverProvider={getCoverProvider(form.mediaType)}
-                    statusBorder={statusStyle.border}
-                    statusShadow={statusStyle.bg}
-                    onApply={(details) => {
-                      if (!readOnly) dispatch(patchForm(details));
-                    }}
-                  />
-                </fieldset>
-              </Box>
+            <Stack direction="row" spacing={3} sx={{ alignItems: 'flex-start' }}>
+              {!isMobile && (
+                <Box sx={{ width: 148, flexShrink: 0 }}>
+                  <fieldset disabled={readOnly} style={FIELDSET_STYLE}>
+                    <Stack spacing={1.5}>
+                      {cover}
+                      <RatingRow />
+                    </Stack>
+                  </fieldset>
+                </Box>
+              )}
 
               <Box sx={{ flex: 1, minWidth: 0, display: 'grid' }}>
                 <Box sx={partSx(activeTab, 'overview')}>
                   <fieldset disabled={readOnly} style={FIELDSET_STYLE}>
-                    <OverviewTab />
+                    <OverviewTab cover={isMobile ? cover : null} />
                   </fieldset>
                 </Box>
                 <Box sx={partSx(activeTab, 'details')}>
@@ -371,7 +387,7 @@ export function MediaModal() {
             '& > :not(style) ~ :not(style)': { ml: 0 },
             borderTop: `1px solid ${palette.borderSubtle}`,
             backgroundColor: palette.footerBg,
-            '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' } },
+            '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' }, px: { xs: 1.5, sm: 2 } },
           }}
         >
           {!readOnly && isEdit && item && (

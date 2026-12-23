@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { Alert, Box, Button, Stack } from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { MediaGrid } from '@/components/media/MediaGrid';
 import { SectionDivider } from '@/components/common/SectionDivider';
@@ -19,11 +19,13 @@ import {
   statusSectionKey,
 } from '@/utils/mediaGrouping';
 import { getApiErrorMessage } from '@/utils/apiError';
-import { createFuzzyMatcher } from '@/utils/fuzzySearch';
+import { createFuzzyMatcher, creditSearchText } from '@/utils/fuzzySearch';
+import { matchesGenres } from '@/utils/genres';
 import { useLocale, useT } from '@/i18n';
 import { sortMediaItems } from '@/utils/mediaSort';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
+import { resetFilters } from '@/redux/slices/libraryUiSlice';
+import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import { useGetMediaEntriesQuery, useGetUserSettingsQuery } from '@/redux/api';
 import {
   UNIFIED_STATUS_FILTERS,
@@ -35,6 +37,8 @@ import {
   type MediaItem,
 } from '@/types/media';
 
+const NO_ITEMS: MediaItem[] = [];
+
 // Renders filtered/sorted library sections. All entries are preloaded at startup; status sections the user
 // did not mark as "expanded" in the settings start collapsed, and their covers are only drawn once expanded.
 export function LibraryView() {
@@ -42,8 +46,9 @@ export function LibraryView() {
   const t = useT();
   const locale = useLocale();
   const username = useAppSelector((state) => state.auth.username);
+  const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const {
-    data: items = [],
+    data: items = NO_ITEMS,
     isLoading,
     isFetching,
     isError,
@@ -57,6 +62,8 @@ export function LibraryView() {
   const typeFilter = useAppSelector((state) => state.libraryUi.typeFilter);
   const statusFilter = useAppSelector((state) => state.libraryUi.statusFilter);
   const ratingFilter = useAppSelector((state) => state.libraryUi.ratingFilter);
+  const genreFilter = useAppSelector((state) => state.libraryUi.genreFilter);
+  const genreMode = useAppSelector((state) => state.libraryUi.genreMode);
   const favoritesOnly = useAppSelector((state) => state.libraryUi.favoritesOnly);
   const sortField = useAppSelector((state) => state.libraryUi.sortField);
   const sortDirection = useAppSelector((state) => state.libraryUi.sortDirection);
@@ -66,6 +73,8 @@ export function LibraryView() {
   const deferredTypeFilter = useDeferredValue(typeFilter);
   const deferredStatusFilter = useDeferredValue(statusFilter);
   const deferredRatingFilter = useDeferredValue(ratingFilter);
+  const deferredGenreFilter = useDeferredValue(genreFilter);
+  const deferredGenreMode = useDeferredValue(genreMode);
   const deferredFavoritesOnly = useDeferredValue(favoritesOnly);
   const deferredSortField = useDeferredValue(sortField);
   const deferredSortDirection = useDeferredValue(sortDirection);
@@ -75,14 +84,20 @@ export function LibraryView() {
     deferredTypeFilter !== typeFilter ||
     deferredStatusFilter !== statusFilter ||
     deferredRatingFilter !== ratingFilter ||
+    deferredGenreFilter !== genreFilter ||
+    deferredGenreMode !== genreMode ||
     deferredFavoritesOnly !== favoritesOnly ||
     deferredSortField !== sortField ||
     deferredSortDirection !== sortDirection ||
     deferredSearchQuery !== searchQuery;
 
-  const visibleItems = useMemo(() => {
-    const matchesQuery = deferredSearchQuery.trim() ? createFuzzyMatcher(deferredSearchQuery) : null;
-    const filtered = items.filter((item) => {
+  const creditTexts = useMemo(() => new Map(items.map((item) => [item.id, creditSearchText(item)])), [items]);
+
+  // Everything except the genre filter, which also gives the genre counts.
+  const genreItems = useMemo(() => {
+    const creditQuery = deferredSearchQuery.trim().toLowerCase();
+    const matchesQuery = creditQuery ? createFuzzyMatcher(deferredSearchQuery) : null;
+    return items.filter((item) => {
       if (!matchesTypeFilter(item.media_type, deferredTypeFilter)) return false;
       if (!matchesStatusFilters(item.status, deferredStatusFilter)) return false;
       if (
@@ -94,23 +109,33 @@ export function LibraryView() {
         return false;
       }
       if (deferredFavoritesOnly && !item.is_favorite) return false;
-      if (matchesQuery && matchesQuery(mediaDisplayTitle(item)) === 0) return false;
+      if (
+        matchesQuery &&
+        matchesQuery(mediaDisplayTitle(item)) === 0 &&
+        !creditTexts.get(item.id)?.includes(creditQuery)
+      ) {
+        return false;
+      }
       return true;
     });
 
-    return filtered.sort((a, b) =>
-      sortMediaItems(a, b, deferredSortField, deferredSortDirection)
-    );
   }, [
     items,
+    creditTexts,
     deferredTypeFilter,
     deferredStatusFilter,
     deferredRatingFilter,
     deferredFavoritesOnly,
     deferredSearchQuery,
-    deferredSortField,
-    deferredSortDirection,
   ]);
+
+  const visibleItems = useMemo(
+    () =>
+      genreItems
+        .filter((item) => matchesGenres(item, deferredGenreFilter, deferredGenreMode))
+        .sort((a, b) => sortMediaItems(a, b, deferredSortField, deferredSortDirection)),
+    [genreItems, deferredGenreFilter, deferredGenreMode, deferredSortField, deferredSortDirection]
+  );
 
   const sections = useMemo(() => {
     if (deferredSortField === 'status') {
@@ -146,11 +171,12 @@ export function LibraryView() {
   const hideStatus = deferredSortField === 'status';
   const showBusy = isLoading || isFetching || isFilterPending;
 
-  // Searching or filtering by status/rating/favorites should show its results, so nothing stays collapsed then.
+  // Searching or filtering by status/rating/genre/favorites should show its results, so nothing stays collapsed then.
   const showEverything =
     deferredSearchQuery.trim() !== '' ||
     deferredStatusFilter.length > 0 ||
     deferredRatingFilter.length > 0 ||
+    deferredGenreFilter.length > 0 ||
     deferredFavoritesOnly;
 
   // The user's own expand/collapse clicks per section; sections without a click follow the default.
@@ -181,7 +207,7 @@ export function LibraryView() {
 
   return (
     <>
-      <LibraryToolbar />
+      <LibraryToolbar items={items} genreItems={genreItems} matchCount={visibleItems.length} />
 
       {isError && (
         <Alert
@@ -231,7 +257,40 @@ export function LibraryView() {
               transition: 'opacity 0.15s ease',
             }}
           >
-            {sections && sections.length > 0 ? (
+            {visibleItems.length === 0 ? (
+              <Stack spacing={1} sx={{ alignItems: 'center', textAlign: 'center', py: 8, px: 2 }}>
+                <Typography variant="h6">
+                  {t(
+                    items.length > 0
+                      ? 'library.noMatchTitle'
+                      : viewingAs
+                        ? 'library.emptyFriend'
+                        : 'library.emptyTitle'
+                  )}
+                </Typography>
+                {items.length > 0 ? (
+                  <>
+                    <Typography sx={{ color: 'text.secondary' }}>{t('library.noMatchText')}</Typography>
+                    <Button variant="outlined" onClick={() => dispatch(resetFilters())} sx={{ mt: '16px !important' }}>
+                      {t('library.resetFilters')}
+                    </Button>
+                  </>
+                ) : (
+                  !viewingAs && (
+                    <>
+                      <Typography sx={{ color: 'text.secondary' }}>{t('library.emptyText')}</Typography>
+                      <Button
+                        variant="contained"
+                        onClick={() => dispatch(openCreateMediaModal())}
+                        sx={{ mt: '16px !important' }}
+                      >
+                        {t('library.addMedia')}
+                      </Button>
+                    </>
+                  )
+                )}
+              </Stack>
+            ) : sections && sections.length > 0 ? (
               <Stack spacing={3}>
                 {sections.map((section) => {
                   // Searching starts from open sections: clicks made outside of this search don't hide its results.

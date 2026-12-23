@@ -4,9 +4,11 @@ import {
   isGameType,
   isMediaType,
   supportsRewatches,
+  unifiedStatusLabel,
   type MediaItem,
   type MediaType,
 } from '@/types/media';
+import { toDateKey } from '@/utils/calendar';
 import { toDateInputValue, toIsoDateOrNull } from '@/utils/date';
 import { clearUsername } from './authSlice';
 import type {
@@ -73,6 +75,8 @@ interface MediaModalState {
   form: MediaForm;
   // The form as it was opened, to notice unsaved changes.
   openedForm: MediaForm;
+  // End date filled in by picking a finished status, until the user changes it.
+  autoFinish: { day: string; addedToJournal: boolean } | null;
   // IGDB / TMDB / Open Library search result picked, and whether its details are still loading.
   lookupSelected: boolean;
   lookupLoading: boolean;
@@ -85,6 +89,7 @@ const initialState: MediaModalState = {
   activeTab: 'overview',
   form: INITIAL_MEDIA_FORM,
   openedForm: INITIAL_MEDIA_FORM,
+  autoFinish: null,
   lookupSelected: false,
   lookupLoading: false,
   fetchError: null,
@@ -146,6 +151,37 @@ function withPlayedDates(dates: string[], ...keys: Array<string | null | undefin
 // Keeps start / finish days in the journal list.
 function syncMilestoneDates(form: MediaForm) {
   form.playedDates = withPlayedDates(form.playedDates, form.startedAt, form.finishedAt);
+}
+
+// Takes a day that is no longer a start / finish date out of the journal, unless it was already logged
+// when the entry was opened or carries data of its own.
+function dropMilestoneDay({ form, openedForm }: MediaModalState, day: string) {
+  if (
+    day !== form.startedAt &&
+    day !== form.finishedAt &&
+    !openedForm.playedDates.includes(day) &&
+    !form.rewatchDates.includes(day) &&
+    !form.playedMinutes[day] &&
+    !form.watchedEpisodes[day]
+  ) {
+    form.playedDates = form.playedDates.filter((key) => key !== day);
+  }
+}
+
+// Switches the status. A finished one fills a missing end date with today; leaving it takes that back.
+function applyStatus(state: MediaModalState, status: string, today: string) {
+  const { form, openedForm, autoFinish } = state;
+  form.status = status;
+  const finished = unifiedStatusLabel(status) === 'Finished';
+  if (!finished && autoFinish) {
+    form.finishedAt = '';
+    if (autoFinish.addedToJournal) dropMilestoneDay(state, autoFinish.day);
+    state.autoFinish = null;
+  } else if (finished && !form.finishedAt && status !== openedForm.status) {
+    state.autoFinish = { day: today, addedToJournal: !form.playedDates.includes(today) };
+    form.finishedAt = today;
+    syncMilestoneDates(form);
+  }
 }
 
 // Builds a form draft from an existing media entry.
@@ -229,32 +265,28 @@ const mediaModalSlice = createSlice({
     },
     patchForm(state, action: PayloadAction<Partial<MediaForm>>) {
       Object.assign(state.form, action.payload);
+      if ('finishedAt' in action.payload) state.autoFinish = null;
       if ('startedAt' in action.payload || 'finishedAt' in action.payload) {
         syncMilestoneDates(state.form);
       }
     },
-    // Start / finish day from a date field. The day it replaces leaves the journal again, unless it
-    // was already logged when the entry was opened or carries data of its own.
+    setStatus: {
+      reducer(state, action: PayloadAction<{ status: string; today: string }>) {
+        applyStatus(state, action.payload.status, action.payload.today);
+      },
+      prepare: (status: string) => ({ payload: { status, today: toDateKey(new Date()) } }),
+    },
+    // Start / finish day from a date field. The day it replaces leaves the journal again.
     setMilestone(
       state,
       action: PayloadAction<{ field: 'startedAt' | 'finishedAt'; value: string }>,
     ) {
       const { field, value } = action.payload;
-      const { form, openedForm } = state;
+      const { form } = state;
       const previous = form[field];
       form[field] = value;
-      const other = field === 'startedAt' ? form.finishedAt : form.startedAt;
-      if (
-        previous &&
-        previous !== value &&
-        previous !== other &&
-        !openedForm.playedDates.includes(previous) &&
-        !form.rewatchDates.includes(previous) &&
-        !form.playedMinutes[previous] &&
-        !form.watchedEpisodes[previous]
-      ) {
-        form.playedDates = form.playedDates.filter((day) => day !== previous);
-      }
+      if (field === 'finishedAt') state.autoFinish = null;
+      if (previous) dropMilestoneDay(state, previous);
       syncMilestoneDates(form);
     },
     setMediaType(state, action: PayloadAction<MediaType>) {
@@ -283,7 +315,8 @@ const mediaModalSlice = createSlice({
       }
       if (!supportsRewatches(type)) form.rewatchCount = 0;
       const statuses = STATUSES_BY_TYPE[type];
-      if (!statuses.includes(form.status)) form.status = statuses[0];
+      // The first status is always an active one, so no end date is filled in here.
+      if (!statuses.includes(form.status)) applyStatus(state, statuses[0], '');
       form.mediaType = type;
     },
     setFetchError(state, action: PayloadAction<string | null>) {
@@ -423,6 +456,7 @@ export const {
   closeMediaModal,
   setMediaModalTab,
   patchForm,
+  setStatus,
   setMilestone,
   setMediaType,
   setFetchError,

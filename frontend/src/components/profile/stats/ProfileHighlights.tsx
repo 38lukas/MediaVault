@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Box, Tooltip } from '@mui/material';
+import { Box, Tooltip, Typography } from '@mui/material';
 import {
   EventAvailableOutlinedIcon,
   LocalFireDepartmentOutlinedIcon,
@@ -12,38 +12,42 @@ import { useLocale, useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import type { ProfileHighlights as Highlights } from '@/types/profile';
 
-// One small icon + text chip; accent marks the live streak.
-function HighlightChip({ icon, label, title, accent = false }: {
+// One key figure: value over a small label; accent marks the live streak.
+function Figure({ icon, value, label, title, accent = false }: {
   icon: ReactNode;
+  value: string;
   label: string;
   title?: string;
   accent?: boolean;
 }) {
-  const chip = (
-    <Box
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.6,
-        height: 28,
-        px: 1.25,
-        borderRadius: 999,
-        border: `1px solid ${accent ? palette.primary : palette.borderSubtle}`,
-        backgroundColor: accent
-          ? `color-mix(in srgb, ${palette.primary} 12%, transparent)`
-          : palette.fieldBg,
-        color: accent ? palette.primary : palette.textOnDark,
-        fontSize: '0.8125rem',
-        fontWeight: 600,
-        whiteSpace: 'nowrap',
-        '& svg': { fontSize: '1rem', color: accent ? 'inherit' : 'text.secondary' },
-      }}
-    >
-      {icon}
-      {label}
+  const figure = (
+    <Box sx={{ pl: { xs: 1.5, lg: 2.5 }, borderLeft: `2px solid ${accent ? palette.primary : palette.borderStrong}`, whiteSpace: 'nowrap' }}>
+      <Typography
+        sx={{
+          fontSize: { xs: '1.05rem', md: '1.25rem' },
+          fontWeight: 700,
+          lineHeight: 1.3,
+          color: accent ? palette.primary : palette.textOnDark,
+        }}
+      >
+        {value}
+      </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.5,
+          color: 'text.secondary',
+          fontSize: '0.8125rem',
+          '& svg': { fontSize: '1rem' },
+        }}
+      >
+        {icon}
+        {label}
+      </Box>
     </Box>
   );
-  return title ? <Tooltip title={title}>{chip}</Tooltip> : chip;
+  return title ? <Tooltip title={title}>{figure}</Tooltip> : figure;
 }
 
 const CONSUMED_TYPES = [
@@ -53,7 +57,7 @@ const CONSUMED_TYPES = [
   { key: 'anime', label: 'profile.hours.anime' },
 ] as const;
 
-// Headline numbers under the profile name: joined, streaks, hours consumed (all timed media types).
+// Headline numbers beside the profile name: joined, streaks, hours consumed (all timed media types).
 export function ProfileHighlights({ highlights }: { highlights: Highlights }) {
   const t = useT();
   const locale = useLocale();
@@ -67,36 +71,49 @@ export function ProfileHighlights({ highlights }: { highlights: Highlights }) {
     .join(' · ');
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.75 }}>
+    <Box
+      sx={{
+        display: 'grid',
+        // Two by two; one row spread over the free width once there is room.
+        gridTemplateColumns: { xs: 'repeat(2, auto)', md: 'repeat(2, minmax(0, 1fr))', lg: 'none' },
+        gridAutoColumns: { lg: 'minmax(0, 1fr)' },
+        gridAutoFlow: { lg: 'column' },
+        justifyContent: { xs: 'center', sm: 'start', md: 'stretch' },
+        columnGap: { xs: 3, lg: 2 },
+        rowGap: 2,
+      }}
+    >
       {joined_date && (
-        <HighlightChip
+        <Figure
           icon={<EventAvailableOutlinedIcon />}
-          label={t('profile.joined', {
-            date: new Date(`${joined_date}T00:00:00Z`).toLocaleDateString(locale, {
-              month: 'short',
-              year: 'numeric',
-              timeZone: 'UTC',
-            }),
+          value={new Date(`${joined_date}T00:00:00Z`).toLocaleDateString(locale, {
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'UTC',
           })}
+          label={t('profile.joined')}
         />
       )}
       {current_streak > 0 && (
-        <HighlightChip
+        <Figure
           accent
           icon={<LocalFireDepartmentOutlinedIcon />}
-          label={t('profile.currentStreak', { count: current_streak })}
+          value={t('profile.days', { count: current_streak })}
+          label={t('profile.currentStreak')}
         />
       )}
       {longest_streak > 1 && (
-        <HighlightChip
+        <Figure
           icon={<WhatshotOutlinedIcon />}
-          label={t('profile.longestStreak', { count: longest_streak })}
+          value={t('profile.days', { count: longest_streak })}
+          label={t('profile.longestStreak')}
         />
       )}
       {hours > 0 && (
-        <HighlightChip
+        <Figure
           icon={<ScheduleOutlinedIcon />}
-          label={t('profile.hoursConsumed', { count: hours.toLocaleString(locale) })}
+          value={t('profile.hours', { count: hours.toLocaleString(locale) })}
+          label={t('profile.hoursConsumed')}
           title={breakdown || undefined}
         />
       )}

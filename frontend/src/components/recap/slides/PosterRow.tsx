@@ -5,7 +5,7 @@ import { keyframes } from '@emotion/react';
 import { Box, Typography } from '@mui/material';
 import { palette } from '@/lib/palette';
 import { mediaDisplayTitle, type MediaItem } from '@/types/media';
-import { FALLBACK_POSTER } from '@/lib/images';
+import { MediaCover } from '@/components/media/MediaCover';
 import { rise, staggerDelay } from './SlideParts';
 
 // Start keyframes only (see `rise`): each animation ends on the poster's own styles.
@@ -146,13 +146,7 @@ export function PosterRow({
             backgroundColor: palette.paper,
           }}
         >
-          <Box
-            component="img"
-            src={entry.poster_path || FALLBACK_POSTER}
-            alt={title}
-            draggable={false}
-            sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
+          <MediaCover src={entry.poster_path} title={title} mediaType={entry.media_type} />
         </Box>
         <Typography variant="body2" noWrap sx={{ mt: { xs: 0.5, md: 1 }, fontWeight: 600 }}>
           {title}

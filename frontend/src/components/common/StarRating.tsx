@@ -33,7 +33,7 @@ export function StarRating({
       sx={{
         color: palette.primary,
         // Larger touch targets for editable ratings on phones.
-        ...(!readOnly && { '& .MuiRating-icon': { fontSize: { xs: '1.9rem', sm: 'inherit' } } }),
+        ...(!readOnly && { '& .MuiRating-icon': { fontSize: { xs: '1.9rem', sm: '1em' } } }),
         '& .MuiRating-iconEmpty': {
           color: 'grey.600',
         },

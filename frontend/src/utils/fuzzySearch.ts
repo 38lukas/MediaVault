@@ -1,6 +1,8 @@
 // Client-side fuzzy title matching: ignores case, accents and punctuation, tolerates small typos,
 // and accepts initials ("lotr") or squashed words ("spiderman" for "Spider-Man").
 
+import type { MediaItem } from '@/types/media';
+
 const APOSTROPHES = /['’‘`´]/g;
 const COMBINING_MARKS = /\p{M}+/gu;
 const SEPARATORS = /[^\p{L}\p{N}]+/gu;
@@ -102,6 +104,21 @@ export function createFuzzyMatcher(query: string): FuzzyMatcher {
     }
     return 40 + 20 * (total / queryTokens.length);
   };
+}
+
+// Lower-case text of everything besides the title that the library search covers, one value per line.
+export function creditSearchText(item: MediaItem): string {
+  return [
+    item.original_title,
+    ...(item.franchises ?? []),
+    ...(item.developers ?? []),
+    ...(item.directors ?? []),
+    ...(item.creators ?? []),
+    ...(item.authors ?? []),
+  ]
+    .filter(Boolean)
+    .join('\n')
+    .toLowerCase();
 }
 
 // Filters items by fuzzy title match, best matches first (stable for equal scores).

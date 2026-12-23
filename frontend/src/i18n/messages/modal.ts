@@ -2,8 +2,6 @@ import type { Messages } from '../types';
 
 // Media entry dialog: header, tabs, overview fields, details, friends, cover dialog, provider errors.
 export const modalMessages = {
-  'modal.viewEntry': { en: 'View entry', de: 'Eintrag ansehen' },
-  'modal.editEntry': { en: 'Edit entry', de: 'Eintrag bearbeiten' },
   'modal.newEntry': { en: 'New entry', de: 'Neuer Eintrag' },
   'modal.media': { en: 'Media', de: 'Medium' },
   'modal.editMedia': { en: 'Edit media', de: 'Medium bearbeiten' },
@@ -49,7 +47,6 @@ export const modalMessages = {
   'modal.playtimeMinutes': { en: 'Playtime (mins)', de: 'Spielzeit (Min.)' },
   'modal.playedOn': { en: 'Played on', de: 'Gespielt auf' },
   'modal.notSelected': { en: 'Not selected', de: 'Nicht ausgewählt' },
-  'modal.noPlatforms': { en: 'No platforms available', de: 'Keine Plattformen verfügbar' },
   'modal.rating': { en: 'Rating', de: 'Bewertung' },
   'modal.removeFavorite': { en: 'Remove from favorites', de: 'Aus Favoriten entfernen' },
   'modal.markFavorite': { en: 'Mark as favorite', de: 'Als Favorit markieren' },
@@ -60,8 +57,27 @@ export const modalMessages = {
   'modal.increaseReplays': { en: 'Increase replays', de: 'Wiederholungen erhöhen' },
   'modal.decreaseRewatches': { en: 'Decrease rewatches', de: 'Wiederholungen verringern' },
   'modal.increaseRewatches': { en: 'Increase rewatches', de: 'Wiederholungen erhöhen' },
-  'modal.startedAt': { en: 'Started at', de: 'Begonnen am' },
-  'modal.finishedAt': { en: 'Finished at', de: 'Beendet am' },
+  'modal.playtime': { en: 'Playtime', de: 'Spielzeit' },
+  'modal.progress': { en: 'Progress', de: 'Fortschritt' },
+  'modal.ofEpisodes': { en: 'of {count} episodes', de: 'von {count} Folgen' },
+  'modal.ofEpisodes_one': { en: 'of {count} episode', de: 'von {count} Folge' },
+  'modal.episodes': { en: 'episodes', de: 'Folgen' },
+  'modal.episodes_one': { en: 'episode', de: 'Folge' },
+  'modal.started': { en: 'Started', de: 'Begonnen' },
+  'modal.finished': { en: 'Finished', de: 'Beendet' },
+  'modal.watchedOn': { en: 'Watched on', de: 'Gesehen am' },
+  'modal.period': { en: 'Period', de: 'Zeitraum' },
+  'modal.start': { en: 'Start', de: 'Beginn' },
+  'modal.end': { en: 'End', de: 'Ende' },
+  'modal.today': { en: 'Today', de: 'Heute' },
+  'modal.yesterday': { en: 'Yesterday', de: 'Gestern' },
+  'modal.lastPlayed': { en: 'last played {date}', de: 'zuletzt gespielt {date}' },
+  'modal.lastWatched': { en: 'last watched {date}', de: 'zuletzt geschaut {date}' },
+  'modal.lastRead': { en: 'last read {date}', de: 'zuletzt gelesen {date}' },
+  'modal.endDropped': {
+    en: 'End date {date} is removed when you save. The day stays in the journal.',
+    de: 'Enddatum {date} entfällt beim Speichern. Der Tag bleibt im Tagebuch.',
+  },
   'modal.notes': { en: 'Notes', de: 'Notizen' },
   'modal.notesPlaceholder': { en: 'Thoughts, review, where you left off…', de: 'Gedanken, Rezension, wo du aufgehört hast…' },
   'modal.notesPrivate': { en: 'Only visible to you', de: 'Nur für dich sichtbar' },
@@ -70,7 +86,8 @@ export const modalMessages = {
     en: 'Enter a complete, real date (DD.MM.YYYY) or clear the field.',
     de: 'Gib ein vollständiges, gültiges Datum ein (TT.MM.JJJJ) oder leere das Feld.',
   },
-  'modal.pickDate': { en: 'Pick {label} from calendar', de: '{label} im Kalender auswählen' },
+  'modal.dateOrder': { en: 'The end is before the start.', de: 'Das Ende liegt vor dem Beginn.' },
+  'modal.pickDate': { en: '{label}: pick from calendar', de: '{label}: im Kalender auswählen' },
 
   'modal.search.minChars': { en: 'Type at least 3 characters', de: 'Mindestens 3 Zeichen eingeben' },
   'modal.search.noGames': { en: 'No matching games', de: 'Keine passenden Spiele' },
@@ -80,10 +97,6 @@ export const modalMessages = {
 
   'modal.season': { en: 'Season', de: 'Staffel' },
   'modal.seasonNumber': { en: 'Season {number}', de: 'Staffel {number}' },
-  'modal.seasonHint': {
-    en: 'Pick a show from the title search to choose a season.',
-    de: 'Wähle eine Serie über die Titelsuche, um eine Staffel auszuwählen.',
-  },
   'modal.showSeasonNameAria': { en: 'Show season name in title', de: 'Staffelnamen im Titel anzeigen' },
   'modal.hideSeasonNameAria': { en: 'Hide season name in title', de: 'Staffelnamen im Titel ausblenden' },
   'modal.seasonNameHidden': {
@@ -137,8 +150,6 @@ export const modalMessages = {
   'details.minutesUnit': { en: 'min', de: 'Min.' },
   'details.hoursUnit': { en: 'hrs', de: 'Std.' },
   'details.episodesWatched': { en: 'Episodes watched', de: 'Gesehene Episoden' },
-  'details.episodesProgress': { en: '{watched} of {total}', de: '{watched} von {total}' },
-  'details.episodesCount': { en: '{watched} episodes', de: '{watched} Episoden' },
   'details.episodesMore': { en: 'One more episode watched', de: 'Eine Episode mehr gesehen' },
   'details.episodesLess': { en: 'One episode less watched', de: 'Eine Episode weniger gesehen' },
 

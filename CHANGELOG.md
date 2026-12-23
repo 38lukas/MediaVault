@@ -6,11 +6,34 @@ benannt wird.
 
 ## [Unreleased]
 
+### Oberfläche
+- Eintragsfenster neu geordnet: Status als leuchtende Pillen, nur noch Felder, die zum Status
+  passen, Zeitraum als ein kompaktes Feld mit „Heute“ und „Gestern“. Pausierte und abgebrochene
+  Titel haben kein Enddatum mehr; der Tag bleibt im Tagebuch.
+- Karten: stärkeres Leuchten beim Überfahren, dazu nur Titel, Sterne, Status und eine passende
+  Angabe. Karten sind auch per Tastatur bedienbar.
+- Titel ohne Cover zeigen eine dunkle Kachel mit Symbol und Name.
+- Navigation: Nur der aktive Punkt ist hervorgehoben. Profilkopf ohne Lücke neu angeordnet.
+
+### Bibliothek
+- Neue Filterleiste mit Pillen, Trefferzahl und einzeln entfernbaren Filtern.
+- Genre-Filter mit Anzahl je Genre, wahlweise „Eines davon“ oder „Alle“; auch in der
+  Zufallsauswahl.
+- Die Suche findet auch Reihe, Entwickler, Regie, Serienschöpfer, Autor und Originaltitel.
+
+### Einträge
+- Wer einen Titel auf „Abgeschlossen“, „Gesehen“ oder „Gelesen“ stellt, bekommt das heutige
+  Enddatum vorausgefüllt.
+- „Staffel 3 beginnen“ legt nach einer gesehenen Staffel die nächste vorausgefüllt an.
+- Die Zurück-Taste schließt das Eintragsfenster, statt die Seite zu verlassen.
+
 ### Mediendetails und Suche
 - Details kopieren und in einen anderen Eintrag desselben Medientyps einfügen.
 - Details lassen sich von Hand ausfüllen, ohne ein Suchergebnis auszuwählen.
 
 ### Tagebuch
+- Tag anklicken und direkt einen Titel eintragen, auf Wunsch mit Spielzeit oder Folgen; mit
+  „Rückgängig“.
 - Spiele und DLC: Jeder Tagebuch-Tag kann eine eigene Spielzeit haben; von Hand eintragbar,
   der Steam-Sync addiert neue Spielzeit automatisch zum zuletzt gespielten Tag.
 - Serien und Anime: Jeder Tagebuch-Tag kann die Zahl der gesehenen Episoden haben, per

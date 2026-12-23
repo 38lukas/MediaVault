@@ -1,45 +1,50 @@
 'use client';
 
-import { startTransition, useCallback, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Box,
-  Badge,
   Button,
-  Chip,
   Drawer,
   IconButton,
   InputAdornment,
+  InputBase,
+  MenuItem,
+  Select,
   SvgIcon,
   TextField,
+  Tooltip,
+  Typography,
 } from '@mui/material';
+import FilterListIcon from '@mui/icons-material/FilterList';
 import {
   ArrowDownwardIcon,
   ArrowUpwardIcon,
   CasinoOutlinedIcon,
   CloseIcon,
+  ExpandMoreIcon,
+  FavoriteBorderIcon,
   FavoriteIcon,
-  FilterListOffIcon,
   SearchIcon,
   SORT_FIELD_ICONS,
-  TYPE_FILTER_ICONS,
 } from '@/lib/icons';
-import FilterListIcon from '@mui/icons-material/FilterList';
-import { StarRating } from '@/components/common/StarRating';
-import { OptionSelect } from '@/components/media/mediaModal/overview/OptionSelect';
-import { MultiFilterSelect } from '@/components/library/MultiFilterSelect';
-import { StatusMultiSelect } from '@/components/library/StatusMultiSelect';
+import { StatusLabel } from '@/components/common/StatusLabel';
+import { FilterPill } from '@/components/library/FilterPill';
+import { FilterPopover } from '@/components/library/FilterPopover';
+import { GenrePicker } from '@/components/library/GenrePicker';
 import { RandomPickDialog } from '@/components/library/RandomPickDialog';
-import { useT } from '@/i18n';
-import { useIsMobile } from '@/lib/useIsMobile';
-import { sortFieldLabel, typeFilterLabel } from '@/i18n/labels';
+import { useLocale, useT } from '@/i18n';
+import { sortFieldLabel, statusLabel, typeFilterLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
-import { CONTROL_HEIGHT, OUTLINED_IDLE, OUTLINED_SELECTED, TAB_IDLE } from '@/lib/theme';
+import { CONTROL_HEIGHT, CONTROL_RADIUS, OUTLINED_IDLE, OUTLINED_SELECTED } from '@/lib/theme';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { useGetMediaEntriesQuery } from '@/redux/api';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import {
-  setRatingFilter,
+  resetFilters,
   setFavoritesOnly,
+  setGenreFilter,
+  setGenreMode,
+  setRatingFilter,
   setSearchQuery,
   setSortDirection,
   setSortField,
@@ -51,231 +56,268 @@ import {
   SORT_FIELDS,
   TYPE_FILTERS,
   statusesForTypeFilter,
+  type MediaItem,
+  type RatingFilter,
+  type SortField,
 } from '@/types/media';
+import { genreLabel } from '@/utils/genres';
 
-// Rating dropdown options: unrated, favorites (heart), then DB ratings best first.
-const FAVORITES_OPTION = 'favorites';
-const RATING_OPTIONS: string[] = [RATING_FILTER_UNRATED, FAVORITES_OPTION, ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(String)];
+const RATING_OPTIONS: RatingFilter[] = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, RATING_FILTER_UNRATED];
 
+// Width from which the type pills and the filter pills fit in one row.
+const ONE_ROW = '@media (min-width: 1060px)';
 
-// Library toolbar: search and add on top, then media type chips with status / rating / sort filters.
-export function LibraryToolbar() {
+function toggled<T>(values: readonly T[], value: T): T[] {
+  return values.includes(value) ? values.filter((other) => other !== value) : [...values, value];
+}
+
+interface LibraryToolbarProps {
+  items: readonly MediaItem[];
+  // Entries that match every filter except the genres.
+  genreItems: readonly MediaItem[];
+  // Titles shown with all filters applied.
+  matchCount: number;
+}
+
+// Library toolbar: search, sort and actions, then type and filter pills, then the active filters.
+// On phones the filters and sorting move into a drawer.
+export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbarProps) {
   const dispatch = useAppDispatch();
   const t = useT();
-  const viewingAs = useAppSelector((state) => state.auth.viewingAs);
-  const username = useAppSelector((state) => state.auth.username);
-  const { data: items = [] } = useGetMediaEntriesQuery(undefined, { skip: !username });
+  const locale = useLocale();
   const isMobile = useIsMobile();
+  const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const {
     typeFilter,
     statusFilter,
     ratingFilter,
+    genreFilter,
+    genreMode,
     favoritesOnly,
     sortField,
     sortDirection,
     searchQuery,
   } = useAppSelector((state) => state.libraryUi);
 
-  const statusOptions = statusesForTypeFilter(typeFilter);
-  const hasActiveFilters =
-    typeFilter !== 'All' || statusFilter.length > 0 ||
-    ratingFilter.length > 0 ||
-    favoritesOnly ||
-    searchQuery !== '';
+  const activeFilterCount =
+    statusFilter.length + ratingFilter.length + genreFilter.length + (favoritesOnly ? 1 : 0);
 
-  // Keep filter UI responsive while the grid catches up.
-  const deferDispatch = useCallback(
-    (action: Parameters<typeof dispatch>[0]) => {
-      startTransition(() => {
-        dispatch(action);
-      });
-    },
-    [dispatch]
+  const starsText = (rating: number) => (rating / 2).toLocaleString(locale);
+  const ratingName = (rating: RatingFilter) =>
+    rating === RATING_FILTER_UNRATED
+      ? t('rating.unrated')
+      : t('rating.stars', { stars: starsText(rating), count: rating / 2 });
+  const ratingContent = (rating: RatingFilter) =>
+    rating === RATING_FILTER_UNRATED ? (
+      t('rating.unrated')
+    ) : (
+      <>
+        {starsText(rating)}
+        <Box component="span" sx={{ color: palette.primary }}>
+          ★
+        </Box>
+      </>
+    );
+
+  const typePills = TYPE_FILTERS.map((type) => (
+    <FilterPill
+      key={type}
+      selected={typeFilter === type}
+      aria-pressed={typeFilter === type}
+      onClick={() => dispatch(setTypeFilter(type))}
+    >
+      {typeFilterLabel(t, type)}
+    </FilterPill>
+  ));
+
+  const statusPills = (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+      {statusesForTypeFilter(typeFilter).map((status) => (
+        <FilterPill
+          key={status}
+          selected={statusFilter.includes(status)}
+          aria-pressed={statusFilter.includes(status)}
+          onClick={() => dispatch(setStatusFilter(toggled(statusFilter, status)))}
+        >
+          <StatusLabel status={status} />
+        </FilterPill>
+      ))}
+    </Box>
   );
 
-  const resetFilters = () => {
-    dispatch(setSearchQuery(''));
-    startTransition(() => {
-      dispatch(setTypeFilter('All'));
-      dispatch(setStatusFilter([]));
-      dispatch(setRatingFilter([]));
-      dispatch(setFavoritesOnly(false));
-    });
-  };
-
-  // Status / rating / sort controls, rendered once: inline on sm+ and inside the filter drawer on phones.
-  const filterControls = (
-    <>
-        <Box sx={{ width: { xs: '100%', sm: 170 }, ml: { xs: 0, sm: 0.5 } }}>
-          <StatusMultiSelect
-            label={t('library.status')}
-            options={statusOptions}
-            value={statusFilter}
-            onChange={(statuses) => deferDispatch(setStatusFilter(statuses))}
-          />
-        </Box>
-
-        <Box sx={{ width: { xs: '100%', sm: 150 } }}>
-          <MultiFilterSelect
-            label={t('library.rating')}
-            options={RATING_OPTIONS}
-            value={[...(favoritesOnly ? [FAVORITES_OPTION] : []), ...ratingFilter.map(String)]}
-            onChange={(selected) => {
-              deferDispatch(setFavoritesOnly(selected.includes(FAVORITES_OPTION)));
-              deferDispatch(
-                setRatingFilter(
-                  selected
-                    .filter((option) => option !== FAVORITES_OPTION)
-                    .map((option) => (option === RATING_FILTER_UNRATED ? RATING_FILTER_UNRATED : Number(option)))
-                )
-              );
-            }}
-            renderOption={(option) =>
-              option === FAVORITES_OPTION ? (
-                <FavoriteIcon
-                  aria-label={t('library.favorites')}
-                  titleAccess={t('library.favorites')}
-                  sx={{ fontSize: 22, color: palette.primary }}
-                />
-              ) : option === RATING_FILTER_UNRATED ? (
-                t('rating.unrated')
-              ) : (
-                <StarRating value={Number(option)} readOnly size="small" />
-              )
-            }
-          />
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 0.75, width: { xs: '100%', sm: 190 } }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <OptionSelect
-              label={t('library.sortBy')}
-              options={SORT_FIELDS}
-              value={sortField}
-              onChange={(field) => deferDispatch(setSortField(field))}
-              renderOption={(field) => {
-                const Icon = SORT_FIELD_ICONS[field];
-                return (
-                  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-                    <Icon sx={{ fontSize: 18, color: 'text.secondary' }} />
-                    {sortFieldLabel(t, field)}
-                  </Box>
-                );
-              }}
-            />
-          </Box>
-          <IconButton
-            aria-label={
-              sortDirection === 'asc'
-                ? t('library.ascendingAria')
-                : t('library.descendingAria')
-            }
-            title={sortDirection === 'asc' ? t('library.ascending') : t('library.descending')}
-            onClick={() =>
-              deferDispatch(setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc'))
-            }
-            sx={{
-              width: CONTROL_HEIGHT,
-              height: CONTROL_HEIGHT,
-              borderRadius: 2,
-              border: '1px solid',
-              ...OUTLINED_IDLE,
-            }}
-          >
-            {sortDirection === 'asc' ? (
-              <ArrowUpwardIcon fontSize="small" />
-            ) : (
-              <ArrowDownwardIcon fontSize="small" />
-            )}
-          </IconButton>
-        </Box>
-
-    </>
+  const ratingPills = (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 1 }}>
+      {RATING_OPTIONS.map((rating) => (
+        <FilterPill
+          key={rating}
+          selected={ratingFilter.includes(rating)}
+          aria-pressed={ratingFilter.includes(rating)}
+          aria-label={ratingName(rating)}
+          onClick={() => dispatch(setRatingFilter(toggled(ratingFilter, rating)))}
+          sx={rating === RATING_FILTER_UNRATED ? { gridColumn: '1 / -1' } : { px: 0 }}
+        >
+          {ratingContent(rating)}
+        </FilterPill>
+      ))}
+    </Box>
   );
 
-  const resetButton = hasActiveFilters && (
+  const genrePicker = (
+    <GenrePicker
+      items={genreItems}
+      value={genreFilter}
+      mode={genreMode}
+      onChange={(genres) => dispatch(setGenreFilter(genres))}
+      onModeChange={(mode) => dispatch(setGenreMode(mode))}
+      limit={isMobile ? 16 : 24}
+      searchFirst={!isMobile}
+    />
+  );
+
+  const favoritesPill = (
+    <FilterPill
+      selected={favoritesOnly}
+      aria-pressed={favoritesOnly}
+      onClick={() => dispatch(setFavoritesOnly(!favoritesOnly))}
+      sx={{ alignSelf: 'flex-start' }}
+    >
+      {favoritesOnly ? <FavoriteIcon sx={{ fontSize: 16 }} /> : <FavoriteBorderIcon sx={{ fontSize: 16 }} />}
+      {t('library.favorites')}
+    </FilterPill>
+  );
+
+  const sortControl = (
+    <Box
+      sx={{
+        display: 'flex',
+        flexGrow: 1,
+        alignItems: 'stretch',
+        height: CONTROL_HEIGHT,
+        borderRadius: `${CONTROL_RADIUS}px`,
+        border: `1px solid ${palette.borderMuted}`,
+        transition: 'border-color 150ms',
+        '&:hover, &:focus-within': { borderColor: palette.primary },
+      }}
+    >
+      <Select<SortField>
+        value={sortField}
+        onChange={(event) => dispatch(setSortField(event.target.value as SortField))}
+        input={<InputBase />}
+        IconComponent={ExpandMoreIcon}
+        inputProps={{ 'aria-label': t('library.sortBy') }}
+        sx={{
+          flex: 1,
+          fontSize: '0.875rem',
+          fontWeight: 600,
+          '& .MuiSelect-select': { display: 'flex', alignItems: 'center', py: 0, pl: 1.5, pr: '34px !important' },
+          '& .MuiSelect-icon': { right: 10, fontSize: 18 },
+        }}
+      >
+        {SORT_FIELDS.map((field) => {
+          const Icon = SORT_FIELD_ICONS[field];
+          return (
+            <MenuItem key={field} value={field}>
+              <Icon sx={{ fontSize: 18, mr: 1, color: 'text.secondary' }} />
+              {sortFieldLabel(t, field)}
+            </MenuItem>
+          );
+        })}
+      </Select>
+      <Tooltip title={t(sortDirection === 'asc' ? 'library.ascending' : 'library.descending')}>
+        <IconButton
+          aria-label={t(sortDirection === 'asc' ? 'library.ascendingAria' : 'library.descendingAria')}
+          onClick={() => dispatch(setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc'))}
+          sx={{
+            width: CONTROL_HEIGHT,
+            minHeight: 0,
+            borderRadius: `0 ${CONTROL_RADIUS - 1}px ${CONTROL_RADIUS - 1}px 0`,
+            borderLeft: `1px solid ${palette.borderMuted}`,
+            color: palette.primary,
+          }}
+        >
+          {sortDirection === 'asc' ? (
+            <ArrowUpwardIcon sx={{ fontSize: 18 }} />
+          ) : (
+            <ArrowDownwardIcon sx={{ fontSize: 18 }} />
+          )}
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
+
+  const randomPickButton = (
+    <Tooltip title={t('library.pickForMe')}>
+      <IconButton
+        aria-label={t('library.pickForMe')}
+        onClick={() => setPickerOpen(true)}
+        sx={{
+          width: CONTROL_HEIGHT,
+          height: CONTROL_HEIGHT,
+          borderRadius: `${CONTROL_RADIUS}px`,
+          border: '1px solid',
+          ...OUTLINED_IDLE,
+          '&:hover': { ...OUTLINED_IDLE['&:hover'], borderColor: palette.primary },
+        }}
+      >
+        <CasinoOutlinedIcon sx={{ fontSize: 20 }} />
+      </IconButton>
+    </Tooltip>
+  );
+
+  const addButton = !viewingAs && (
+    <Button
+      variant="contained"
+      startIcon={
+        <SvgIcon fontSize="small">
+          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+        </SvgIcon>
+      }
+      aria-label={t('library.addMedia')}
+      onClick={() => dispatch(openCreateMediaModal())}
+      sx={{ flex: { xs: 1, sm: 'none' } }}
+    >
+      {t(isMobile ? 'common.add' : 'library.addMedia')}
+    </Button>
+  );
+
+  const resetButton = (
     <Button
       color="inherit"
       size="small"
-      startIcon={<FilterListOffIcon />}
-      onClick={resetFilters}
-      sx={{ color: 'text.secondary' }}
+      onClick={() => dispatch(resetFilters())}
+      sx={{ color: 'text.secondary', minHeight: { xs: CONTROL_HEIGHT, sm: 28 }, py: 0 }}
     >
       {t('library.reset')}
     </Button>
   );
 
-  const activeFilterCount =
-    statusFilter.length + ratingFilter.length + (favoritesOnly ? 1 : 0);
-
-  const typePills = (
-    <>
-        {TYPE_FILTERS.map((type) => {
-          const Icon = TYPE_FILTER_ICONS[type];
-          const selected = typeFilter === type;
-          return (
-            <Chip
-              key={type}
-              icon={<Icon sx={{ fontSize: 18 }} />}
-              label={typeFilterLabel(t, type)}
-              clickable
-              onClick={() => deferDispatch(setTypeFilter(type))}
-              variant="outlined"
-              aria-pressed={selected}
-              sx={{
-                height: CONTROL_HEIGHT,
-                px: 0.5,
-                flexShrink: 0,
-                // Same look as the media modal tabs.
-                ...(selected ? OUTLINED_SELECTED : TAB_IDLE),
-                '& .MuiChip-icon': { color: 'inherit' },
-              }}
-            />
-          );
-        })}
-
-    </>
+  const removablePill = (key: string, name: string, onRemove: () => void, content?: ReactNode) => (
+    <FilterPill
+      key={key}
+      small
+      selected
+      aria-label={t('library.removeFilterAria', { name })}
+      onClick={onRemove}
+      sx={{ maxWidth: 260 }}
+    >
+      {content ?? (
+        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {name}
+        </Box>
+      )}
+      <CloseIcon sx={{ fontSize: 14 }} />
+    </FilterPill>
   );
 
-  // Random pick and add buttons: next to the search on sm+, in the third row on phones.
-  const actionButtons = (
-    <>
-        <Button
-          variant="outlined"
-          startIcon={<CasinoOutlinedIcon fontSize="small" />}
-          title={t('library.pickForMeTitle')}
-          onClick={() => setPickerOpen(true)}
-          aria-label={t('library.pickForMe')}
-          sx={{
-            height: CONTROL_HEIGHT,
-            minHeight: 40,
-            ...OUTLINED_IDLE,
-            minWidth: { xs: 40, sm: 64 },
-            px: { xs: 0, sm: 2 },
-            '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } },
-          }}
-        >
-          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-            {t('library.pickForMe')}
-          </Box>
-        </Button>
-
-        {!viewingAs && (
-          <Button
-            variant="contained"
-            startIcon={
-              <SvgIcon fontSize="small">
-                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-              </SvgIcon>
-            }
-            onClick={() => dispatch(openCreateMediaModal())}
-          >
-            {t('library.addMedia')}
-          </Button>
-        )}
-    </>
+  const drawerSection = (title: string, content: ReactNode) => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+        {title}
+      </Typography>
+      {content}
+    </Box>
   );
 
   return (
@@ -288,16 +330,17 @@ export function LibraryToolbar() {
         backgroundColor: palette.surface,
         display: 'flex',
         flexDirection: 'column',
-        gap: 2,
+        gap: 1.75,
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+      {/* On narrow windows the controls wrap together and the sort control fills that line; otherwise the search grows. */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: { xs: 'nowrap', sm: 'wrap' } }}>
         <TextField
           size="small"
           placeholder={t('library.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => dispatch(setSearchQuery(e.target.value))}
-          sx={{ flex: { xs: '1 1 100%', sm: '1 1 260px' }, minWidth: { xs: 0, sm: 200 } }}
+          sx={{ flex: { xs: 1, sm: '999 1 260px' }, minWidth: 0 }}
           slotProps={{
             htmlInput: { 'aria-label': t('library.searchAria') },
             input: {
@@ -321,8 +364,11 @@ export function LibraryToolbar() {
             },
           }}
         />
-
-        {!isMobile && actionButtons}
+        <Box sx={{ display: 'flex', gap: 1, flexGrow: { xs: 0, sm: 1 } }}>
+          {!isMobile && sortControl}
+          {randomPickButton}
+          {!isMobile && addButton}
+        </Box>
       </Box>
 
       {isMobile ? (
@@ -334,8 +380,10 @@ export function LibraryToolbar() {
               overflowX: 'auto',
               scrollbarWidth: 'none',
               '&::-webkit-scrollbar': { display: 'none' },
-              mx: -0.5,
-              px: 0.5,
+              mx: -2,
+              px: 2,
+              py: 0.5,
+              my: -0.5,
             }}
           >
             {typePills}
@@ -343,57 +391,119 @@ export function LibraryToolbar() {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Button
               variant="outlined"
-              startIcon={
-                <Badge color="primary" badgeContent={activeFilterCount} invisible={activeFilterCount === 0}>
-                  <FilterListIcon fontSize="small" />
-                </Badge>
-              }
-              onClick={() => setFiltersOpen(true)}
-              sx={{ height: CONTROL_HEIGHT, minHeight: 40, flex: 1, ...OUTLINED_IDLE }}
+              startIcon={<FilterListIcon fontSize="small" />}
+              onClick={() => setDrawerOpen(true)}
+              sx={{ flex: 1, minWidth: 0, ...(activeFilterCount > 0 && OUTLINED_SELECTED) }}
             >
-              {t('library.filters')}
+              {activeFilterCount > 0 ? `${t('library.filters')} · ${activeFilterCount}` : t('library.filters')}
             </Button>
-            {actionButtons}
+            {addButton}
           </Box>
           <Drawer
             anchor="bottom"
-            open={filtersOpen}
-            onClose={() => setFiltersOpen(false)}
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
             slotProps={{
               paper: {
-                sx: {
-                  borderTopLeftRadius: 16,
-                  borderTopRightRadius: 16,
-                  maxHeight: '85vh',
-                  overflowY: 'auto',
-                  pb: 'env(safe-area-inset-bottom)',
-                },
+                'aria-label': t('library.filters'),
+                sx: { borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '85dvh' },
               },
             }}
           >
-            <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {filterControls}
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                {resetButton || <span />}
-                <Button variant="contained" onClick={() => setFiltersOpen(false)}>
-                  {t('library.done')}
-                </Button>
-              </Box>
+            <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2.5, overflowY: 'auto' }}>
+              {drawerSection(t('library.sortBy'), sortControl)}
+              {drawerSection(t('library.status'), statusPills)}
+              {drawerSection(t('library.rating'), ratingPills)}
+              {favoritesPill}
+              {genrePicker}
+            </Box>
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 1,
+                p: 2,
+                pb: 'calc(16px + env(safe-area-inset-bottom))',
+                borderTop: `1px solid ${palette.border}`,
+              }}
+            >
+              {activeFilterCount > 0 && resetButton}
+              <Button variant="contained" onClick={() => setDrawerOpen(false)} sx={{ flex: 1 }}>
+                {t('library.showTitles', { count: matchCount })}
+              </Button>
             </Box>
           </Drawer>
         </>
       ) : (
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-          {typePills}
-          {filterControls}
-          <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>{resetButton}</Box>
-        </Box>
+        <>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, flexBasis: '100%', [ONE_ROW]: { flexBasis: 'auto' } }}>
+              {typePills}
+            </Box>
+            <Box
+              aria-hidden
+              sx={{ display: 'none', width: '1px', height: 22, mx: 0.75, backgroundColor: palette.borderMuted, [ONE_ROW]: { display: 'block' } }}
+            />
+            <FilterPopover label={t('library.status')} count={statusFilter.length} width={380}>
+              {statusPills}
+            </FilterPopover>
+            <FilterPopover label={t('library.rating')} count={ratingFilter.length} width={360}>
+              {ratingPills}
+            </FilterPopover>
+            <FilterPopover label={t('library.genre')} count={genreFilter.length} width={430}>
+              {genrePicker}
+            </FilterPopover>
+            {favoritesPill}
+          </Box>
+
+          {activeFilterCount > 0 && (
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 1,
+                pt: 1.5,
+                borderTop: `1px solid ${palette.border}`,
+              }}
+            >
+              <Typography role="status" variant="body2" sx={{ fontWeight: 700, mr: 0.5 }}>
+                {t('library.titleCount', { count: matchCount })}
+              </Typography>
+              {statusFilter.map((status) =>
+                removablePill(
+                  `status-${status}`,
+                  statusLabel(t, status),
+                  () => dispatch(setStatusFilter(toggled(statusFilter, status))),
+                  <StatusLabel status={status} />,
+                ),
+              )}
+              {ratingFilter.map((rating) =>
+                removablePill(
+                  `rating-${rating}`,
+                  ratingName(rating),
+                  () => dispatch(setRatingFilter(toggled(ratingFilter, rating))),
+                  ratingContent(rating),
+                ),
+              )}
+              {genreFilter.map((genre) =>
+                removablePill(`genre-${genre}`, genreLabel(t, genre), () =>
+                  dispatch(setGenreFilter(toggled(genreFilter, genre))),
+                ),
+              )}
+              {favoritesOnly &&
+                removablePill('favorites', t('library.favorites'), () => dispatch(setFavoritesOnly(false)))}
+              {resetButton}
+            </Box>
+          )}
+        </>
       )}
       {pickerOpen && (
         <RandomPickDialog
           open
           items={items}
           initialTypeFilter={typeFilter}
+          initialGenres={genreFilter}
+          initialGenreMode={genreMode}
           onClose={() => setPickerOpen(false)}
           onOpenItem={(item) => {
             setPickerOpen(false);

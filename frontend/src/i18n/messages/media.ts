@@ -38,6 +38,13 @@ export const mediaMessages = {
   'status.Active': { en: 'Active', de: 'Aktiv' },
   'status.Queue': { en: 'Queue', de: 'Geplant' },
 
+  // Progress on a media card, next to the status.
+  'card.hours': { en: '{count} hrs', de: '{count} Std.' },
+  'card.hours_one': { en: '{count} hr', de: '{count} Std.' },
+  'card.minutes': { en: '{count} min', de: '{count} Min.' },
+  'card.episodes': { en: '{count} episodes', de: '{count} Folgen' },
+  'card.episodes_one': { en: '{count} episode', de: '{count} Folge' },
+
   'sort.status': { en: 'Status', de: 'Status' },
   'sort.title': { en: 'Title', de: 'Titel' },
   'sort.rating': { en: 'Rating', de: 'Bewertung' },

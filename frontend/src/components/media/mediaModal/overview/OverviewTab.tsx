@@ -1,31 +1,18 @@
 'use client';
 
-import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react';
-import {
-  AddIcon,
-  EditOutlinedIcon,
-  FavoriteBorderIcon,
-  FavoriteIcon,
-  KeyboardArrowDownIcon,
-  KeyboardArrowUpIcon,
-  RemoveIcon,
-} from '@/lib/icons';
-import {
-  Box,
-  FormControl,
-  IconButton,
-  MenuItem,
-  OutlinedInput,
-  Select,
-  InputLabel,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { StarRating } from '@/components/common/StarRating';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Box, IconButton, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
+import { EditOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
-import { MEDIA_TYPES, STATUSES_BY_TYPE, isGameType, supportsRewatches } from '@/types/media';
-import { toDbRating } from '@/utils/rating';
+import {
+  MEDIA_TYPES,
+  STATUSES_BY_TYPE,
+  countsAsFinished,
+  isGameType,
+  supportsRewatches,
+  unifiedStatusLabel,
+} from '@/types/media';
+import { getStatusColor } from '@/utils/mediaStatus';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { TmdbMediaType } from '@/redux/api';
 import {
@@ -38,6 +25,7 @@ import {
   setMediaModalTab,
   setMediaType,
   setMilestone,
+  setStatus,
   tmdbTitleLoaded,
 } from '@/redux/slices/mediaModalSlice';
 import {
@@ -47,31 +35,26 @@ import {
 } from '../constants';
 import { coverFetchErrorMessage } from '../coverFetchError';
 import { useT } from '@/i18n';
-import { mediaTypeLabel } from '@/i18n/labels';
-import { DateField } from './DateField';
+import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
+import { ChipPicker } from './ChipPicker';
+import { COMPACT_HEIGHT, bareInputSx, compactFieldSx } from './compactField';
+import { isoToDisplay } from './dateDraft';
+import { DateRangeField } from './DateRangeField';
 import { FieldAction, fieldActionPaddingSx } from './FieldAction';
-import { OptionSelect } from './OptionSelect';
+import { RatingRow } from './RatingRow';
+import { Stepper } from './Stepper';
+import { NextSeasonButton } from './NextSeasonButton';
 import { IgdbGameSearch } from './IgdbGameSearch';
 import { OpenLibraryBookSearch } from './OpenLibraryBookSearch';
 import { TmdbSeasonSelect } from './TmdbSeasonSelect';
 import { TmdbTitleSearch } from './TmdbTitleSearch';
 
-const blockNonIntegerKeys = (event: KeyboardEvent) => {
-  if (['e', 'E', '+', '-', '.', ','].includes(event.key)) event.preventDefault();
-};
-
-// Two equal columns that collapse to one on narrow screens; every row shares this grid.
-const rowSx = {
-  display: 'grid',
-  gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-  gap: 2,
-  alignItems: 'start',
-};
+const TYPE_SELECTED_COLORS = { bg: palette.borderMuted, border: palette.primary, color: palette.primary };
 
 // Small caption above a control, same spacing everywhere in the tab.
-function FieldLabel({ label, children }: { label: string; children: ReactNode }) {
+function FieldLabel({ label, grow, children }: { label: string; grow?: boolean; children: ReactNode }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ minWidth: 0, flex: grow ? { xs: '1 1 150px', sm: 'none' } : 'none' }}>
       <Typography
         variant="caption"
         sx={{ color: 'text.secondary', mb: 1, display: 'block', fontWeight: 600 }}
@@ -83,15 +66,17 @@ function FieldLabel({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-// Editable core fields of a media entry in the modal overview tab.
-export function OverviewTab() {
+// Editable core fields of a media entry in the modal overview tab. cover: shown beside the title on phones.
+export function OverviewTab({ cover }: { cover?: ReactNode }) {
   const dispatch = useAppDispatch();
   const t = useT();
   const open = useAppSelector((state) => state.mediaModal.isOpen);
   const item = useAppSelector((state) => state.mediaModal.editingItem);
   const form = useAppSelector((state) => state.mediaModal.form);
-  const supportsPlaytime = isGameType(form.mediaType);
-  const showRewatches = supportsRewatches(form.mediaType);
+  const openedForm = useAppSelector((state) => state.mediaModal.openedForm);
+  const lookupSelected = useAppSelector((state) => state.mediaModal.lookupSelected);
+  const readOnly = useAppSelector((state) => Boolean(state.auth.viewingAs));
+  const isGame = isGameType(form.mediaType);
   const provider = getCoverProvider(form.mediaType);
   const searchKey = `${open}:${item?.id ?? 'new'}:${form.mediaType}`;
   const isTv = form.mediaType === 'Series' || form.mediaType === 'Anime';
@@ -100,9 +85,9 @@ export function OverviewTab() {
   const journalEpisodes = Object.values(form.watchedEpisodes).reduce((sum, n) => sum + n, 0);
   const episodeLimit = form.numberOfEpisodes ?? Infinity;
   const watched = Math.min(episodeLimit, Math.max(0, journalEpisodes + form.episodesAdjustment));
-  // Steps from the shown value, so an arrow always has a visible effect; journal days stay untouched.
-  const stepEpisodes = (step: number) =>
-    dispatch(patchForm({ episodesAdjustment: watched + step - journalEpisodes }));
+  // Corrects the total to the shown value plus the step; journal days stay untouched.
+  const setWatched = (episodes: number) =>
+    dispatch(patchForm({ episodesAdjustment: episodes - journalEpisodes }));
 
   // Saving from another tab: bring the field with the invalid date into view.
   const showOverview = () => dispatch(setMediaModalTab('overview'));
@@ -156,252 +141,288 @@ export function OverviewTab() {
   const handleSelectionChange = (result: { name: string } | null, loading: boolean) =>
     dispatch(lookupSelectionChanged({ name: result?.name ?? null, loading }));
 
+  const titleField = renaming ? (
+    <TextField
+      label={t('modal.title')}
+      required
+      size="small"
+      fullWidth
+      autoFocus
+      value={form.title}
+      onChange={(e) => dispatch(patchForm({ title: e.target.value }))}
+      sx={fieldActionPaddingSx}
+      slotProps={{ input: { endAdornment: renameButton } }}
+    />
+  ) : provider === 'IGDB' ? (
+    <IgdbGameSearch
+      key={searchKey}
+      open={open}
+      title={form.title}
+      skipSearchForTitle={skipTitle(item && isGameType(item.media_type) ? item.title : undefined)}
+      fieldSx={titleFieldSx}
+      onTitleChange={handleTitleChange}
+      onSelectionChange={handleSelectionChange}
+      onGameLoaded={(game) => dispatch(igdbGameLoaded(game))}
+      onError={handleIgdbSearchError}
+      titleAction={renameButton}
+    />
+  ) : provider === 'TMDB' ? (
+    <TmdbTitleSearch
+      key={searchKey}
+      open={open}
+      title={form.title}
+      mediaType={form.mediaType as TmdbMediaType}
+      // A prefilled next season already has its show, so its title must not start a search.
+      skipSearchForTitle={skipTitle(
+        item?.media_type === form.mediaType ? item.title : lookupSelected ? form.title : undefined,
+      )}
+      fieldSx={titleFieldSx}
+      onTitleChange={handleTitleChange}
+      onSelectionChange={handleSelectionChange}
+      onTitleLoaded={(result) => dispatch(tmdbTitleLoaded(result))}
+      onError={handleTmdbSearchError}
+      titleAction={renameButton}
+    />
+  ) : (
+    <OpenLibraryBookSearch
+      key={searchKey}
+      open={open}
+      title={form.title}
+      skipSearchForTitle={skipTitle(item?.media_type === form.mediaType ? item.title : undefined)}
+      fieldSx={titleFieldSx}
+      onTitleChange={handleTitleChange}
+      onSelectionChange={handleSelectionChange}
+      onBookLoaded={(book) => dispatch(openLibraryBookLoaded(book))}
+      onError={handleOpenLibrarySearchError}
+      titleAction={renameButton}
+    />
+  );
+
+  // Status decides which fields matter; one that already holds a value stays visible (openedForm keeps
+  // it in place while it is being cleared).
+  const statusGroup = unifiedStatusLabel(form.status);
+  const isDone = statusGroup === 'Finished' || statusGroup === 'Played';
+  const isStopped = !countsAsFinished(form.status);
+  const isStarted = isDone || isStopped || statusGroup === 'Active';
+  const seenOnce = form.mediaType === 'Movie' && isDone;
+  const showStart = readOnly
+    ? Boolean(form.startedAt)
+    : (isStarted && !seenOnce) || Boolean(form.startedAt || openedForm.startedAt);
+  const showEnd = readOnly
+    ? Boolean(form.finishedAt)
+    : isDone || (!isStopped && Boolean(form.finishedAt || openedForm.finishedAt));
+  const showPlaytime =
+    isGame &&
+    (isStarted ||
+      [form, openedForm].some((values) => values.playtimeHours !== '' || values.playtimeMinutes !== ''));
+  const platformOptions =
+    form.platformPlayedOn && !form.platforms.includes(form.platformPlayedOn)
+      ? [...form.platforms, form.platformPlayedOn]
+      : form.platforms;
+  const showPlatform =
+    isGame && platformOptions.length > 0 && (isStarted || Boolean(form.platformPlayedOn || openedForm.platformPlayedOn));
+  const showProgress = isTv && (isStarted || watched > 0);
+  const showRewatches =
+    supportsRewatches(form.mediaType) && (isDone || form.rewatchCount > 0 || openedForm.rewatchCount > 0);
+  const lastLogged = isStopped ? form.playedDates.at(-1) : undefined;
+
+  const statusPicker = (
+    <ChipPicker
+      label={t('modal.status')}
+      options={readOnly ? [form.status] : STATUSES_BY_TYPE[form.mediaType]}
+      value={form.status}
+      onChange={(status) => dispatch(setStatus(status))}
+      getSelectedColors={getStatusColor}
+      getOptionLabel={(status) => statusLabel(t, status)}
+      glow
+    />
+  );
+
   return (
     <Stack spacing={2.25}>
-      {renaming ? (
-        <TextField
-          label={t('modal.title')}
-          required
-          size="small"
-          fullWidth
-          autoFocus
-          value={form.title}
-          onChange={(e) => dispatch(patchForm({ title: e.target.value }))}
-          sx={fieldActionPaddingSx}
-          slotProps={{ input: { endAdornment: renameButton } }}
-        />
-      ) : provider === 'IGDB' ? (
-        <IgdbGameSearch
-          key={searchKey}
-          open={open}
-          title={form.title}
-          skipSearchForTitle={skipTitle(item && isGameType(item.media_type) ? item.title : undefined)}
-          fieldSx={titleFieldSx}
-          onTitleChange={handleTitleChange}
-          onSelectionChange={handleSelectionChange}
-          onGameLoaded={(game) => dispatch(igdbGameLoaded(game))}
-          onError={handleIgdbSearchError}
-          titleAction={renameButton}
-        />
-      ) : provider === 'TMDB' ? (
-        <TmdbTitleSearch
-          key={searchKey}
-          open={open}
-          title={form.title}
-          mediaType={form.mediaType as TmdbMediaType}
-          skipSearchForTitle={skipTitle(item?.media_type === form.mediaType ? item.title : undefined)}
-          fieldSx={titleFieldSx}
-          onTitleChange={handleTitleChange}
-          onSelectionChange={handleSelectionChange}
-          onTitleLoaded={(result) => dispatch(tmdbTitleLoaded(result))}
-          onError={handleTmdbSearchError}
-          titleAction={renameButton}
-        />
-      ) : (
-        <OpenLibraryBookSearch
-          key={searchKey}
-          open={open}
-          title={form.title}
-          skipSearchForTitle={skipTitle(item?.media_type === form.mediaType ? item.title : undefined)}
-          fieldSx={titleFieldSx}
-          onTitleChange={handleTitleChange}
-          onSelectionChange={handleSelectionChange}
-          onBookLoaded={(book) => dispatch(openLibraryBookLoaded(book))}
-          onError={handleOpenLibrarySearchError}
-          titleAction={renameButton}
-        />
-      )}
-
-      {isTv && (
-        <TmdbSeasonSelect
-          key={`${searchKey}:${tmdbShowId ?? 'none'}`}
-          showId={tmdbShowId}
-          mediaType={form.mediaType as TmdbMediaType}
-          onError={handleTmdbSearchError}
-        />
-      )}
-
-      <Box sx={rowSx}>
-        <OptionSelect
+      {!item && !readOnly && (
+        <ChipPicker
           label={t('modal.mediaType')}
+          hideLabel
           options={MEDIA_TYPES}
-          getOptionLabel={(type) => mediaTypeLabel(t, type)}
           value={form.mediaType}
           onChange={(type) => dispatch(setMediaType(type))}
+          getSelectedColors={() => TYPE_SELECTED_COLORS}
+          getOptionLabel={(type) => mediaTypeLabel(t, type)}
         />
-        <OptionSelect
-          label={t('modal.status')}
-          options={STATUSES_BY_TYPE[form.mediaType]}
-          value={form.status}
-          onChange={(status) => dispatch(patchForm({ status }))}
-          statusOptions
-        />
+      )}
+
+      {/* Phones: title and status flow around the small cover. */}
+      <Box sx={{ display: 'flow-root' }}>
+        {cover && <Box sx={{ float: 'left', mr: 1.75, mb: 1 }}>{cover}</Box>}
+        {!readOnly && (
+          <Box sx={{ display: 'flow-root', pt: 0.75, mt: -0.75, pb: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>{titleField}</Box>
+              {isTv && (
+                <TmdbSeasonSelect
+                  key={`${searchKey}:${tmdbShowId ?? 'none'}`}
+                  showId={tmdbShowId}
+                  mediaType={form.mediaType as TmdbMediaType}
+                  onError={handleTmdbSearchError}
+                />
+              )}
+            </Stack>
+          </Box>
+        )}
+        {statusPicker}
       </Box>
 
-      {supportsPlaytime && (
-        <Box sx={rowSx}>
-          <Stack direction="row" spacing={1} useFlexGap>
-            <TextField
-              label={t('modal.playtimeHours')}
-              size="small"
-              fullWidth
-              value={form.playtimeHours}
-              onKeyDown={blockNonIntegerKeys}
-              onChange={(e) =>
-                dispatch(patchForm({ playtimeHours: sanitizeIntegerInput(e.target.value).slice(0, 5) }))
+      {cover && <RatingRow />}
+
+      {(showStart || showEnd) && (
+        <FieldLabel
+          label={
+            showStart && showEnd
+              ? t('modal.period')
+              : showStart
+                ? t('modal.started')
+                : seenOnce
+                  ? t('modal.watchedOn')
+                  : t('modal.finished')
+          }
+        >
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 1 }}>
+            <DateRangeField
+              start={
+                showStart
+                  ? {
+                      label: t('modal.started'),
+                      placeholder: t('modal.start'),
+                      value: form.startedAt,
+                      onChange: (value) => dispatch(setMilestone({ field: 'startedAt', value })),
+                    }
+                  : undefined
               }
-              slotProps={{
-                inputLabel: { shrink: true },
-                htmlInput: { inputMode: 'numeric', pattern: '[0-9]*' },
-              }}
-            />
-            <TextField
-              label={t('modal.playtimeMinutes')}
-              size="small"
-              fullWidth
-              value={form.playtimeMinutes}
-              onKeyDown={blockNonIntegerKeys}
-              onChange={(e) =>
-                dispatch(patchForm({ playtimeMinutes: sanitizeIntegerInput(e.target.value).slice(0, 5) }))
+              end={
+                showEnd
+                  ? {
+                      label: seenOnce ? t('modal.watchedOn') : t('modal.finished'),
+                      placeholder: seenOnce ? t('common.noDate') : t('modal.end'),
+                      value: form.finishedAt,
+                      onChange: (value) => dispatch(setMilestone({ field: 'finishedAt', value })),
+                    }
+                  : undefined
               }
-              slotProps={{
-                inputLabel: { shrink: true },
-                htmlInput: { inputMode: 'numeric', pattern: '[0-9]*' },
-              }}
+              wanted={isDone ? 'end' : 'start'}
+              readOnly={readOnly}
+              onInvalid={showOverview}
             />
-          </Stack>
-          <FormControl fullWidth disabled={form.platforms.length === 0}>
-            <InputLabel id="played-on-label" shrink>
-              {t('modal.playedOn')}
-            </InputLabel>
-            <Select
-              labelId="played-on-label"
-              input={<OutlinedInput label={t('modal.playedOn')} notched />}
-              value={form.platformPlayedOn}
-              displayEmpty
-              onChange={(e) => dispatch(patchForm({ platformPlayedOn: e.target.value }))}
-            >
-              <MenuItem value="">
-                <em>{form.platforms.length ? t('modal.notSelected') : t('modal.noPlatforms')}</em>
-              </MenuItem>
-              {form.platforms.map((platform) => (
-                <MenuItem key={platform} value={platform}>
-                  {platform}
+            {lastLogged && (
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
+                {t(isGame ? 'modal.lastPlayed' : form.mediaType === 'Book' ? 'modal.lastRead' : 'modal.lastWatched', {
+                  date: isoToDisplay(lastLogged),
+                })}
+              </Typography>
+            )}
+          </Box>
+          {isStopped && !readOnly && form.finishedAt && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.8rem', mt: 1 }}>
+              {t('modal.endDropped', { date: isoToDisplay(form.finishedAt) })}
+            </Typography>
+          )}
+        </FieldLabel>
+      )}
+
+      {(showPlaytime || showPlatform || showProgress || showRewatches) && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: { xs: 1.5, sm: 2 }, rowGap: 2 }}>
+          {showPlaytime && (
+            <FieldLabel label={t('modal.playtime')}>
+              <Box sx={{ ...compactFieldSx, gap: 1, px: 1.375 }}>
+                {(
+                  [
+                    ['playtimeHours', 'details.hoursUnit'],
+                    ['playtimeMinutes', 'details.minutesUnit'],
+                  ] as const
+                ).map(([field, unit]) => (
+                  <Box key={field} component="label" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, height: '100%' }}>
+                    <Box
+                      component="input"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      aria-label={t(`modal.${field}`)}
+                      placeholder="0"
+                      value={form[field]}
+                      onChange={(e) =>
+                        dispatch(patchForm({ [field]: sanitizeIntegerInput(e.target.value).slice(0, 5) }))
+                      }
+                      sx={{ ...bareInputSx, width: `${Math.max(2, form[field].length) + 0.5}ch`, textAlign: 'right' }}
+                    />
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
+                      {t(unit)}
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            </FieldLabel>
+          )}
+          {showPlatform && (
+            <FieldLabel label={t('modal.playedOn')} grow>
+              <Select
+                size="small"
+                value={form.platformPlayedOn}
+                displayEmpty
+                inputProps={{ 'aria-label': t('modal.playedOn') }}
+                onChange={(e) => dispatch(patchForm({ platformPlayedOn: e.target.value }))}
+                sx={{
+                  '&&&&': { minHeight: 0, height: COMPACT_HEIGHT },
+                  maxWidth: { xs: '100%', sm: 240 },
+                  fontSize: '0.875rem',
+                }}
+              >
+                <MenuItem value="">
+                  <Box component="span" sx={{ color: 'text.secondary' }}>
+                    {t('modal.notSelected')}
+                  </Box>
                 </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+                {platformOptions.map((platform) => (
+                  <MenuItem key={platform} value={platform}>
+                    {platform}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FieldLabel>
+          )}
+          {showProgress && (
+            <FieldLabel label={t('modal.progress')}>
+              <Stepper
+                label={t('modal.progress')}
+                lessLabel={t('details.episodesLess')}
+                moreLabel={t('details.episodesMore')}
+                value={watched}
+                max={episodeLimit}
+                suffix={
+                  form.numberOfEpisodes != null
+                    ? t('modal.ofEpisodes', { count: form.numberOfEpisodes })
+                    : t('modal.episodes', { count: watched })
+                }
+                readOnly={readOnly}
+                onChange={setWatched}
+              />
+            </FieldLabel>
+          )}
+          {showRewatches && (
+            <FieldLabel label={isGame ? t('modal.replays') : t('modal.rewatches')}>
+              <Stepper
+                label={isGame ? t('modal.replays') : t('modal.rewatches')}
+                lessLabel={isGame ? t('modal.decreaseReplays') : t('modal.decreaseRewatches')}
+                moreLabel={isGame ? t('modal.increaseReplays') : t('modal.increaseRewatches')}
+                value={form.rewatchCount}
+                readOnly={readOnly}
+                onChange={(rewatchCount) => dispatch(patchForm({ rewatchCount }))}
+              />
+            </FieldLabel>
+          )}
         </Box>
       )}
 
-      <Box sx={rowSx}>
-        <FieldLabel label={t('modal.rating')}>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <StarRating
-              value={form.rating}
-              onChange={(stars) => dispatch(patchForm({ rating: toDbRating(stars) }))}
-            />
-            <IconButton
-              aria-label={form.isFavorite ? t('modal.removeFavorite') : t('modal.markFavorite')}
-              aria-pressed={form.isFavorite}
-              title={form.isFavorite ? t('modal.favorite') : t('modal.markFavorite')}
-              onClick={() => dispatch(patchForm({ isFavorite: !form.isFavorite }))}
-              sx={{ p: { xs: 1, sm: 0.5 }, color: form.isFavorite ? palette.primary : 'grey.600' }}
-            >
-              {form.isFavorite ? (
-                <FavoriteIcon sx={{ fontSize: '1.6rem' }} />
-              ) : (
-                <FavoriteBorderIcon sx={{ fontSize: '1.6rem' }} />
-              )}
-            </IconButton>
-          </Stack>
-        </FieldLabel>
-        {showRewatches && (
-          <FieldLabel label={supportsPlaytime ? t('modal.replays') : t('modal.rewatches')}>
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-              <IconButton
-                size="small"
-                aria-label={supportsPlaytime ? t('modal.decreaseReplays') : t('modal.decreaseRewatches')}
-                disabled={form.rewatchCount <= 0}
-                onClick={() => dispatch(patchForm({ rewatchCount: Math.max(0, form.rewatchCount - 1) }))}
-                sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
-              >
-                <RemoveIcon fontSize="small" />
-              </IconButton>
-              <Typography
-                sx={{ minWidth: 28, textAlign: 'center', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
-              >
-                {form.rewatchCount}
-              </Typography>
-              <IconButton
-                size="small"
-                aria-label={supportsPlaytime ? t('modal.increaseReplays') : t('modal.increaseRewatches')}
-                onClick={() => dispatch(patchForm({ rewatchCount: form.rewatchCount + 1 }))}
-                sx={{ border: `1px solid ${palette.borderMuted}`, borderRadius: 2, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
-              >
-                <AddIcon fontSize="small" />
-              </IconButton>
-            </Stack>
-          </FieldLabel>
-        )}
-      </Box>
-
-      <Box
-        sx={isTv ? { ...rowSx, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' } } : rowSx}
-      >
-        <DateField
-          label={t('modal.startedAt')}
-          value={form.startedAt}
-          onChange={(value) => dispatch(setMilestone({ field: 'startedAt', value }))}
-          onInvalid={showOverview}
-        />
-        <DateField
-          label={t('modal.finishedAt')}
-          value={form.finishedAt}
-          onChange={(value) => dispatch(setMilestone({ field: 'finishedAt', value }))}
-          onInvalid={showOverview}
-        />
-        {isTv && (
-          <TextField
-            label={t('details.episodesWatched')}
-            size="small"
-            fullWidth
-            value={
-              form.numberOfEpisodes != null
-                ? t('details.episodesProgress', { watched, total: form.numberOfEpisodes })
-                : t('details.episodesCount', { watched })
-            }
-            slotProps={{
-              inputLabel: { shrink: true },
-              input: {
-                readOnly: true,
-                sx: { pr: 0.75 },
-                // Stacked like a number spinner so both arrows fit the small field height.
-                endAdornment: (
-                  <Stack direction={{ xs: 'row-reverse', sm: 'column' }}>
-                    <IconButton
-                      aria-label={t('details.episodesMore')}
-                      onClick={() => stepEpisodes(1)}
-                      disabled={watched >= episodeLimit}
-                      sx={{ p: 0, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
-                    >
-                      <KeyboardArrowUpIcon sx={{ fontSize: 18 }} />
-                    </IconButton>
-                    <IconButton
-                      aria-label={t('details.episodesLess')}
-                      onClick={() => stepEpisodes(-1)}
-                      disabled={watched <= 0}
-                      sx={{ p: 0, width: { xs: 40, sm: 'auto' }, height: { xs: 40, sm: 'auto' } }}
-                    >
-                      <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />
-                    </IconButton>
-                  </Stack>
-                ),
-              },
-            }}
-          />
-        )}
-      </Box>
+      <NextSeasonButton />
     </Stack>
   );
 }

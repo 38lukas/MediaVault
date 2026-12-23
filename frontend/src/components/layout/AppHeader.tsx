@@ -9,7 +9,7 @@ import { BookshelfIcon, CalendarMonthOutlinedIcon, EmojiEventsOutlinedIcon, Form
 import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
-import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
+import { MOBILE_NAV_HEIGHT, TAB_IDLE } from '@/lib/theme';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery } from '@/redux/api';
 
@@ -73,8 +73,19 @@ const NAV_ITEMS = [
   },
 ] as const;
 
-// Header nav button layout; colors (gray / selected) come from the theme's outlined style.
+// Inactive header items: gray without a visible border (kept transparent so nothing shifts when selected).
+// The active item keeps the theme's selected style.
+const NAV_IDLE_SX = {
+  color: TAB_IDLE.color,
+  borderColor: 'transparent',
+  '&:hover': { color: palette.primary, borderColor: 'transparent', backgroundColor: palette.fieldBg },
+} as const;
+
+const FOCUS_RING_SX = { '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 } } as const;
+
+// Header nav button layout.
 const NAV_BUTTON_SX = {
+  ...FOCUS_RING_SX,
   overflow: 'visible',
   '& .MuiButton-startIcon': { mr: 0.75, ml: 0, overflow: 'visible' },
   '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: 20 },
@@ -82,6 +93,7 @@ const NAV_BUTTON_SX = {
 
 // Icon-only variant for tablets: square button, no icon margin.
 const NAV_ICON_BUTTON_SX = {
+  ...FOCUS_RING_SX,
   overflow: 'visible',
   minWidth: 40,
   width: 40,
@@ -94,7 +106,7 @@ const NAV_ICON_BUTTON_SX = {
 const BOTTOM_IDS = ['profile', 'library', 'lists', 'journal'];
 
 // App brand header with profile avatar and section navigation.
-// md+: labeled buttons, sm: icon-only buttons, phones: logo only plus a fixed bottom navigation bar.
+// lg+: labeled buttons (seven German labels do not fit below), sm to lg: icon-only buttons, phones: logo only plus a fixed bottom navigation bar.
 export function AppHeader() {
   const pathname = usePathname();
   const t = useT();
@@ -172,12 +184,12 @@ export function AppHeader() {
         MediaVault
       </Typography>
 
-      {/* md and up: labeled buttons; sm to md: icon-only buttons with tooltips. */}
+      {/* lg and up: labeled buttons; sm to lg: icon-only buttons with tooltips. */}
       <Box
         component="nav"
         sx={{
           display: { xs: 'none', sm: 'flex' },
-          gap: { sm: 1, md: 1.25 },
+          gap: { sm: 1, lg: 1.25 },
           alignItems: 'center',
           flexWrap: 'nowrap',
           justifyContent: 'flex-end',
@@ -194,7 +206,7 @@ export function AppHeader() {
                 href={href}
                 startIcon={renderIcon(id, Icon, 26)}
                 aria-current={ariaCurrent}
-                sx={{ ...NAV_BUTTON_SX, display: { xs: 'none', md: 'inline-flex' } }}
+                sx={{ ...NAV_BUTTON_SX, ...(!active && NAV_IDLE_SX), display: { xs: 'none', lg: 'inline-flex' } }}
               >
                 {t(label)}
               </Button>
@@ -206,7 +218,7 @@ export function AppHeader() {
                   aria-label={t(label)}
                   aria-current={ariaCurrent}
                   startIcon={renderIcon(id, Icon, 26)}
-                  sx={{ ...NAV_ICON_BUTTON_SX, display: { sm: 'inline-flex', md: 'none' } }}
+                  sx={{ ...NAV_ICON_BUTTON_SX, ...(!active && NAV_IDLE_SX), display: { sm: 'inline-flex', lg: 'none' } }}
                 />
               </Tooltip>
             </Box>
@@ -241,6 +253,7 @@ export function AppHeader() {
               minWidth: 0,
               px: 0.5,
               color: 'text.secondary',
+              '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: -2 },
             },
             '& .MuiBottomNavigationAction-label': { fontSize: '0.7rem', whiteSpace: 'nowrap' },
             '& .Mui-selected': { color: palette.primary },

@@ -19,12 +19,13 @@ import { logWords } from '@/i18n/labels';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   patchForm,
+  setMilestone,
   setPlayedMinutes,
   setWatchedEpisodes,
   togglePlayedDate,
   toggleRewatchDate,
 } from '@/redux/slices/mediaModalSlice';
-import { isGameType } from '@/types/media';
+import { countsAsFinished, isGameType } from '@/types/media';
 import { sanitizeIntegerInput } from '../constants';
 
 const MAX_DAY_MINUTES = 24 * 60;
@@ -49,6 +50,7 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
   const dispatch = useAppDispatch();
   const t = useT();
   const locale = useLocale();
+  const status = useAppSelector((state) => state.mediaModal.form.status);
   const mediaType = useAppSelector((state) => state.mediaModal.form.mediaType);
   const playedDates = useAppSelector((state) => state.mediaModal.form.playedDates);
   const rewatchDates = useAppSelector((state) => state.mediaModal.form.rewatchDates);
@@ -102,6 +104,12 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
       <ClickAwayListener onClickAway={onClose}>
         <Paper
           elevation={0}
+          onKeyDown={(event) => {
+            // Escape closes only this popup, not the whole dialog.
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            onClose();
+          }}
           sx={{
             px: 1.5,
             py: 1.25,
@@ -165,20 +173,26 @@ export function JournalDayPopover({ dateKey, anchorEl, onClose }: JournalDayPopo
               }
               label={labels.started}
             />
-            <FormControlLabel
-              sx={{ mx: 0, px: 0.5, minHeight: { xs: 40, sm: 'auto' } }}
-              control={
-                <Checkbox
-                  size="small"
-                  checked={isFinished}
-                  onChange={(_, checked) => {
-                    dispatch(patchForm({ finishedAt: checked ? dateKey : '' }));
-                    if (checked) ensureLogged();
-                  }}
-                />
-              }
-              label={labels.finished}
-            />
+            {/* A shelved or dropped title has no end date. */}
+            {countsAsFinished(status) && (
+              <FormControlLabel
+                sx={{ mx: 0, px: 0.5, minHeight: { xs: 40, sm: 'auto' } }}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={isFinished}
+                    onChange={(_, checked) => {
+                      dispatch(
+                        checked
+                          ? setMilestone({ field: 'finishedAt', value: dateKey })
+                          : patchForm({ finishedAt: '' }),
+                      );
+                    }}
+                  />
+                }
+                label={labels.finished}
+              />
+            )}
             {isGameType(mediaType) && isLogged && (
               <Stack direction="row" spacing={1} useFlexGap sx={{ px: 0.5, pt: 1 }}>
                 <TextField

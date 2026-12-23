@@ -25,6 +25,7 @@ import {
 } from '@/lib/icons';
 import { StarRating } from '@/components/common/StarRating';
 import { MediaCard } from '@/components/media/MediaCard';
+import { MediaCover } from '@/components/media/MediaCover';
 import { palette } from '@/lib/palette';
 import { useAppDispatch } from '@/redux/hooks';
 import {
@@ -41,7 +42,6 @@ import { fuzzyFilter } from '@/utils/fuzzySearch';
 import { useT } from '@/i18n';
 import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { getStatusColor } from '@/utils/mediaStatus';
-import { FALLBACK_POSTER } from '@/lib/images';
 import { titleCount } from './titleCount';
 
 export const VIEW_COLS = { xs: 6, sm: 4, md: 3, lg: 2.4, xl: 2 } as const;
@@ -331,19 +331,22 @@ export function ListDetail({
                 sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minHeight: 56 }}
               >
                 <Box
-                  component="img"
-                  src={option.poster_path || FALLBACK_POSTER}
-                  alt=""
-                  draggable={false}
                   sx={{
                     width: 32,
                     height: 48,
-                    objectFit: 'cover',
                     borderRadius: 0.75,
+                    overflow: 'hidden',
                     flexShrink: 0,
                     backgroundColor: palette.paper,
                   }}
-                />
+                >
+                  <MediaCover
+                    src={option.poster_path}
+                    title={mediaDisplayTitle(option)}
+                    mediaType={option.media_type}
+                    decorative
+                  />
+                </Box>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography noWrap sx={{ fontWeight: 600 }}>
                     {mediaDisplayTitle(option)}
@@ -465,19 +468,22 @@ export function ListDetail({
                 </Typography>
 
                 <Box
-                  component="img"
-                  src={item.entry.poster_path || FALLBACK_POSTER}
-                  alt=""
-                  draggable={false}
                   sx={{
                     width: { xs: 32, sm: 40 },
                     height: { xs: 48, sm: 60 },
-                    objectFit: 'cover',
                     borderRadius: 1,
+                    overflow: 'hidden',
                     flexShrink: 0,
                     backgroundColor: palette.paper,
                   }}
-                />
+                >
+                  <MediaCover
+                    src={item.entry.poster_path}
+                    title={title}
+                    mediaType={item.entry.media_type}
+                    decorative
+                  />
+                </Box>
 
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography

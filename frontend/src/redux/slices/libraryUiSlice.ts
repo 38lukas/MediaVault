@@ -8,6 +8,7 @@ import {
   type TypeFilter,
 } from '@/types/media';
 import { CARD_SIZE_DEFAULT, statusesForTypeFilter } from '@/types/media';
+import type { GenreKey, GenreMode } from '@/utils/genres';
 import { SORT_FIELD_DEFAULT_DIRECTION } from '@/utils/mediaSort';
 import { clearUsername } from './authSlice';
 import { userEndpoints } from '../api/userEndpoints';
@@ -19,6 +20,9 @@ interface LibraryUiState {
   statusFilter: string[];
   // Selected ratings; empty = no rating filter.
   ratingFilter: RatingFilter[];
+  // Selected genre groups; empty = no genre filter. Kept when the type changes.
+  genreFilter: GenreKey[];
+  genreMode: GenreMode;
   favoritesOnly: boolean;
   sortField: SortField;
   sortDirection: SortDirection;
@@ -34,6 +38,8 @@ const initialState: LibraryUiState = {
   typeFilter: 'All',
   statusFilter: [],
   ratingFilter: [],
+  genreFilter: [],
+  genreMode: 'any',
   favoritesOnly: false,
   sortField: initialSortField,
   sortDirection: SORT_FIELD_DEFAULT_DIRECTION[initialSortField],
@@ -41,6 +47,17 @@ const initialState: LibraryUiState = {
   filtersOpen: false,
   defaultsApplied: false,
 };
+
+// Clears every filter and the search; sorting stays.
+function clearFilters(state: LibraryUiState) {
+  state.typeFilter = 'All';
+  state.statusFilter = [];
+  state.ratingFilter = [];
+  state.genreFilter = [];
+  state.genreMode = 'any';
+  state.favoritesOnly = false;
+  state.searchQuery = '';
+}
 
 // Library toolbar UI: card size, filters, sort, search, and settings defaults.
 const libraryUiSlice = createSlice({
@@ -61,33 +78,33 @@ const libraryUiSlice = createSlice({
     setRatingFilter(state, action: PayloadAction<RatingFilter[]>) {
       state.ratingFilter = action.payload;
     },
+    setGenreFilter(state, action: PayloadAction<GenreKey[]>) {
+      state.genreFilter = action.payload;
+      // The any/all switch is only visible from two genres on, so it must not linger.
+      if (action.payload.length < 2) state.genreMode = 'any';
+    },
+    setGenreMode(state, action: PayloadAction<GenreMode>) {
+      state.genreMode = action.payload;
+    },
+    resetFilters: clearFilters,
     setFavoritesOnly(state, action: PayloadAction<boolean>) {
       state.favoritesOnly = action.payload;
     },
     // Shows every entry with one rating, clearing the other filters (profile chart drill-down).
     showOnlyRating(state, action: PayloadAction<number>) {
+      clearFilters(state);
       state.ratingFilter = [action.payload];
-      state.favoritesOnly = false;
-      state.typeFilter = 'All';
-      state.statusFilter = [];
-      state.searchQuery = '';
       state.filtersOpen = true;
     },
     showOnlyUnrated(state) {
+      clearFilters(state);
       state.ratingFilter = [RATING_FILTER_UNRATED];
-      state.favoritesOnly = false;
-      state.typeFilter = 'All';
-      state.statusFilter = [];
-      state.searchQuery = '';
       state.filtersOpen = true;
     },
     // Shows every entry with one unified status, clearing the other filters (profile status drill-down).
     showOnlyStatus(state, action: PayloadAction<string>) {
+      clearFilters(state);
       state.statusFilter = [action.payload];
-      state.ratingFilter = [];
-      state.favoritesOnly = false;
-      state.typeFilter = 'All';
-      state.searchQuery = '';
       state.filtersOpen = true;
     },
     setSortField(state, action: PayloadAction<SortField>) {
@@ -112,6 +129,8 @@ const libraryUiSlice = createSlice({
       state.defaultsApplied = false;
       state.statusFilter = [];
       state.ratingFilter = [];
+      state.genreFilter = [];
+      state.genreMode = 'any';
       state.favoritesOnly = false;
       state.searchQuery = '';
       state.filtersOpen = false;
@@ -156,6 +175,9 @@ export const {
   setTypeFilter,
   setStatusFilter,
   setRatingFilter,
+  setGenreFilter,
+  setGenreMode,
+  resetFilters,
   setFavoritesOnly,
   showOnlyRating,
   showOnlyUnrated,
