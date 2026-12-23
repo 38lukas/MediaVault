@@ -55,7 +55,7 @@ export function FinishedStats({ stats }: FinishedStatsProps) {
       />
 
       <StatTiles>
-        <StatTile total value={finished.total} label={t('profile.total')} span={{ xs: 3, sm: 2 }} />
+        <StatTile total value={finished.total} label={t('profile.total')} />
         {TYPE_ROWS.map(({ key, mediaType }) => (
           <StatTile key={key} value={finished[key]} label={mediaPluralLabel(t, mediaType)} />
         ))}

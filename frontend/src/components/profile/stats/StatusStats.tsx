@@ -38,7 +38,7 @@ export function StatusStats({ counts }: StatusStatsProps) {
     <Box sx={{ minWidth: 0 }}>
       <SectionDivider label={t('profile.byStatus')} />
       <StatTiles>
-        <StatTile total value={total} label={t('profile.total')} span={{ xs: 2 }} />
+        <StatTile total value={total} label={t('profile.total')} />
         {UNIFIED_STATUS_FILTERS.map((status) => {
           const label = statusLabel(t, status);
           return (

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Box, ButtonBase, Typography, type ButtonBaseProps } from '@mui/material';
 import { palette } from '@/lib/palette';
 
-// Grid shared by the profile's count rows, so their columns line up: 3 on phones, then 4, then 8.
+// Grid shared by the profile's count rows, so all tiles have the same size: 3 on phones, then 4, then one row.
 export function StatTiles({ children }: { children: ReactNode }) {
   return (
     <Box
@@ -13,9 +13,9 @@ export function StatTiles({ children }: { children: ReactNode }) {
         gridTemplateColumns: {
           xs: 'repeat(3, minmax(0, 1fr))',
           sm: 'repeat(4, minmax(0, 1fr))',
-          lg: 'repeat(8, minmax(0, 1fr))',
+          md: 'repeat(8, minmax(0, 1fr))',
         },
-        gap: 1,
+        gap: 0.75,
       }}
     >
       {children}
@@ -27,8 +27,6 @@ interface StatTileProps {
   value: number;
   label: string;
   total?: boolean;
-  // Columns the tile spans, to fill the rows of the grid.
-  span?: { xs?: number; sm?: number };
   // Small glowing dot in the corner.
   dotColor?: string;
   title?: string;
@@ -36,17 +34,17 @@ interface StatTileProps {
 }
 
 // One count: the number with its label below; clickable when it has onClick.
-export function StatTile({ value, label, total = false, span, dotColor, title, onClick }: StatTileProps) {
+export function StatTile({ value, label, total = false, dotColor, title, onClick }: StatTileProps) {
   const empty = value === 0;
   const sx = {
     position: 'relative',
     display: 'block',
     minWidth: 0,
-    gridColumn: { xs: `span ${span?.xs ?? 1}`, sm: `span ${span?.sm ?? 1}` },
-    px: { xs: 1.25, sm: 1.75 },
-    py: 1.25,
+    // Tighter where eight tiles just fit, so the longest label is not cut off.
+    px: { xs: 1.125, md: 0.75, lg: 1.125 },
+    py: 0.75,
     textAlign: 'left',
-    borderRadius: 2,
+    borderRadius: 1.5,
     border: `1px solid ${total ? `color-mix(in srgb, ${palette.primary} 45%, transparent)` : palette.borderSubtle}`,
     backgroundColor: total ? `color-mix(in srgb, ${palette.primary} 7%, transparent)` : palette.fieldBg,
   } as const;
@@ -56,7 +54,7 @@ export function StatTile({ value, label, total = false, span, dotColor, title, o
         component="span"
         sx={{
           display: 'block',
-          fontSize: '1.375rem',
+          fontSize: '1.125rem',
           fontWeight: 700,
           lineHeight: 1.25,
           fontVariantNumeric: 'tabular-nums',
@@ -68,7 +66,7 @@ export function StatTile({ value, label, total = false, span, dotColor, title, o
       <Typography
         component="span"
         noWrap
-        sx={{ display: 'block', fontSize: { xs: '0.75rem', sm: '0.8125rem' }, lineHeight: 1.4, color: 'text.secondary' }}
+        sx={{ display: 'block', fontSize: '0.75rem', lineHeight: 1.35, color: 'text.secondary' }}
       >
         {label}
       </Typography>
@@ -77,10 +75,10 @@ export function StatTile({ value, label, total = false, span, dotColor, title, o
           aria-hidden
           sx={{
             position: 'absolute',
-            top: 14,
-            right: 14,
-            width: 8,
-            height: 8,
+            top: 11,
+            right: 10,
+            width: 7,
+            height: 7,
             borderRadius: '50%',
             backgroundColor: dotColor,
             boxShadow: empty ? 'none' : `0 0 8px ${dotColor}`,
