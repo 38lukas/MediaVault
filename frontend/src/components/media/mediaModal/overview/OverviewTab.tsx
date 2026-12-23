@@ -73,6 +73,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
   const dispatch = useAppDispatch();
   const t = useT();
   const open = useAppSelector((state) => state.mediaModal.isOpen);
+  const openId = useAppSelector((state) => state.mediaModal.openId);
   const item = useAppSelector((state) => state.mediaModal.editingItem);
   const form = useAppSelector((state) => state.mediaModal.form);
   const openedForm = useAppSelector((state) => state.mediaModal.openedForm);
@@ -80,7 +81,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
   const readOnly = useAppSelector((state) => Boolean(state.auth.viewingAs));
   const isGame = isGameType(form.mediaType);
   const provider = getCoverProvider(form.mediaType);
-  const searchKey = `${open}:${item?.id ?? 'new'}:${form.mediaType}`;
+  const searchKey = `${openId}:${form.mediaType}`;
   const isTv = form.mediaType === 'Series' || form.mediaType === 'Anime';
   const tmdbShowId = isTv ? parseTmdbShowId(form.externalId) : null;
   const { journal: journalEpisodes, limit: episodeLimit, complete, watched } = episodeProgress(form);

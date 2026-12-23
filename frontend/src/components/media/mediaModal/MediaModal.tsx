@@ -69,7 +69,7 @@ export function MediaModal() {
   const isMobile = useIsMobile();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const readOnly = Boolean(viewingAs);
-  const { isOpen: open, editingItem: item, activeTab, form, openedForm, lookupLoading, fetchError } =
+  const { isOpen: open, openId, editingItem: item, activeTab, form, openedForm, lookupLoading, fetchError } =
     useAppSelector((state) => state.mediaModal);
   const isEdit = item != null;
   const [confirming, setConfirming] = useState<'delete' | 'discard' | null>(null);
@@ -83,7 +83,6 @@ export function MediaModal() {
   const usesTmdb = isMovie || isTv;
   const isBook = form.mediaType === 'Book';
   const statusStyle = getStatusColor(form.status);
-  const partKey = `${open}:${item?.id ?? 'new'}`;
 
   const isBusy =
     createState.isLoading || updateState.isLoading || deleteState.isLoading || lookupLoading;
@@ -116,7 +115,7 @@ export function MediaModal() {
   }, [open, item]);
 
   const handleClose = () => {
-    if (isBusy) return;
+    if (isBusy || !open) return;
     if (!readOnly && JSON.stringify(form) !== JSON.stringify(openedForm)) {
       setConfirming('discard');
       return;
@@ -225,7 +224,7 @@ export function MediaModal() {
 
   const cover = (
     <CoverDetails
-      key={partKey}
+      key={openId}
       posterUrl={form.posterUrl}
       title={form.title}
       externalId={form.externalId}
@@ -247,7 +246,8 @@ export function MediaModal() {
       fullWidth
       fullScreen={isMobile}
       maxWidth="md"
-      sx={{ '& .MuiDialog-container': { alignItems: isMobile ? 'stretch' : 'flex-start' } }}
+      // Closing: clicks already reach the page behind.
+      sx={{ pointerEvents: open ? undefined : 'none', '& .MuiDialog-container': { alignItems: isMobile ? 'stretch' : 'flex-start' } }}
       slotProps={{
         paper: {
           sx: {
@@ -367,10 +367,10 @@ export function MediaModal() {
                   </fieldset>
                 </Box>
                 <Box sx={partSx(activeTab, 'details')}>
-                  <DetailsTab key={partKey} readOnly={readOnly} />
+                  <DetailsTab key={openId} readOnly={readOnly} />
                 </Box>
                 <Box sx={{ gridArea: '1 / 1', display: activeTab === 'journal' ? 'block' : 'none', ...FADE_IN }}>
-                  <JournalTab key={partKey} readOnly={readOnly} />
+                  <JournalTab key={openId} readOnly={readOnly} />
                 </Box>
                 {!readOnly && (
                   <Box sx={partSx(activeTab, 'notes')}>

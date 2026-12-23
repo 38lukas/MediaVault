@@ -71,6 +71,8 @@ export type MediaForm = typeof INITIAL_MEDIA_FORM;
 
 interface MediaModalState {
   isOpen: boolean;
+  // Counts openings, so every opening starts with fresh components while closing keeps them as they are.
+  openId: number;
   editingItem: MediaItem | null;
   activeTab: MediaModalTab;
   form: MediaForm;
@@ -86,6 +88,7 @@ interface MediaModalState {
 
 const initialState: MediaModalState = {
   isOpen: false,
+  openId: 0,
   editingItem: null,
   activeTab: 'overview',
   form: INITIAL_MEDIA_FORM,
@@ -255,22 +258,23 @@ const mediaModalSlice = createSlice({
   name: 'mediaModal',
   initialState,
   reducers: {
-    openCreateMediaModal() {
-      return { ...initialState, isOpen: true };
+    openCreateMediaModal(state) {
+      return { ...initialState, isOpen: true, openId: state.openId + 1 };
     },
-    openEditMediaModal(_state, action: PayloadAction<MediaItem>) {
+    openEditMediaModal(state, action: PayloadAction<MediaItem>) {
       const form = formFromItem(action.payload);
       return {
         ...initialState,
         isOpen: true,
+        openId: state.openId + 1,
         editingItem: action.payload,
         form,
         openedForm: form,
       };
     },
     closeMediaModal(state) {
+      // The rest stays: the dialog is still visible while it fades out.
       state.isOpen = false;
-      state.editingItem = null;
     },
     setMediaModalTab(state, action: PayloadAction<MediaModalTab>) {
       state.activeTab = action.payload;

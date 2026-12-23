@@ -9,7 +9,9 @@ import { ExpandMoreIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { PILL_RADIUS } from '@/lib/theme';
 import { useGetTitleStreamingQuery } from '@/redux/api';
+import { libraryEndpoints } from '@/redux/api/libraryEndpoints';
 import { useAppSelector } from '@/redux/hooks';
+import type { StreamingInfo } from '@/types/streaming';
 import { streamingKey } from '@/utils/streaming';
 
 const LOGOS_SHOWN = 4;
@@ -17,21 +19,31 @@ const LOGOS_SHOWN = 4;
 // Services that stream the movie or show right now: one quiet line with their logos, which unfolds
 // to links to TMDB's page. Titles that are nowhere to be found show nothing.
 export function StreamingServices() {
+  const key = useAppSelector((state) => streamingKey(state.mediaModal.form.mediaType, state.mediaModal.form.externalId));
+  // The library has usually loaded it already; then the line is there from the first frame.
+  const { known } = libraryEndpoints.endpoints.getLibraryStreaming.useQueryState(undefined, {
+    selectFromResult: ({ data }) => ({ known: key ? data?.titles[key] : undefined }),
+  });
+  const { currentData } = useGetTitleStreamingQuery(key ?? '', { skip: !key || Boolean(known) });
+  const info = known ?? currentData;
+  // Slides in when it arrives late, so the fields around it do not jump.
+  return (
+    <Unfold open={Boolean(info && (info.services.length > 0 || info.rentable))}>
+      {info && <ServicesLine info={info} />}
+    </Unfold>
+  );
+}
+
+function ServicesLine({ info: { services, link } }: { info: StreamingInfo }) {
   const t = useT();
   const id = useId();
   const [expanded, setExpanded] = useState(false);
-  const open = useAppSelector((state) => state.mediaModal.isOpen);
-  const key = useAppSelector((state) => streamingKey(state.mediaModal.form.mediaType, state.mediaModal.form.externalId));
-  const { currentData: info } = useGetTitleStreamingQuery(key ?? '', { skip: !open || !key });
-  if (!key || !info) return null;
-
-  const { services, link } = info;
   if (services.length === 0) {
-    return info.rentable ? (
+    return (
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
         {t('modal.streamingRentOnly')}
       </Typography>
-    ) : null;
+    );
   }
   const hiddenCount = services.length - LOGOS_SHOWN;
 
