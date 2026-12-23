@@ -20,7 +20,7 @@ import {
   EditOutlinedIcon,
 } from '@/lib/icons';
 import { useLocale, useT, type TFunction, type TranslationKey } from '@/i18n';
-import { formatDisplayDate, toDateInputValue, toIsoDateOrNull } from '@/utils/date';
+import { dateValue, formatDisplayDate, toDateInputValue, toIsoDateOrNull } from '@/utils/date';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { patchForm, type MediaForm } from '@/redux/slices/mediaModalSlice';
@@ -133,14 +133,14 @@ function displayValue(field: FieldSpec, form: MediaForm, locale: string): string
     case 'list':
       return form[field.key].join(', ');
     case 'date':
-      return form[field.key] ? formatDisplayDate(form[field.key], locale) : '';
+      return dateValue(form[field.key]) === null ? '' : formatDisplayDate(form[field.key], locale);
     case 'number': {
       const value = form[field.key];
-      if (value == null) return '';
+      if (!value) return ''; // Providers send 0 for unknown.
       return field.format ? field.format(value) : `${value}`;
     }
     case 'text':
-      return form[field.key];
+      return form[field.key].trim();
   }
 }
 
@@ -185,6 +185,9 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
   const isEditing = editing && !readOnly;
   const { data: libraryItems } = useGetMediaEntriesQuery(undefined, { skip: !isEditing });
   const fields = metadataFields(form, t);
+  const filled = fields
+    .map((field) => ({ field, value: displayValue(field, form, locale) }))
+    .filter(({ value }) => value);
   const [clipboard, setClipboard] = useState(readClipboard);
   const [notice, setNotice] = useState<TranslationKey | null>(null);
   const canPaste = clipboard?.mediaType === form.mediaType;
@@ -365,19 +368,21 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
         </Stack>
       ) : (
         <Stack spacing={1.5}>
-          {fields.map((field) => {
-            const value = displayValue(field, form, locale);
-            return (
-              <Box key={field.key}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                  {field.label}
-                </Typography>
-                <Typography variant="body2" sx={{ color: 'text.primary', overflowWrap: 'anywhere' }}>
-                  {value || '—'}
-                </Typography>
-              </Box>
-            );
-          })}
+          {filled.length === 0 && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {t('details.empty')}
+            </Typography>
+          )}
+          {filled.map(({ field, value }) => (
+            <Box key={field.key}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                {field.label}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.primary', overflowWrap: 'anywhere' }}>
+                {value}
+              </Typography>
+            </Box>
+          ))}
         </Stack>
       )}
       <Snackbar

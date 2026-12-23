@@ -143,6 +143,7 @@ export const modalMessages = {
     en: 'Nothing copied for this media type',
     de: 'Nichts für diesen Medientyp kopiert',
   },
+  'details.empty': { en: 'No details yet', de: 'Noch keine Details' },
   'details.addValue': { en: 'Add…', de: 'Hinzufügen…' },
   'details.listHint': {
     en: 'Pick a suggestion or type and press Enter.',

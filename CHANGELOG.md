@@ -34,6 +34,7 @@ benannt wird.
   Titel haben kein Enddatum mehr; der Tag bleibt im Tagebuch.
 - Karten: stärkeres Leuchten beim Überfahren, dazu nur Titel, Sterne, Status und eine passende
   Angabe. Karten sind auch per Tastatur bedienbar.
+- Details zeigen nur noch Angaben, die einen Wert haben; beim Bearbeiten sind weiter alle Felder da.
 - Titel ohne Cover zeigen eine dunkle Kachel mit Symbol und Name.
 - Navigation: Nur der aktive Punkt ist hervorgehoben. Profilkopf ohne Lücke neu angeordnet.
 
