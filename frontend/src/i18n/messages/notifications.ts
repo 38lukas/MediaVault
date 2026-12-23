@@ -6,9 +6,10 @@ export const notificationsMessages = {
   'notifications.new': { en: 'New', de: 'Neu' },
   'notifications.empty': { en: 'Nothing new yet', de: 'Noch nichts Neues' },
   'notifications.emptyHint': {
-    en: 'Releases and new seasons from your library show up here.',
-    de: 'Hier landen Releases und neue Staffeln aus deiner Bibliothek.',
+    en: 'Releases, new seasons and Steam sales show up here.',
+    de: 'Hier landen Releases, neue Staffeln und Steam-Sales.',
   },
   'notifications.release': { en: 'Out now', de: 'Jetzt erschienen' },
+  'notifications.sale': { en: '{percent}% off on Steam · {price}', de: '{percent} % Rabatt bei Steam · {price}' },
   'notifications.season': { en: 'Season {number} is out', de: 'Staffel {number} ist da' },
 } satisfies Messages;

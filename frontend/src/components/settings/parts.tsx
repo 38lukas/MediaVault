@@ -1,7 +1,7 @@
 'use client';
 
-import { Children, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Box, Button, ButtonBase, CircularProgress, Switch, Tooltip, Typography } from '@mui/material';
+import { Children, useEffect, useId, useState, type ReactNode } from 'react';
+import { Alert, Box, Button, ButtonBase, CircularProgress, MenuItem, Select, Switch, Tooltip, Typography } from '@mui/material';
 import { CheckIcon, InfoOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
@@ -148,8 +148,10 @@ export function SwitchRow({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <Box component="label" sx={{ display: 'block', cursor: 'pointer' }}>
+    // Without htmlFor the label would belong to the i, the first button inside it.
+    <Box component="label" htmlFor={id} sx={{ display: 'block', cursor: 'pointer' }}>
       <SettingRow
         title={title}
         hint={hint}
@@ -157,12 +159,50 @@ export function SwitchRow({
           <Switch
             checked={checked}
             onChange={(event) => onChange(event.target.checked)}
-            slotProps={{ input: { 'aria-label': title } }}
+            slotProps={{ input: { id, 'aria-label': title } }}
             sx={{ mr: -1 }}
           />
         }
       />
     </Box>
+  );
+}
+
+// Choice from a short list.
+export function SelectRow<T extends string | number>({
+  title,
+  hint,
+  value,
+  options,
+  onChange,
+}: {
+  title: string;
+  hint?: string;
+  value: T;
+  options: { value: T; label: ReactNode }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <SettingRow
+      wide
+      title={title}
+      hint={hint}
+      control={
+        <Select
+          fullWidth
+          size="small"
+          value={value}
+          onChange={(event) => onChange(event.target.value as T)}
+          SelectDisplayProps={{ 'aria-label': title }}
+        >
+          {options.map((option) => (
+            <MenuItem key={option.value} value={option.value}>
+              {option.label}
+            </MenuItem>
+          ))}
+        </Select>
+      }
+    />
   );
 }
 

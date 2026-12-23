@@ -1,4 +1,4 @@
-"""Steam Web API: resolve a profile and read its owned games with playtime."""
+"""Steam: resolve a profile, read its owned games with playtime, and look up store prices."""
 
 from __future__ import annotations
 
@@ -11,6 +11,9 @@ from typing import Any, Optional
 import httpx
 
 API_BASE = "https://api.steampowered.com"
+STORE_DETAILS_URL = "https://store.steampowered.com/api/appdetails"
+STORE_COUNTRY = "de"  # shortcut: euro prices for everyone, make it a setting when someone needs another currency
+PRICES_CHUNK = 100
 _STEAM_ID = re.compile(r"^7656119\d{10}$")
 _PROFILE_URL = re.compile(r"steamcommunity\.com/profiles/(\d{17})", re.IGNORECASE)
 _VANITY_URL = re.compile(r"steamcommunity\.com/id/([A-Za-z0-9_-]{2,32})", re.IGNORECASE)
@@ -31,6 +34,12 @@ class OwnedGame:
     name: str
     minutes: int  # Lifetime playtime on all devices.
     last_played_at: Optional[datetime]
+
+
+@dataclass(frozen=True)
+class Price:
+    discount_percent: int
+    cents: int
 
 
 def _api_key(api_key: Optional[str] = None) -> str:
@@ -112,3 +121,28 @@ def fetch_owned_games(steam_id: str, api_key: Optional[str] = None) -> list[Owne
         include_played_free_games=1,
     )
     return parse_owned_games(data)
+
+
+def fetch_prices(app_ids: list[int]) -> dict[int, Price]:
+    """Current store prices, no key needed; free, unknown and not yet priced apps are left out."""
+    found: dict[int, Price] = {}
+    for start in range(0, len(app_ids), PRICES_CHUNK):
+        response = httpx.get(
+            STORE_DETAILS_URL,
+            params={
+                "appids": ",".join(str(app_id) for app_id in app_ids[start:start + PRICES_CHUNK]),
+                "cc": STORE_COUNTRY,
+                "filters": "price_overview",  # Steam only takes several apps at once with this filter.
+            },
+            timeout=20.0,
+        )
+        response.raise_for_status()
+        answer = response.json()
+        if not isinstance(answer, dict):  # Steam answers "null" when it is overloaded.
+            raise ValueError("Steam returned no prices")
+        for app_id, details in answer.items():
+            data = details.get("data")
+            price = data.get("price_overview") if isinstance(data, dict) else None  # An empty list without a price.
+            if price:
+                found[int(app_id)] = Price(price["discount_percent"], price["final"])
+    return found

@@ -5,7 +5,8 @@ import pytest
 
 from app import models
 from app.services import notifications
-from app.services.notifications import Entry, find_news
+from app.services.external.steam import Price
+from app.services.notifications import Entry, Sale, find_news, find_sales
 from tests.fakes import add_entry, add_user
 
 TODAY = date(2026, 12, 23)
@@ -24,7 +25,7 @@ def entry(id=1, media_type="Game", status="Wishlist", external_id="igdb_1", seas
 @pytest.fixture
 def provider(monkeypatch):
     """Release days by provider id; an exception as value is raised."""
-    days = {"games": {}, "movies": {}, "shows": {}}
+    days = {"games": {}, "movies": {}, "shows": {}, "apps": {}, "prices": {}}
 
     def fetch(kind):
         def get(provider_id):
@@ -39,6 +40,16 @@ def provider(monkeypatch):
     )
     monkeypatch.setattr(notifications.tmdb, "fetch_movie_release_day", fetch("movies"))
     monkeypatch.setattr(notifications.tmdb, "fetch_season_days", fetch("shows"))
+    monkeypatch.setattr(
+        notifications.igdb, "steam_apps_for_games", lambda ids: {i: days["apps"][i] for i in ids if i in days["apps"]}
+    )
+
+    def fetch_prices(app_ids):
+        if isinstance(days["prices"], Exception):
+            raise days["prices"]
+        return {i: days["prices"][i] for i in app_ids if i in days["prices"]}
+
+    monkeypatch.setattr(notifications.steam, "fetch_prices", fetch_prices)
     return days
 
 
@@ -134,3 +145,37 @@ def test_check_stores_news_once_and_catches_up_after_a_failure(db, provider, mon
     assert [n.kind for n in db.rows(models.Notification)] == ["release", "release"]
     assert db.rows(models.Notification)[1].entry_id == movie.id
     assert settings.covered_until == today
+
+
+def test_finds_sales_of_wishlist_games(provider):
+    provider["apps"] = {1: [10, 11], 2: [20], 3: [30]}
+    provider["prices"] = {11: Price(60, 799), 20: Price(40, 1199), 30: Price(75, 499)}
+    games = [entry(1), entry(2, external_id="igdb_2"), entry(3, status="Backlog", external_id="igdb_3"), entry(4, external_id="igdb_4")]
+    assert find_sales(games, 50) == {1: Sale(11, 60, 799)}
+    assert set(find_sales(games, 25)) == {1, 2}
+    provider["prices"] = httpx.ConnectError("down")
+    assert find_sales(games, 50) is None
+
+
+def test_sale_notification_follows_the_sale(db, provider, monkeypatch):
+    monkeypatch.setattr(notifications, "SessionLocal", lambda: db)
+    add_user(db, "alice")
+    add_entry(db, "alice", status="Wishlist", external_id="igdb_1", created_at=at(date(2025, 1, 1)))
+    settings = models.NotificationSettings(username="alice")
+    db.add(settings)
+    provider["apps"] = {1: [10]}
+
+    def check(price):
+        provider["prices"] = {10: price} if isinstance(price, Price) else price
+        notifications.check_for_news("alice")
+        return [(n.discount_percent, n.price_cents, n.read) for n in db.rows(models.Notification)]
+
+    assert check(Price(50, 1000)) == [(50, 1000, False)]
+    db.rows(models.Notification)[0].read = True
+    assert check(Price(50, 1000)) == [(50, 1000, True)]
+    assert check(httpx.ConnectError("down")) == [(50, 1000, True)]
+    assert check(Price(75, 500)) == [(75, 500, False)]
+    assert check(Price(0, 2000)) == []
+    assert check(Price(50, 1000)) == [(50, 1000, False)]
+    settings.sales = False
+    assert check(Price(50, 1000)) == []

@@ -48,11 +48,23 @@ def test_starts_one_check_a_day(client, db, checks):
 
 def test_settings_default_to_on_and_do_not_block_the_first_check(client, db, checks):
     add_user(db, "alice")
-    assert client.get("/api/notifications/settings", headers=ALICE).json() == {"releases": True, "seasons": True}
+    assert client.get("/api/notifications/settings", headers=ALICE).json() == {
+        "releases": True, "seasons": True, "sales": True, "min_discount": 50,
+    }
     changed = client.patch("/api/notifications/settings", json={"seasons": False}, headers=ALICE).json()
-    assert changed == {"releases": True, "seasons": False}
+    assert changed == {"releases": True, "seasons": False, "sales": True, "min_discount": 50}
     client.get("/api/notifications", headers=ALICE)
     assert checks == ["alice"]
+
+
+def test_changed_sale_settings_search_again(client, db, checks):
+    add_user(db, "alice")
+    client.get("/api/notifications", headers=ALICE)
+    client.patch("/api/notifications/settings", json={"releases": False}, headers=ALICE)
+    assert client.get("/api/notifications", headers=ALICE).json()["checking"] is False
+    client.patch("/api/notifications/settings", json={"min_discount": 25}, headers=ALICE)
+    assert client.get("/api/notifications", headers=ALICE).json()["checking"] is True
+    assert client.patch("/api/notifications/settings", json={"min_discount": 0}, headers=ALICE).status_code == 422
 
 
 def test_mark_all_read_only_touches_own(client, db):

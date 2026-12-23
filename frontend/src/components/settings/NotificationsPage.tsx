@@ -2,8 +2,10 @@
 
 import { useGetNotificationSettingsQuery, useUpdateNotificationSettingsMutation } from '@/redux/api';
 import { useT } from '@/i18n';
-import { ApplyBar, SettingGroup, SwitchRow } from './parts';
+import { ApplyBar, SelectRow, SettingGroup, SwitchRow } from './parts';
 import { useSettingsDraft } from './useSettingsDraft';
+
+const MIN_DISCOUNTS = [1, 25, 50, 75];
 
 // Which news about the library ends up under the bell.
 export function NotificationsPage() {
@@ -13,6 +15,8 @@ export function NotificationsPage() {
   const { current, changes, dirty, change, discard } = useSettingsDraft('notifications', {
     releases: settings?.releases ?? true,
     seasons: settings?.seasons ?? true,
+    sales: settings?.sales ?? true,
+    min_discount: settings?.min_discount ?? 50,
   });
 
   return (
@@ -30,6 +34,26 @@ export function NotificationsPage() {
           checked={current.seasons}
           onChange={(seasons) => change({ seasons })}
         />
+        <SwitchRow
+          title={t('settings.notifications.sales')}
+          hint={t('settings.notifications.salesHint')}
+          checked={current.sales}
+          onChange={(sales) => change({ sales })}
+        />
+        {current.sales && (
+          <SelectRow
+            title={t('settings.notifications.minDiscount')}
+            value={current.min_discount}
+            options={MIN_DISCOUNTS.map((percent) => ({
+              value: percent,
+              label:
+                percent === 1
+                  ? t('settings.notifications.anyDiscount')
+                  : t('settings.notifications.fromDiscount', { percent }),
+            }))}
+            onChange={(min_discount) => change({ min_discount })}
+          />
+        )}
       </SettingGroup>
       <ApplyBar
         dirty={dirty}

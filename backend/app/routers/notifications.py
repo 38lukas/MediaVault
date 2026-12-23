@@ -43,6 +43,9 @@ def get_notifications(
                 "poster_path": media.poster_path,
                 "season_number": item.season_number,
                 "event_date": item.event_date,
+                "discount_percent": item.discount_percent,
+                "price_cents": item.price_cents,
+                "steam_app_id": item.steam_app_id,
                 "read": item.read,
             }
             for item, media in rows[:LIST_LIMIT]
@@ -74,9 +77,12 @@ def update_notification_settings(
 ):
     settings = db.query(models.NotificationSettings).filter(models.NotificationSettings.username == username).first()
     if settings is None:
-        settings = models.NotificationSettings(username=username, releases=True, seasons=True)
+        settings = models.NotificationSettings(username=username)
         db.add(settings)
-    for field, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    if {"sales", "min_discount"} & changes.keys():
+        settings.checked_at = None  # The next request searches again, so the list follows the choice.
+    for field, value in changes.items():
         setattr(settings, field, value)
     db.commit()
     db.refresh(settings)

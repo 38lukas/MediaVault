@@ -1,4 +1,4 @@
-"""Notifications about releases and new seasons, and each user's choice of kinds."""
+"""Notifications about releases, new seasons and Steam sales, and each user's choice of kinds."""
 
 from sqlalchemy import (
     Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func, true,
@@ -6,8 +6,9 @@ from sqlalchemy import (
 
 from app.core.database import Base
 
-# Same values as migrations/versions/0017_notifications.py.
-NOTIFICATION_KINDS = ("release", "season")
+# Same values as migrations/versions/0018_sale_notifications.py.
+NOTIFICATION_KINDS = ("release", "season", "sale")
+DEFAULT_MIN_DISCOUNT = 50
 
 
 class Notification(Base):
@@ -31,7 +32,11 @@ class Notification(Base):
     kind = Column(String, nullable=False)
     event_key = Column(String, nullable=False)
     season_number = Column(Integer, nullable=True)
-    event_date = Column(Date, nullable=False)  # The day it came out.
+    event_date = Column(Date, nullable=False)  # The day it came out, or the sale was found.
+    # Only for sales:
+    discount_percent = Column(Integer, nullable=True)
+    price_cents = Column(Integer, nullable=True)  # Reduced price in euros.
+    steam_app_id = Column(Integer, nullable=True)
     read = Column(Boolean, nullable=False, default=False, server_default=false())
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
@@ -48,5 +53,9 @@ class NotificationSettings(Base):
     )
     releases = Column(Boolean, nullable=False, default=True, server_default=true())
     seasons = Column(Boolean, nullable=False, default=True, server_default=true())
+    sales = Column(Boolean, nullable=False, default=True, server_default=true())
+    min_discount = Column(
+        Integer, nullable=False, default=DEFAULT_MIN_DISCOUNT, server_default=str(DEFAULT_MIN_DISCOUNT)
+    )  # Percent.
     checked_at = Column(DateTime(timezone=True), nullable=True)  # Start of the last check.
     covered_until = Column(Date, nullable=True)  # Last day a check looked at without errors.

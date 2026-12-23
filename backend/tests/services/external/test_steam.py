@@ -70,3 +70,26 @@ def test_missing_api_key(monkeypatch):
     monkeypatch.delenv("STEAM_API_KEY")
     with pytest.raises(steam.SteamNotConfigured):
         steam.fetch_owned_games("76561197960287930")
+
+
+def test_prices_in_chunks_without_unpriced_apps(monkeypatch):
+    answer = {
+        "10": {"success": True, "data": {"price_overview": {"currency": "EUR", "final": 839, "discount_percent": 40}}},
+        "20": {"success": True, "data": []},
+        "30": {"success": False},
+    }
+    sent = []
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return answer
+
+    monkeypatch.setattr(steam.httpx, "get", lambda url, params, timeout: sent.append(params["appids"]) or Response())
+    assert steam.fetch_prices(list(range(1, 151))) == {10: steam.Price(40, 839)}
+    assert [len(ids.split(",")) for ids in sent] == [100, 50]
+    answer = None
+    with pytest.raises(ValueError):
+        steam.fetch_prices([10])

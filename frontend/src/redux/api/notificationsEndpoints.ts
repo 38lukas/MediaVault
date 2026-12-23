@@ -1,7 +1,7 @@
 import { mediaApi } from './baseApi';
 import type { NotificationList, NotificationSettings } from '@/types/notifications';
 
-// Releases and new seasons of library titles, and which of them the user wants to hear about.
+// Releases, new seasons and Steam sales of library titles, and which of them the user wants to hear about.
 export const notificationsEndpoints = mediaApi.injectEndpoints({
   endpoints: (builder) => ({
     getNotifications: builder.query<NotificationList, void>({
@@ -32,6 +32,8 @@ export const notificationsEndpoints = mediaApi.injectEndpoints({
 
     updateNotificationSettings: builder.mutation<NotificationSettings, Partial<NotificationSettings>>({
       query: (body) => ({ url: '/notifications/settings', method: 'PATCH', body }),
+      // Changed sale settings make the server search again.
+      invalidatesTags: ['Notifications'],
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled.then(
           ({ data }) =>

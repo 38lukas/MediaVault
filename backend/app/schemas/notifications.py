@@ -3,9 +3,11 @@
 from datetime import date
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-NotificationKind = Literal["release", "season"]
+from app.models.notification import DEFAULT_MIN_DISCOUNT
+
+NotificationKind = Literal["release", "season", "sale"]
 
 
 class NotificationResponse(BaseModel):
@@ -17,6 +19,9 @@ class NotificationResponse(BaseModel):
     poster_path: Optional[str] = None
     season_number: Optional[int] = None
     event_date: date
+    discount_percent: Optional[int] = None
+    price_cents: Optional[int] = None
+    steam_app_id: Optional[int] = None
     read: bool
 
 
@@ -29,6 +34,8 @@ class NotificationsResponse(BaseModel):
 class NotificationSettingsResponse(BaseModel):
     releases: bool = True
     seasons: bool = True
+    sales: bool = True
+    min_discount: int = DEFAULT_MIN_DISCOUNT
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -38,3 +45,5 @@ class NotificationSettingsUpdate(BaseModel):
 
     releases: Optional[bool] = None
     seasons: Optional[bool] = None
+    sales: Optional[bool] = None
+    min_discount: Optional[int] = Field(default=None, ge=1, le=100)

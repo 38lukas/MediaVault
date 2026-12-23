@@ -323,6 +323,21 @@ def game_ids_for_steam_apps(app_ids: list[str]) -> dict[str, int]:
     return found
 
 
+def steam_apps_for_games(game_ids: list[int]) -> dict[int, list[int]]:
+    """Steam app ids per IGDB game, lowest first (usually the game itself); games not on Steam are left out."""
+    found: dict[int, set[int]] = {}
+    for start in range(0, len(game_ids), DETAILS_CHUNK):
+        ids = ",".join(str(game_id) for game_id in game_ids[start:start + DETAILS_CHUNK])
+        for row in _query_endpoint(
+            IGDB_EXTERNAL_GAMES_URL,
+            f"fields game,uid; where external_game_source = {STEAM_SOURCE_ID} & game = ({ids}); limit 500;",
+        ):
+            uid, game = str(row.get("uid")), row.get("game")
+            if isinstance(game, int) and uid.isdigit():
+                found.setdefault(game, set()).add(int(uid))
+    return {game: sorted(apps) for game, apps in found.items()}
+
+
 def fetch_cover_by_name(name: str) -> dict[str, Any]:
     """Keep the legacy title lookup while returning the full selected game data."""
     matches = search_games_by_name(name, limit=1)

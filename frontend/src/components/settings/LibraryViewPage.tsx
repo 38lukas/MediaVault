@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { Checkbox, ListItemText, MenuItem, Select } from '@mui/material';
 import { SORT_FIELD_ICONS } from '@/lib/icons';
 import { useGetUserSettingsQuery } from '@/redux/api';
@@ -16,50 +15,13 @@ import {
   type SortField,
   type TypeFilter,
 } from '@/types/media';
-import { ApplyBar, SettingGroup, SettingRow } from './parts';
+import { ApplyBar, SelectRow, SettingGroup, SettingRow } from './parts';
 import { useSaveUserSettings, useSettingsDraft } from './useSettingsDraft';
 
 // Sort option icon with the spacing used in the dropdown.
 function SortOptionIcon({ field }: { field: SortField }) {
   const Icon = SORT_FIELD_ICONS[field];
   return <Icon sx={{ fontSize: 20, mr: 1.25, color: 'text.secondary', verticalAlign: 'middle' }} />;
-}
-
-function SelectRow<T extends string | number>({
-  title,
-  hint,
-  value,
-  options,
-  onChange,
-}: {
-  title: string;
-  hint?: string;
-  value: T;
-  options: { value: T; label: ReactNode }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <SettingRow
-      wide
-      title={title}
-      hint={hint}
-      control={
-        <Select
-          fullWidth
-          size="small"
-          value={value}
-          onChange={(event) => onChange(event.target.value as T)}
-          SelectDisplayProps={{ 'aria-label': title }}
-        >
-          {options.map((option) => (
-            <MenuItem key={option.value} value={option.value}>
-              {option.label}
-            </MenuItem>
-          ))}
-        </Select>
-      }
-    />
-  );
 }
 
 // How the library looks when it opens: sorting, media type, grid size and expanded status sections.

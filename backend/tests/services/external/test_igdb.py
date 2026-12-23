@@ -242,3 +242,9 @@ def test_release_days_need_an_exact_date(monkeypatch):
         {"id": 3},
     ])
     assert igdb.fetch_release_days([1, 2, 3]) == {1: date(2025, 12, 20)}
+
+
+def test_steam_apps_per_game(monkeypatch):
+    rows = [{"game": 1, "uid": "700"}, {"game": 1, "uid": "620"}, {"game": 1, "uid": "700"}, {"game": 2, "uid": "sub/5"}]
+    monkeypatch.setattr(igdb, "_query_endpoint", lambda url, query: rows)
+    assert igdb.steam_apps_for_games([1, 2, 3]) == {1: [620, 700]}

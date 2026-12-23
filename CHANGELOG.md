@@ -7,8 +7,9 @@ benannt wird.
 ## [Unreleased]
 
 ### Oberfläche
-- Glocke mit Benachrichtigungen: meldet Releases geplanter Titel und neue Staffeln, einzeln
-  abschaltbar unter Einstellungen › Benachrichtigungen.
+- Glocke mit Benachrichtigungen: meldet Releases geplanter Titel, neue Staffeln und
+  Steam-Sales von der Wunschliste (mit Mindestrabatt), einzeln abschaltbar unter
+  Einstellungen › Benachrichtigungen.
 - Suche verzeiht falsche oder fehlende Leerzeichen, Tippfehler und römische Zahlen; die Titelsuche
   startet ab dem ersten Buchstaben und findet auch halbe Wörter.
 - Neues Logo: ein M mit leuchtendem V, in Kopfzeile, Anmeldung, Browser-Tab und als App-Icon.

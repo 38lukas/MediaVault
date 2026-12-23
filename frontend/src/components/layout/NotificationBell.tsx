@@ -29,10 +29,25 @@ function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () =
     month: 'short',
     timeZone: 'UTC',
   });
+  const news =
+    item.kind === 'sale'
+      ? t('notifications.sale', {
+          percent: item.discount_percent ?? 0,
+          price: ((item.price_cents ?? 0) / 100).toLocaleString(locale, { style: 'currency', currency: 'EUR' }),
+        })
+      : item.kind === 'season'
+        ? t('notifications.season', { number: item.season_number ?? 0 })
+        : t('notifications.release');
 
   return (
     <ButtonBase
       onClick={onOpen}
+      {...(item.kind === 'sale' && {
+        component: 'a',
+        href: `https://store.steampowered.com/app/${item.steam_app_id}`,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      })}
       sx={{
         display: 'flex',
         width: '100%',
@@ -77,9 +92,7 @@ function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () =
           {item.title}
         </Typography>
         <Typography component="span" sx={{ display: 'block', fontSize: '0.8125rem', color: palette.textOnDark }}>
-          {item.season_number
-            ? t('notifications.season', { number: item.season_number })
-            : t('notifications.release')}
+          {news}
         </Typography>
         <Typography component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}>
           {mediaTypeLabel(t, item.media_type)} · {date}
@@ -128,8 +141,9 @@ export function NotificationBell() {
     setAnchor(null);
     refetch();
   };
-  const openEntry = async (item: AppNotification) => {
+  const open = async (item: AppNotification) => {
     close();
+    if (item.kind === 'sale') return; // The row itself links to the store.
     const { data: entries } = await loadEntries(undefined, true);
     const entry = entries?.find(({ id }) => id === item.entry_id);
     if (entry) dispatch(openEditMediaModal(entry));
@@ -202,7 +216,7 @@ export function NotificationBell() {
             </Typography>
           </Box>
         ) : (
-          data.items.map((item) => <NotificationRow key={item.id} item={item} onOpen={() => openEntry(item)} />)
+          data.items.map((item) => <NotificationRow key={item.id} item={item} onOpen={() => open(item)} />)
         )}
       </Popover>
     </>

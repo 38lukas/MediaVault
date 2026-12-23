@@ -1,4 +1,4 @@
-"""Looks for news about a user's library: titles that came out and new seasons."""
+"""Looks for news about a user's library: titles that came out, new seasons and Steam sales."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.core.database import SessionLocal
 from app.enums import MediaStatus, MediaType
-from app.services.external import igdb, tmdb
+from app.services.external import igdb, steam, tmdb
 from app.services.library_repair import parse_provider_id
 
 logger = logging.getLogger(__name__)
@@ -149,6 +149,56 @@ def find_news(
     return news, complete and movies_ok and shows_ok
 
 
+class Sale(NamedTuple):
+    steam_app_id: int
+    discount_percent: int
+    price_cents: int
+
+
+def find_sales(entries: list[Entry], min_discount: int) -> dict[int, Sale] | None:
+    """Current Steam sales of wishlist games by entry id; None when a lookup failed."""
+    wished = {
+        e.id: e.provider_id
+        for e in entries
+        if e.media_type in _GAMES and e.status == MediaStatus.WISHLIST.value and e.provider_id
+    }
+    if not wished:
+        return {}
+    try:
+        apps = igdb.steam_apps_for_games(sorted(set(wished.values())))
+        prices = steam.fetch_prices(sorted({app_id for app_ids in apps.values() for app_id in app_ids}))
+    except (httpx.HTTPError, ValueError) as error:
+        logger.warning("Notification lookup of sales failed: %s", error)
+        return None
+    sales: dict[int, Sale] = {}
+    for entry_id, game_id in wished.items():
+        # A game can have several apps (old editions, demos); the first one with a price is the one sold.
+        app_id = next((app_id for app_id in apps.get(game_id, []) if app_id in prices), None)
+        if app_id is not None and prices[app_id].discount_percent >= min_discount:
+            sales[entry_id] = Sale(app_id, prices[app_id].discount_percent, prices[app_id].cents)
+    return sales
+
+
+def store_sales(db: Session, username: str, sales: dict[int, Sale], today: date) -> None:
+    """Bring the user's sale notifications in line with the current sales; one that ended disappears."""
+    notification = models.Notification
+    shown = db.query(notification).filter(notification.username == username, notification.kind == "sale").all()
+    for item in shown:
+        sale = sales.get(item.entry_id)
+        if sale is None:
+            db.delete(item)
+            continue
+        if sale.discount_percent > item.discount_percent:  # Even cheaper is news again.
+            item.read, item.event_date = False, today
+        for field, value in sale._asdict().items():
+            setattr(item, field, value)
+    for entry_id in sales.keys() - {item.entry_id for item in shown}:
+        db.add(notification(
+            username=username, entry_id=entry_id, kind="sale", event_key=f"sale:{entry_id}",
+            event_date=today, **sales[entry_id]._asdict(),
+        ))
+
+
 def check_for_news(username: str) -> None:
     """Find and store a user's news. Runs after the response, so it uses its own session."""
     db = SessionLocal()
@@ -158,6 +208,7 @@ def check_for_news(username: str) -> None:
         if choice is None:
             return
         releases, seasons, covered_until = choice.releases, choice.seasons, choice.covered_until
+        min_discount = choice.min_discount if choice.sales else None
         entries = [
             Entry(*row)
             for row in db.query(
@@ -170,6 +221,7 @@ def check_for_news(username: str) -> None:
 
         today = datetime.now(timezone.utc).date()
         news, complete = find_news(entries, (covered_until or today) - OVERLAP, today, releases, seasons)
+        sales = {} if min_discount is None else find_sales(entries, min_discount)
 
         notification = models.Notification
         reported = db.query(notification.id, notification.event_key).filter(notification.username == username).all()
@@ -179,6 +231,8 @@ def check_for_news(username: str) -> None:
         for item in news:
             if item["event_key"] not in known and item["entry_id"] in existing:
                 db.add(notification(username=username, **item))
+        if sales is not None:
+            store_sales(db, username, {key: sale for key, sale in sales.items() if key in existing}, today)
         if complete:
             db.query(settings).filter(settings.username == username).update(
                 {"covered_until": today}, synchronize_session=False
