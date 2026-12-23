@@ -47,6 +47,7 @@ export function SettingsSidebar({ page, linkTo }: { page: SettingsPageId; linkTo
                   ...focusSx,
                   minHeight: 44,
                   py: 0.5,
+                  pr: 1, // Room for the dot beside the longest name.
                   borderRadius: 2,
                   color: open ? 'text.primary' : 'text.secondary',
                   '&[aria-current]': { backgroundColor: palette.selectedBg },

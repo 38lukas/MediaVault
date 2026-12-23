@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Box, ButtonBase, IconButton, Popover, Tooltip, Typography } from '@mui/material';
 import { NotificationsOutlinedIcon, SettingsIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { useLocale, useT } from '@/i18n';
@@ -16,8 +16,9 @@ import {
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import type { AppNotification } from '@/types/notifications';
 
-// The daily search for news takes a few seconds; after that an open app only looks once an hour.
-const CHECKING_POLL_MS = 15_000;
+// The daily search takes up to a minute in a big library; after that an open app only looks once an hour.
+const CHECKING_POLL_MS = 10_000;
+const CHECKING_FOR_MS = 2 * 60_000;
 const IDLE_POLL_MS = 60 * 60_000;
 
 function NotificationRow({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
@@ -131,7 +132,13 @@ export function NotificationBell() {
   });
   const [markRead] = useMarkNotificationsReadMutation();
   const [loadEntries] = useLazyGetMediaEntriesQuery();
-  if (data && data.checking !== checking) setChecking(data.checking);
+  // The server only says that a search has started, not when it is done.
+  if (data?.checking && !checking) setChecking(true);
+  useEffect(() => {
+    if (!checking) return;
+    const timer = window.setTimeout(() => setChecking(false), CHECKING_FOR_MS);
+    return () => window.clearTimeout(timer);
+  }, [checking]);
 
   // Also covers a backend that does not know notifications yet.
   if (!data || viewingAs) return null;
