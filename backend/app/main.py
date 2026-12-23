@@ -1,5 +1,3 @@
-import os
-
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -7,13 +5,7 @@ from sqlalchemy import text
 
 from app.core.database import get_db
 from app import models  # noqa: F401
-from app.core.migrations import run_migrations
 from app.routers import auth, entries, friend_view, friends, igdb, integrations, library, lists, notifications, openlibrary, profile, tmdb, users
-
-# Schema migrations no longer run on every startup (that slowed down cold starts).
-# Run them with `python -m app.core.migrations`, or set RUN_MIGRATIONS=1 to run them on boot.
-if os.getenv("RUN_MIGRATIONS", "").strip().lower() in {"1", "true", "yes"}:
-    run_migrations()
 
 app = FastAPI(title="Media Tracker API", redirect_slashes=True)
 

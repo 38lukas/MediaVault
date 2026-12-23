@@ -106,7 +106,10 @@ After the first setup, `.\dev.ps1` in the repo root starts backend and frontend 
 ## Database Migrations
 
 Migrations are versioned with Alembic (`backend/migrations/versions/`) and do **not** run on
-API startup. After pulling changes that touch the schema, run them once:
+API startup. A push to `main` that changes `backend/migrations/` applies them to the Neon
+database by itself: `.github/workflows/db-migrate.yml` makes a backup first, then migrates.
+Render deploys the same push at the same time, so a revision must work with the old and the
+new code. To run them by hand:
 
 ```bash
 cd backend
@@ -114,7 +117,6 @@ python -m app.core.migrations   # same as: alembic upgrade head
 ```
 
 * This uses `DATABASE_URL` from the root `.env`, so it updates the same Neon database that Render uses.
-* Alternative: set `RUN_MIGRATIONS=1` on the Render Web Service for one deploy, then remove it.
 * Running migrations twice is safe.
 * `alembic current` shows a database's version, `alembic history` lists all versions.
 

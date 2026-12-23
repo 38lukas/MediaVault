@@ -1,0 +1,61 @@
+# Applies new Alembic migrations to the Neon database.
+#
+# Runs when a push to main changes backend/migrations: first a verified backup
+# (db-backup.yml), then `python -m app.core.migrations`. If the backup fails, nothing is
+# migrated. Running it again is safe: revisions the database already has are skipped.
+#
+# Render deploys the same push at the same time, so a revision must work with both the old
+# and the new code: add in one push, remove what nobody reads any more in a later one.
+#
+# Required repository secrets: DATABASE_URL and BACKUP_PASSPHRASE, see db-backup.yml.
+# Run it manually any time: Actions -> "Database migration" -> "Run workflow".
+
+name: Database migration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/migrations/**"
+      - ".github/workflows/db-migrate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    uses: ./.github/workflows/db-backup.yml
+    secrets: inherit
+
+  migrate:
+    needs: backup
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Apply migrations
+        run: |
+          alembic current
+          python -m app.core.migrations
+          alembic current

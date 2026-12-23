@@ -1,13 +1,13 @@
 """Database schema migrations for MediaVault (Alembic).
 
-Revisions live in backend/migrations/versions/. They do not run on every API startup
-(that slowed down Render cold starts); run them when you deploy a schema change:
+Revisions live in backend/migrations/versions/. A push to main applies new ones to the Neon
+database (.github/workflows/db-migrate.yml); the API never runs them itself. By hand:
 
     cd backend
     python -m app.core.migrations      # same as: alembic upgrade head
 
-or set RUN_MIGRATIONS=1 in the environment before starting the API. New schema change:
-`alembic revision -m "what it does"`, then write idempotent SQL in the generated file.
+New schema change: `alembic revision -m "what it does"`, then write idempotent SQL in the
+generated file.
 """
 
 from pathlib import Path
