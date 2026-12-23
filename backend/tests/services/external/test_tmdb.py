@@ -236,3 +236,34 @@ def test_release_days(tmdb_api):
     assert tmdb.fetch_season_days(3) == {1: date(2024, 1, 2), 2: date(2026, 12, 20)}
     with pytest.raises(LookupError):
         tmdb.fetch_season_days(4)
+
+
+def test_streaming_merges_ad_tiers_and_channels(tmdb_api):
+    responses, _ = tmdb_api
+
+    def offer(number, name, priority=0):
+        return {"provider_id": number, "provider_name": name, "logo_path": f"/{number}.jpg", "display_priority": priority}
+
+    responses[tmdb.TMDB_TV_PROVIDERS_URL.format(tmdb_id=1)] = {"results": {
+        "US": {"flatrate": [offer(15, "Hulu")]},
+        "DE": {
+            "link": "https://www.themoviedb.org/tv/1/watch?locale=DE",
+            "flatrate": [
+                offer(1796, "Netflix Standard with Ads", 0), offer(283, "Crunchyroll", 5), offer(8, "Netflix", 1),
+                offer(1968, "Crunchyroll Amazon Channel", 2), offer(99, "Shudder Amazon Channel", 9),
+            ],
+            "buy": [offer(2, "Apple TV")],
+        },
+    }}
+    info = tmdb.fetch_streaming(1, is_movie=False)
+    assert [(s["id"], s["name"]) for s in info["services"]] == [
+        (8, "Netflix"), (283, "Crunchyroll"), (99, "Shudder Amazon Channel"),
+    ]
+    assert info["services"][0]["logo"] == "https://image.tmdb.org/t/p/w92/8.jpg"
+    assert info["rentable"] and info["link"].endswith("locale=DE")
+
+
+def test_streaming_without_german_offers(tmdb_api):
+    responses, _ = tmdb_api
+    responses[tmdb.TMDB_MOVIE_PROVIDERS_URL.format(tmdb_id=2)] = {"results": {}}
+    assert tmdb.fetch_streaming(2, is_movie=True) == {"services": [], "rentable": False, "link": None}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Any, Literal
@@ -19,6 +20,10 @@ TMDB_SEARCH_TV_URL = "https://api.themoviedb.org/3/search/tv"
 TMDB_MOVIE_DETAILS_URL = "https://api.themoviedb.org/3/movie/{tmdb_id}"
 TMDB_TV_DETAILS_URL = "https://api.themoviedb.org/3/tv/{tmdb_id}"
 TMDB_TV_SEASON_URL = "https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season_number}"
+TMDB_MOVIE_PROVIDERS_URL = TMDB_MOVIE_DETAILS_URL + "/watch/providers"
+TMDB_TV_PROVIDERS_URL = TMDB_TV_DETAILS_URL + "/watch/providers"
+LOGO_URL_TEMPLATE = "https://image.tmdb.org/t/p/w92{logo_path}"
+STREAMING_COUNTRY = "DE"
 POSTER_URL_TEMPLATE = "https://image.tmdb.org/t/p/w500{poster_path}"
 # TMDB allows at most 20 appended sub-requests (e.g. "season/1") per details call.
 APPEND_LIMIT = 20
@@ -177,6 +182,40 @@ def fetch_season_days(tmdb_id: int) -> dict[int, date]:
     days = {season["season_number"]: _day(season["air_date"]) for season in _season_summaries(data.get("seasons"))}
     days[1] = _day(data.get("first_air_date")) or days.get(1)
     return {number: day for number, day in days.items() if day}
+
+
+# "Netflix Standard with Ads" is Netflix, "Crunchyroll Amazon Channel" is Crunchyroll booked through Amazon.
+_AD_TIER = re.compile(r"\s+(?:(?:standard|basic)\s+)?with ads$", re.IGNORECASE)
+_CHANNEL = re.compile(r"\s+(?:amazon|apple tv|roku premium) channel\s*$", re.IGNORECASE)
+
+
+def _streaming_services(offers: dict[str, Any]) -> list[dict[str, Any]]:
+    """Services that include the title, most common first; other ways to book the same one are left out."""
+    listed = [p for kind in ("flatrate", "free", "ads") for p in offers.get(kind) or [] if p.get("provider_name")]
+    listed.sort(key=lambda p: p.get("display_priority") or 0)
+    # The plain service comes before its ad tier, so it provides id and logo when both are there.
+    listed.sort(key=lambda p: bool(_AD_TIER.search(p["provider_name"])))
+    services: dict[str, dict[str, Any]] = {}
+    for provider in listed:
+        name = _AD_TIER.sub("", provider["provider_name"]).strip()
+        logo = provider.get("logo_path")
+        services.setdefault(name, {
+            "id": provider["provider_id"],
+            "name": name,
+            "logo": LOGO_URL_TEMPLATE.format(logo_path=logo) if logo else None,
+        })
+    return [service for name, service in services.items() if _CHANNEL.sub("", name) not in services or not _CHANNEL.search(name)]
+
+
+def fetch_streaming(tmdb_id: int, is_movie: bool) -> dict[str, Any]:
+    """Where a title can be streamed in Germany (JustWatch data, passed on by TMDB)."""
+    url = TMDB_MOVIE_PROVIDERS_URL if is_movie else TMDB_TV_PROVIDERS_URL
+    offers = (_details_or_lookup_error(url, tmdb_id).get("results") or {}).get(STREAMING_COUNTRY) or {}
+    return {
+        "services": _streaming_services(offers),
+        "rentable": bool(offers.get("rent") or offers.get("buy")),
+        "link": offers.get("link") or None,
+    }
 
 
 def fetch_season(tmdb_id: int, season_number: int) -> dict[str, Any]:

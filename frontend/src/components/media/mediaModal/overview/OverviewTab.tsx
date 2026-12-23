@@ -44,6 +44,7 @@ import { DateRangeField } from './DateRangeField';
 import { FieldAction, fieldActionPaddingSx } from './FieldAction';
 import { RatingRow } from './RatingRow';
 import { Stepper } from './Stepper';
+import { StreamingServices } from './StreamingServices';
 import { NextSeasonButton } from './NextSeasonButton';
 import { IgdbGameSearch } from './IgdbGameSearch';
 import { OpenLibraryBookSearch } from './OpenLibraryBookSearch';
@@ -420,6 +421,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
         </Box>
       )}
 
+      <StreamingServices key={`streaming:${searchKey}`} />
       <NextSeasonButton />
     </Stack>
   );

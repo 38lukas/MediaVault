@@ -70,6 +70,7 @@ from app.schemas.profile import (
     RecapWatching,
     YearRecapResponse,
 )
+from app.schemas.streaming import LibraryStreamingResponse, StreamingInfo, StreamingService
 from app.schemas.user import (
     AccountUpdateResponse,
     LoginRequest,
@@ -159,4 +160,7 @@ __all__ = [
     "UserSettingsResponse",
     "UserSettingsUpdate",
     "YearRecapResponse",
+    "LibraryStreamingResponse",
+    "StreamingInfo",
+    "StreamingService",
 ]

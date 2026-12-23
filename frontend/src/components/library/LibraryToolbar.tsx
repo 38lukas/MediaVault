@@ -28,6 +28,7 @@ import {
   SORT_FIELD_ICONS,
   TYPE_FILTER_ICONS,
 } from '@/lib/icons';
+import { ServiceLogo } from '@/components/common/ServiceLogo';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { FilterPill } from '@/components/library/FilterPill';
 import { FilterPopover } from '@/components/library/FilterPopover';
@@ -50,6 +51,7 @@ import {
   setSortDirection,
   setSortField,
   setStatusFilter,
+  setStreamingFilter,
   setTypeFilter,
 } from '@/redux/slices/libraryUiSlice';
 import {
@@ -62,11 +64,12 @@ import {
   type SortField,
 } from '@/types/media';
 import { genreLabel } from '@/utils/genres';
+import type { StreamingOption } from '@/utils/streaming';
 
 const RATING_OPTIONS: RatingFilter[] = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, RATING_FILTER_UNRATED];
 
 // Width from which the type pills and the filter pills fit in one row.
-const ONE_ROW = '@media (min-width: 1220px)';
+const ONE_ROW = '@media (min-width: 1260px)';
 
 function toggled<T>(values: readonly T[], value: T): T[] {
   return values.includes(value) ? values.filter((other) => other !== value) : [...values, value];
@@ -76,13 +79,15 @@ interface LibraryToolbarProps {
   items: readonly MediaItem[];
   // Entries that match every filter except the genres.
   genreItems: readonly MediaItem[];
+  // Streaming services of the entries that match every filter except streaming and genres.
+  streamingOptions: readonly StreamingOption[];
   // Titles shown with all filters applied.
   matchCount: number;
 }
 
 // Library toolbar: search, sort and actions, then type and filter pills, then the active filters.
 // On phones the filters and sorting move into a drawer.
-export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbarProps) {
+export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount }: LibraryToolbarProps) {
   const dispatch = useAppDispatch();
   const t = useT();
   const locale = useLocale();
@@ -96,6 +101,7 @@ export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbar
     ratingFilter,
     genreFilter,
     genreMode,
+    streamingFilter,
     favoritesOnly,
     sortField,
     sortDirection,
@@ -103,7 +109,7 @@ export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbar
   } = useAppSelector((state) => state.libraryUi);
 
   const activeFilterCount =
-    statusFilter.length + ratingFilter.length + genreFilter.length + (favoritesOnly ? 1 : 0);
+    statusFilter.length + ratingFilter.length + genreFilter.length + streamingFilter.length + (favoritesOnly ? 1 : 0);
 
   const starsText = (rating: number) => (rating / 2).toLocaleString(locale);
   const ratingName = (rating: RatingFilter) =>
@@ -180,6 +186,28 @@ export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbar
       searchFirst={!isMobile}
     />
   );
+
+  const streamingPills = (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+      {streamingOptions.map(({ service, count }) => (
+        <FilterPill
+          key={service.id}
+          selected={streamingFilter.includes(service.id)}
+          aria-pressed={streamingFilter.includes(service.id)}
+          onClick={() => dispatch(setStreamingFilter(toggled(streamingFilter, service.id)))}
+          sx={{ pl: service.logo ? 0.75 : undefined }}
+        >
+          <ServiceLogo service={service} size={20} />
+          {service.name}
+          <Box component="span" sx={{ opacity: 0.55, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+            {count}
+          </Box>
+        </FilterPill>
+      ))}
+    </Box>
+  );
+  // Games and books have no services, so the filter disappears with them.
+  const showStreaming = streamingOptions.length > 0;
 
   const favoritesPill = (
     <FilterPill
@@ -419,6 +447,7 @@ export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbar
               {drawerSection(t('library.sortBy'), sortControl)}
               {drawerSection(t('library.status'), statusPills)}
               {drawerSection(t('library.rating'), ratingPills)}
+              {showStreaming && drawerSection(t('library.streaming'), streamingPills)}
               {favoritesPill}
               {genrePicker}
             </Box>
@@ -457,6 +486,11 @@ export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbar
             <FilterPopover label={t('library.genre')} count={genreFilter.length} width={430}>
               {genrePicker}
             </FilterPopover>
+            {showStreaming && (
+              <FilterPopover label={t('library.streaming')} count={streamingFilter.length} width={430}>
+                {streamingPills}
+              </FilterPopover>
+            )}
             {favoritesPill}
           </Box>
 
@@ -495,6 +529,14 @@ export function LibraryToolbar({ items, genreItems, matchCount }: LibraryToolbar
                   dispatch(setGenreFilter(toggled(genreFilter, genre))),
                 ),
               )}
+              {streamingFilter.map((id) => {
+                const service = streamingOptions.find((option) => option.service.id === id)?.service;
+                return removablePill(
+                  `streaming-${id}`,
+                  service?.name ?? t('library.streaming'),
+                  () => dispatch(setStreamingFilter(toggled(streamingFilter, id))),
+                );
+              })}
               {favoritesOnly &&
                 removablePill('favorites', t('library.favorites'), () => dispatch(setFavoritesOnly(false)))}
               {resetButton}

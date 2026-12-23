@@ -11,7 +11,10 @@ export const settingsMessages = {
 
   // Areas and their pages (ids: components/settings/settingsPages.ts) with one line of explanation.
   'settings.page.account': { en: 'Account', de: 'Konto' },
-  'settings.hint.account': { en: 'Username, password, language and logging out.', de: 'Benutzername, Passwort, Sprache und Abmelden.' },
+  'settings.hint.account': {
+    en: 'Username, password, language, backup and logging out.',
+    de: 'Benutzername, Passwort, Sprache, Backup und Abmelden.',
+  },
   'settings.page.design': { en: 'Design', de: 'Design' },
   'settings.hint.design': {
     en: 'Color, backgrounds and avatar frame. Every choice applies at once.',
@@ -86,6 +89,16 @@ export const settingsMessages = {
   'settings.account.passwordsDontMatch': {
     en: 'Passwords do not match',
     de: 'Die Passwörter stimmen nicht überein',
+  },
+  'settings.account.backup': { en: 'Backup', de: 'Backup' },
+  'settings.account.backupHint': {
+    en: 'Saves your entries with ratings, notes and journal, your lists, favorites and settings in one file. Uploaded pictures are not included, only their addresses.',
+    de: 'Speichert deine Einträge mit Bewertungen, Notizen und Tagebuch, deine Listen, Favoriten und Einstellungen in einer Datei. Hochgeladene Bilder sind nicht dabei, nur ihre Adressen.',
+  },
+  'settings.account.backupDownload': { en: 'Download', de: 'Herunterladen' },
+  'settings.account.backupFailed': {
+    en: 'The backup could not be created.',
+    de: 'Das Backup konnte nicht erstellt werden.',
   },
   'settings.account.logout': { en: 'Log out', de: 'Abmelden' },
   'settings.account.logoutHint': { en: 'Ends the session on this device.', de: 'Beendet die Sitzung auf diesem Gerät.' },

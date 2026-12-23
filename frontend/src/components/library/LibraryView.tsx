@@ -23,12 +23,13 @@ import { Unfold } from '@/components/common/Unfold';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { creditNames, EXACT_MATCH, fuzzyScores, normalizeSearchText } from '@/utils/fuzzySearch';
 import { matchesGenres } from '@/utils/genres';
+import { countServices, streamingInfo } from '@/utils/streaming';
 import { useLocale, useT } from '@/i18n';
 import { sortMediaItems } from '@/utils/mediaSort';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetFilters } from '@/redux/slices/libraryUiSlice';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
-import { useGetMediaEntriesQuery, useGetUserSettingsQuery } from '@/redux/api';
+import { useGetLibraryStreamingQuery, useGetMediaEntriesQuery, useGetUserSettingsQuery } from '@/redux/api';
 import {
   UNIFIED_STATUS_FILTERS,
   matchesStatusFilters,
@@ -60,6 +61,14 @@ export function LibraryView() {
     refetch,
   } = useGetMediaEntriesQuery(undefined, { skip: !username });
   const { data: settings } = useGetUserSettingsQuery(undefined, { skip: !username });
+  // A big library is looked up in parts the first time, so ask until everything is there.
+  const [askAgain, setAskAgain] = useState(false);
+  const { data: streaming, isError: streamingFailed } = useGetLibraryStreamingQuery(undefined, {
+    skip: !username,
+    pollingInterval: askAgain ? 1500 : 0,
+  });
+  const streamingPending = streaming?.complete === false && !streamingFailed;
+  if (streamingPending !== askAgain) setAskAgain(streamingPending);
   // Status sections that start expanded; everything if never configured.
   const expandedLabels: readonly string[] = settings?.library_loaded_statuses ?? UNIFIED_STATUS_FILTERS;
 
@@ -68,6 +77,7 @@ export function LibraryView() {
   const ratingFilter = useAppSelector((state) => state.libraryUi.ratingFilter);
   const genreFilter = useAppSelector((state) => state.libraryUi.genreFilter);
   const genreMode = useAppSelector((state) => state.libraryUi.genreMode);
+  const streamingFilter = useAppSelector((state) => state.libraryUi.streamingFilter);
   const favoritesOnly = useAppSelector((state) => state.libraryUi.favoritesOnly);
   const sortField = useAppSelector((state) => state.libraryUi.sortField);
   const sortDirection = useAppSelector((state) => state.libraryUi.sortDirection);
@@ -79,6 +89,7 @@ export function LibraryView() {
   const deferredRatingFilter = useDeferredValue(ratingFilter);
   const deferredGenreFilter = useDeferredValue(genreFilter);
   const deferredGenreMode = useDeferredValue(genreMode);
+  const deferredStreamingFilter = useDeferredValue(streamingFilter);
   const deferredFavoritesOnly = useDeferredValue(favoritesOnly);
   const deferredSortField = useDeferredValue(sortField);
   const deferredSortDirection = useDeferredValue(sortDirection);
@@ -90,6 +101,7 @@ export function LibraryView() {
     deferredRatingFilter !== ratingFilter ||
     deferredGenreFilter !== genreFilter ||
     deferredGenreMode !== genreMode ||
+    deferredStreamingFilter !== streamingFilter ||
     deferredFavoritesOnly !== favoritesOnly ||
     deferredSortField !== sortField ||
     deferredSortDirection !== sortDirection ||
@@ -126,10 +138,20 @@ export function LibraryView() {
     });
   }, [filteredItems, credits, deferredSearchQuery]);
 
-  // Everything except the genre filter, which also gives the genre counts.
-  const genreItems = useMemo(
+  // Everything except the streaming and genre filters; the counts in their pickers come from these.
+  const searchedItems = useMemo(
     () => (searchScores ? filteredItems.filter((item) => searchScores.has(item)) : filteredItems),
     [filteredItems, searchScores]
+  );
+  const streamingOptions = useMemo(() => countServices(searchedItems, streaming), [searchedItems, streaming]);
+  const genreItems = useMemo(
+    () =>
+      deferredStreamingFilter.length === 0
+        ? searchedItems
+        : searchedItems.filter((item) =>
+            streamingInfo(item, streaming)?.services.some(({ id }) => deferredStreamingFilter.includes(id))
+          ),
+    [searchedItems, streaming, deferredStreamingFilter]
   );
 
   // The chosen sort stays while searching; only a fully typed title moves up and franchise or studio hits move down.
@@ -196,6 +218,7 @@ export function LibraryView() {
     deferredSearchQuery.trim() !== '' ||
     deferredStatusFilter.length > 0 ||
     deferredRatingFilter.length > 0 ||
+    deferredStreamingFilter.length > 0 ||
     deferredGenreFilter.length > 0 ||
     deferredFavoritesOnly;
 
@@ -227,7 +250,7 @@ export function LibraryView() {
 
   return (
     <>
-      <LibraryToolbar items={items} genreItems={genreItems} matchCount={visibleItems.length} />
+      <LibraryToolbar items={items} genreItems={genreItems} streamingOptions={streamingOptions} matchCount={visibleItems.length} />
 
       {isError && (
         <Alert

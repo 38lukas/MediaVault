@@ -23,6 +23,8 @@ interface LibraryUiState {
   // Selected genre groups; empty = no genre filter. Kept when the type changes.
   genreFilter: GenreKey[];
   genreMode: GenreMode;
+  // Selected streaming services by id; empty = no filter.
+  streamingFilter: number[];
   favoritesOnly: boolean;
   sortField: SortField;
   sortDirection: SortDirection;
@@ -40,6 +42,7 @@ const initialState: LibraryUiState = {
   ratingFilter: [],
   genreFilter: [],
   genreMode: 'any',
+  streamingFilter: [],
   favoritesOnly: false,
   sortField: initialSortField,
   sortDirection: SORT_FIELD_DEFAULT_DIRECTION[initialSortField],
@@ -55,6 +58,7 @@ function clearFilters(state: LibraryUiState) {
   state.ratingFilter = [];
   state.genreFilter = [];
   state.genreMode = 'any';
+  state.streamingFilter = [];
   state.favoritesOnly = false;
   state.searchQuery = '';
 }
@@ -71,6 +75,8 @@ const libraryUiSlice = createSlice({
       state.typeFilter = action.payload;
       const allowed = statusesForTypeFilter(action.payload);
       state.statusFilter = state.statusFilter.filter((status) => allowed.includes(status));
+      // Games and books are not streamed; the filter would hide all of them.
+      if (action.payload === 'Game/DLC' || action.payload === 'Book') state.streamingFilter = [];
     },
     setStatusFilter(state, action: PayloadAction<string[]>) {
       state.statusFilter = action.payload;
@@ -85,6 +91,9 @@ const libraryUiSlice = createSlice({
     },
     setGenreMode(state, action: PayloadAction<GenreMode>) {
       state.genreMode = action.payload;
+    },
+    setStreamingFilter(state, action: PayloadAction<number[]>) {
+      state.streamingFilter = action.payload;
     },
     resetFilters: clearFilters,
     setFavoritesOnly(state, action: PayloadAction<boolean>) {
@@ -131,6 +140,7 @@ const libraryUiSlice = createSlice({
       state.ratingFilter = [];
       state.genreFilter = [];
       state.genreMode = 'any';
+      state.streamingFilter = [];
       state.favoritesOnly = false;
       state.searchQuery = '';
       state.filtersOpen = false;
@@ -177,6 +187,7 @@ export const {
   setRatingFilter,
   setGenreFilter,
   setGenreMode,
+  setStreamingFilter,
   resetFilters,
   setFavoritesOnly,
   showOnlyRating,

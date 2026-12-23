@@ -2,19 +2,21 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, MenuItem, TextField } from '@mui/material';
+import { Alert, Button, CircularProgress, MenuItem, TextField } from '@mui/material';
 import { mediaApi, useGetUserSettingsQuery, useUpdateAccountMutation } from '@/redux/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { clearUsername, setUsername } from '@/redux/slices/authSlice';
 import { setLanguage } from '@/redux/slices/settingsSlice';
 import { LANGUAGES, LANGUAGE_NAMES, isLanguage, useLanguage, useT } from '@/i18n';
+import { getApiErrorMessage } from '@/utils/apiError';
+import { downloadBackup } from '@/utils/backup';
 import { ApplyBar, SettingGroup, SettingRow } from './parts';
 import { useSettingsDraft } from './useSettingsDraft';
 
 const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/core/security.py.
 const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-// Account: rename, change the password, pick the language (at once, on this device), log out.
+// Account: rename, change the password, pick the language (at once, on this device), save a backup, log out.
 export function AccountPage() {
   const t = useT();
   const language = useLanguage();
@@ -142,6 +144,7 @@ export function AccountPage() {
             </TextField>
           }
         />
+        <BackupRow />
         <SettingRow
           title={t('settings.account.logout')}
           hint={t('settings.account.logoutHint')}
@@ -162,5 +165,48 @@ export function AccountPage() {
         }}
       />
     </>
+  );
+}
+
+// Saves everything the user has entered as one JSON file.
+function BackupRow() {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  const viewingAs = useAppSelector((state) => state.auth.viewingAs);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // The queries return the friend's data while viewing a friend.
+  if (viewingAs) return null;
+
+  const download = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await downloadBackup(dispatch);
+    } catch (failure) {
+      setError(getApiErrorMessage(failure, t('settings.account.backupFailed'), t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SettingRow
+      title={t('settings.account.backup')}
+      hint={t('settings.account.backupHint')}
+      control={
+        <Button
+          variant="outlined"
+          disabled={busy}
+          startIcon={busy ? <CircularProgress size={16} color="inherit" /> : undefined}
+          onClick={() => void download()}
+        >
+          {t('settings.account.backupDownload')}
+        </Button>
+      }
+    >
+      {error && <Alert severity="error">{error}</Alert>}
+    </SettingRow>
   );
 }

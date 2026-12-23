@@ -106,6 +106,8 @@ export {
 } from './coversEndpoints';
 
 export {
+  useGetLibraryStreamingQuery,
+  useGetTitleStreamingQuery,
   useScanLibraryQuery,
   usePreviewLibraryRepairMutation,
   useApplyLibraryRepairMutation,

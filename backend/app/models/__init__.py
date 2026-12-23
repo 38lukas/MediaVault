@@ -5,6 +5,7 @@ from app.models.media_list import MediaList, MediaListItem
 from app.models.notification import Notification, NotificationSettings
 from app.models.playtime import LinkedAccount, PlaytimeSource
 from app.models.profile_favorite import ProfileFavorite
+from app.models.streaming import StreamingTitle
 from app.models.user import User
 
 __all__ = [
@@ -18,5 +19,6 @@ __all__ = [
     "NotificationSettings",
     "PlaytimeSource",
     "ProfileFavorite",
+    "StreamingTitle",
     "User",
 ]

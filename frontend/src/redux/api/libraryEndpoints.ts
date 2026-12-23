@@ -5,10 +5,21 @@ import type {
   RepairApplyResponse,
   RepairPreviewItem,
 } from '@/types/libraryCheck';
+import type { LibraryStreaming, StreamingInfo } from '@/types/streaming';
 
-// Library check: find entries with missing details, preview fetched details and fill empty fields.
+// Library check (find entries with missing details, preview fetched details, fill empty fields) and streaming services.
 export const libraryEndpoints = mediaApi.injectEndpoints({
   endpoints: (builder) => ({
+    getLibraryStreaming: builder.query<LibraryStreaming, void>({
+      query: () => '/library/streaming',
+      providesTags: ['Streaming'],
+    }),
+
+    // Takes a streamingKey() like "movie_603".
+    getTitleStreaming: builder.query<StreamingInfo, string>({
+      query: (key) => `/library/streaming/${key.replace('_', '/')}`,
+    }),
+
     scanLibrary: builder.query<LibraryScanItem[], void>({
       query: () => '/library/scan',
       providesTags: ['LibraryScan'],
@@ -25,12 +36,14 @@ export const libraryEndpoints = mediaApi.injectEndpoints({
 
     applyLibraryRepair: builder.mutation<RepairApplyResponse, RepairApplyItem[]>({
       query: (items) => ({ url: '/library/repair/apply', method: 'POST', body: { items } }),
-      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan'],
+      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan', 'Streaming'],
     }),
   }),
 });
 
 export const {
+  useGetLibraryStreamingQuery,
+  useGetTitleStreamingQuery,
   useScanLibraryQuery,
   usePreviewLibraryRepairMutation,
   useApplyLibraryRepairMutation,

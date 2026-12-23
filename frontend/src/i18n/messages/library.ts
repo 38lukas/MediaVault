@@ -23,6 +23,7 @@ export const libraryMessages = {
   'library.genreMore_one': { en: '1 more', de: '1 weiteres' },
   'library.genreModeAria': { en: 'When several genres are selected', de: 'Bei mehreren Genres' },
   'library.genreAny': { en: 'Any of them', de: 'Eines davon' },
+  'library.streaming': { en: 'Streaming', de: 'Streaming' },
   'library.genreAll': { en: 'All', de: 'Alle' },
   'library.titleCount': { en: '{count} titles', de: '{count} Titel' },
   'library.titleCount_one': { en: '1 title', de: '1 Titel' },

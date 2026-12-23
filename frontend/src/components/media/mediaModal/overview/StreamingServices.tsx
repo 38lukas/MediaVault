@@ -1,0 +1,121 @@
+'use client';
+
+import { useId, useState } from 'react';
+import { Box, ButtonBase, Typography } from '@mui/material';
+import { ServiceLogo } from '@/components/common/ServiceLogo';
+import { Unfold } from '@/components/common/Unfold';
+import { useT } from '@/i18n';
+import { ExpandMoreIcon } from '@/lib/icons';
+import { palette } from '@/lib/palette';
+import { PILL_RADIUS } from '@/lib/theme';
+import { useGetTitleStreamingQuery } from '@/redux/api';
+import { useAppSelector } from '@/redux/hooks';
+import { streamingKey } from '@/utils/streaming';
+
+const LOGOS_SHOWN = 4;
+
+// Services that stream the movie or show right now: one quiet line with their logos, which unfolds
+// to links to TMDB's page. Titles that are nowhere to be found show nothing.
+export function StreamingServices() {
+  const t = useT();
+  const id = useId();
+  const [expanded, setExpanded] = useState(false);
+  const open = useAppSelector((state) => state.mediaModal.isOpen);
+  const key = useAppSelector((state) => streamingKey(state.mediaModal.form.mediaType, state.mediaModal.form.externalId));
+  const { currentData: info } = useGetTitleStreamingQuery(key ?? '', { skip: !open || !key });
+  if (!key || !info) return null;
+
+  const { services, link } = info;
+  if (services.length === 0) {
+    return info.rentable ? (
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        {t('modal.streamingRentOnly')}
+      </Typography>
+    ) : null;
+  }
+  const hiddenCount = services.length - LOGOS_SHOWN;
+
+  return (
+    <Box>
+      <ButtonBase
+        // Not a <button>: the friend view disables those, and this one changes nothing.
+        component="div"
+        aria-expanded={expanded}
+        aria-controls={expanded ? id : undefined}
+        aria-label={`${t('modal.streaming')}: ${services.map((service) => service.name).join(', ')}`}
+        onClick={() => setExpanded((current) => !current)}
+        sx={{
+          gap: 0.75,
+          minHeight: { xs: 40, sm: 28 },
+          borderRadius: 1,
+          color: 'text.secondary',
+          transition: 'color 150ms',
+          '&:hover': { color: palette.textOnDark },
+          '&.Mui-focusVisible': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 },
+        }}
+      >
+        <Typography component="span" variant="caption" sx={{ fontWeight: 600, mr: 0.25 }}>
+          {t('modal.streaming')}
+        </Typography>
+        {services.slice(0, LOGOS_SHOWN).map((service) =>
+          service.logo ? (
+            <ServiceLogo key={service.id} service={service} size={18} />
+          ) : (
+            <Typography key={service.id} component="span" variant="caption">
+              {service.name}
+            </Typography>
+          ),
+        )}
+        {hiddenCount > 0 && (
+          <Typography component="span" variant="caption">
+            +{hiddenCount}
+          </Typography>
+        )}
+        <ExpandMoreIcon
+          sx={{
+            fontSize: 18,
+            transform: expanded ? 'rotate(180deg)' : 'none',
+            transition: 'transform 150ms',
+            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+          }}
+        />
+      </ButtonBase>
+      <Unfold open={expanded}>
+        <Box id={id} sx={{ pt: 1 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {services.map((service) => (
+              <Box
+                key={service.id}
+                {...(link && { component: 'a', href: link, target: '_blank', rel: 'noreferrer' })}
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  height: 34,
+                  pl: service.logo ? 0.75 : 1.5,
+                  pr: 1.5,
+                  borderRadius: `${PILL_RADIUS}px`,
+                  border: `1px solid ${palette.borderMuted}`,
+                  backgroundColor: palette.fieldBg,
+                  color: palette.textOnDark,
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  transition: 'border-color 150ms',
+                  '&:hover, &:focus-visible': { borderColor: palette.primary },
+                }}
+              >
+                <ServiceLogo service={service} size={22} />
+                {service.name}
+              </Box>
+            ))}
+          </Box>
+          {/* TMDB's terms ask for the source. */}
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
+            {t('modal.streamingSource')}
+          </Typography>
+        </Box>
+      </Unfold>
+    </Box>
+  );
+}

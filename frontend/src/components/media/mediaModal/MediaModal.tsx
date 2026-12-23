@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CoverDetails } from './CoverDetails';
+import { CoverGlow } from './CoverGlow';
 import { MediaModalTabs } from './MediaModalTabs';
 import { episodeProgress, getCoverProvider } from './constants';
 import { MediaTypeSelect } from './MediaTypeSelect';
@@ -254,11 +255,14 @@ export function MediaModal() {
             maxHeight: { xs: '100dvh', sm: '90vh' },
             display: 'flex',
             flexDirection: 'column',
-            overflow: 'hidden',
+            // The form clips itself; the glow has to reach past the edge.
+            overflow: 'visible',
+            isolation: 'isolate',
           },
         },
       }}
     >
+      {!isMobile && <CoverGlow url={form.posterUrl.trim()} place="around" />}
       <Box
         component="form"
         onSubmit={handleSubmit}
@@ -268,8 +272,13 @@ export function MediaModal() {
           flex: 1,
           minHeight: 0,
           overflow: 'hidden',
+          position: 'relative',
+          isolation: 'isolate',
+          borderRadius: 'inherit',
+          backgroundColor: palette.surface,
         }}
       >
+        <CoverGlow url={form.posterUrl.trim()} place="inside" />
         <Box
           sx={{
             position: 'relative',
@@ -278,7 +287,6 @@ export function MediaModal() {
             pb: 0,
             flexShrink: 0,
             borderBottom: `1px solid ${palette.borderSubtle}`,
-            backgroundColor: palette.surface,
           }}
         >
           {isMobile && (

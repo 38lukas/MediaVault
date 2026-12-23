@@ -15,6 +15,7 @@ from app.core.dependencies import get_current_username
 from app import models, schemas
 from app.routers.lists import load_lists
 from app.routers.profile import build_profile_stats, build_year_recap, unlocked_secret_ids
+from app.services.streaming import library_streaming
 
 router = APIRouter(prefix="/friends/{friend_username}", tags=["friend view"])
 
@@ -79,6 +80,15 @@ def get_friend_entries(
     """Return the friend's library entries, without their private notes."""
     entries = db.query(models.MediaEntry).filter(models.MediaEntry.username == friend).all()
     return without_notes([schemas.MediaEntryResponse.model_validate(entry) for entry in entries])
+
+
+@router.get("/library/streaming", response_model=schemas.LibraryStreamingResponse)
+def get_friend_library_streaming(
+    friend: str = Depends(get_viewable_friend),
+    db: Session = Depends(get_db),
+):
+    """Where the friend's movies and shows can be streamed."""
+    return library_streaming(db, friend)
 
 
 @router.get("/lists", response_model=list[schemas.MediaListResponse])

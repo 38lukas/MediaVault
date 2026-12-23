@@ -25,7 +25,7 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
           // A failed create leaves the library unchanged.
         }
       },
-      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap'],
+      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap', 'Streaming'],
     }),
 
     // expectedUpdatedAt: the entry's updated_at when the form was opened; a newer save (e.g. a Steam

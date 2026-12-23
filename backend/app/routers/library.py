@@ -1,9 +1,9 @@
 """Library check routes under /api: find entries with missing details and fill them."""
 
 from concurrent.futures import ThreadPoolExecutor
-from typing import List
+from typing import List, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from app import models, schemas
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.services import library_repair
+from app.services.streaming import library_streaming, streaming_info
 
 router = APIRouter(prefix="/library", tags=["library"])
 
@@ -25,6 +26,26 @@ def _own_entries(db: Session, username: str, entry_ids: list[int]) -> list[model
         .filter(models.MediaEntry.username == username, models.MediaEntry.id.in_(entry_ids))
         .all()
     )
+
+
+@router.get("/streaming", response_model=schemas.LibraryStreamingResponse)
+def get_library_streaming(db: Session = Depends(get_db), username: str = Depends(get_current_username)):
+    """Where the movies and shows of the logged-in user can be streamed."""
+    return library_streaming(db, username)
+
+
+@router.get(
+    "/streaming/{kind}/{tmdb_id}",
+    response_model=schemas.StreamingInfo,
+    dependencies=[Depends(get_current_username)],
+)
+def get_title_streaming(kind: Literal["movie", "tv"], tmdb_id: int = Path(ge=1), db: Session = Depends(get_db)):
+    """Where one title can be streamed; it does not have to be in a library."""
+    key = f"{kind}_{tmdb_id}"
+    info, _ = streaming_info(db, {key})
+    if key not in info:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="TMDB request failed")
+    return info[key]
 
 
 @router.get("/scan", response_model=List[schemas.LibraryScanItem])

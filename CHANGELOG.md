@@ -16,6 +16,8 @@ benannt wird.
 - Einstellungen neu geordnet: feste Bereiche links, Unterseiten als Reiter,
   Erklärungen hinter einem kleinen i. Neuer Bereich „Design“ mit Akzentfarbe, Hintergründen und
   Avatar-Rahmen an einem Ort.
+- Einstellungen › Konto › Backup: alle Einträge, Listen, Favoriten und Einstellungen als Datei
+  herunterladen.
 - Einstellungen › Bibliothek › Karten: Titel, Bewertung, Status, Datum und Symbole auf den Karten
   einzeln ein- und ausschalten, mit Vorschau.
 - Profil: Bewertungen ohne Kasten, „Abgeschlossen“ mit Jahresauswahl und „Bibliothek nach
@@ -39,12 +41,16 @@ benannt wird.
 - Navigation: Nur der aktive Punkt ist hervorgehoben. Profilkopf ohne Lücke neu angeordnet.
 
 ### Bibliothek
+- Filter „Streaming“: zeigt nur Titel, die gerade bei Netflix, Disney+ und Co. laufen.
 - Neue Filterleiste mit Pillen, Trefferzahl und einzeln entfernbaren Filtern.
 - Genre-Filter mit Anzahl je Genre, wahlweise „Eines davon“ oder „Alle“; auch in der
   Zufallsauswahl.
 - Die Suche findet auch Reihe, Entwickler, Regie, Serienschöpfer, Autor und Originaltitel.
 
 ### Einträge
+- „Läuft bei“: Filme, Serien und Anime zeigen, bei welchen Diensten sie in Deutschland laufen
+  (Daten von JustWatch über TMDB).
+- Das Eintragsfenster leuchtet in den Farben des Covers.
 - Gesehene Serien und Anime zeigen immer den vollen Fortschritt.
 - Ein neu eingetragenes Enddatum verschwindet wieder, wenn der Titel zurück auf aktiv oder geplant geht.
 - Wer einen Titel auf „Abgeschlossen“, „Gesehen“ oder „Gelesen“ stellt, bekommt das heutige

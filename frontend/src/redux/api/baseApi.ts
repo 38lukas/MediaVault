@@ -29,6 +29,7 @@ type AuthStateSlice = {
 const FRIEND_VIEW_PATHS: Record<string, string> = {
   '/users/me': 'settings',
   '/entries': 'entries',
+  '/library/streaming': 'library/streaming',
   '/lists': 'lists',
   '/profile/stats': 'profile/stats',
   '/profile/recap': 'profile/recap',
@@ -108,6 +109,7 @@ export const mediaApi = createApi({
     'YearRecap',
     'Friends',
     'LibraryScan',
+    'Streaming',
     'LinkedAccounts',
     'SteamIgnored',
     'Notifications',
