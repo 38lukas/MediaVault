@@ -18,7 +18,7 @@ from typing import Callable, Iterable, NamedTuple
 from app import models, schemas
 from app.enums import MediaStatus, MediaType
 from app.schemas import StatColumn, StatFigure, StatRow, StatSection, StatTable
-from app.services.profile_stats import FINISHED_STATUSES, consumed_minutes, finished_counts, journal_streaks
+from app.services.profile_stats import FINISHED_STATUSES, ReadingPace, consumed_minutes, finished_counts, journal_streaks
 from app.services.year_recap import (
     GAME_TYPES,
     SHOW_TYPES,
@@ -85,14 +85,15 @@ class Extras:
     showcase: int | None = None  # Filled slots in the profile's favorites lists.
     prices: dict[int, int] | None = None  # Entry id -> regular Steam price in cents.
     achievements: schemas.AchievementSummary | None = None
+    pace: ReadingPace = ReadingPace()
 
 
-def read_title(entry: models.MediaEntry) -> Title:
+def read_title(entry: models.MediaEntry, pace: ReadingPace = ReadingPace()) -> Title:
     finished = entry.status in FINISHED_STATUSES
     return Title(
         entry=entry,
         name=display_title(entry),
-        minutes=consumed_minutes([entry]).total,
+        minutes=consumed_minutes([entry], pace).total,
         finished=finished,
         start=to_day(entry.started_at) if entry.started_at else None,
         finish=to_day(entry.finished_at) if finished and entry.finished_at else None,
@@ -361,8 +362,8 @@ def ratings(titles: list[Title]) -> StatSection:
 
 
 def times(titles: list[Title]) -> StatSection:
-    # Titles that could have a time: books have no length, films and shows count once they are finished.
-    timable = [t for t in titles if t.kind != MediaType.BOOK.value and (t.finished or (t.begun and t.kind in GAME_TYPES))]
+    # Titles that could have a time: books, films and shows count once they are finished.
+    timable = [t for t in titles if t.finished or (t.begun and t.kind in GAME_TYPES)]
     timed = [t for t in titles if t.minutes]
     total = sum(t.minutes for t in timed)
     movies = [t.entry.runtime for t in titles if t.kind == MediaType.MOVIE.value and t.entry.runtime]
@@ -724,6 +725,7 @@ def gaps(titles: list[Title]) -> StatSection:
         ("platform", lambda t: t.kind in GAME_TYPES and t.begun, lambda t: (t.entry.platform_played_on or "").strip()),
         ("runtime", screen,
          lambda t: t.entry.runtime if t.kind == MediaType.MOVIE.value else t.entry.total_runtime),
+        ("pages", lambda t: t.kind == MediaType.BOOK.value and t.finished, lambda t: t.entry.number_of_pages),
     ]
     rows = []
     for name, applies, value in checks:
@@ -792,7 +794,7 @@ def build(entries: list[models.MediaEntry], extras: Extras, today: date) -> list
     """Every section of the page, without the ones that have nothing to show; empty without entries."""
     if not entries:
         return []
-    titles = [read_title(entry) for entry in entries]
+    titles = [read_title(entry, extras.pace) for entry in entries]
     sections = [
         overview(titles, extras, today),
         ratings(titles),

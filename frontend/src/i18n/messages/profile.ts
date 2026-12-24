@@ -14,7 +14,7 @@ export const profileMessages = {
   'profile.currentStreak': { en: 'Current streak', de: 'Aktuelle Tagesserie' },
   'profile.longestStreak': { en: 'Longest streak', de: 'Längste Tagesserie' },
   'profile.hours': { en: '{count} h', de: '{count} Std.' },
-  'profile.hoursConsumed': { en: 'Played & watched', de: 'Gespielt & geschaut' },
+  'profile.hoursConsumed': { en: 'Time spent', de: 'Zeit mit Medien' },
   'profile.libraryValue': { en: 'Library value', de: 'Bibliothekswert' },
   'profile.libraryValueHint': {
     en: 'Regular Steam prices, known for {priced} of {games} games',
@@ -24,6 +24,7 @@ export const profileMessages = {
   'profile.hours.movies': { en: 'Movies: {count} h', de: 'Filme: {count} Std.' },
   'profile.hours.series': { en: 'Series: {count} h', de: 'Serien: {count} Std.' },
   'profile.hours.anime': { en: 'Anime: {count} h', de: 'Anime: {count} Std.' },
+  'profile.hours.books': { en: 'Books: {count} h', de: 'Bücher: {count} Std.' },
   'profile.byStatus': { en: 'Library by status', de: 'Bibliothek nach Status' },
   'profile.openStatus': { en: 'Show “{status}” in the library', de: '„{status}“ in der Bibliothek anzeigen' },
   'profile.total': { en: 'Total', de: 'Gesamt' },

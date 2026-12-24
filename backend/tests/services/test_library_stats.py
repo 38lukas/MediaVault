@@ -122,7 +122,7 @@ def test_time_matches_the_profile_and_counts_repeats():
     ]
     result = page(entries)
     assert result.value("minutes") == 1200 == profile_highlights(entries, None, TODAY).consumed.total
-    assert result.coverage("minutes") == (3, 4)  # The DLC is missing; the book has no length.
+    assert result.coverage("minutes") == (3, 5)  # The DLC has no playtime, the book no pages.
     assert (result.value("time_average"), result.value("time_median")) == (400, 400)
     assert result.value("time_days") == 0.8
     assert result.value("time_repeats") == 100

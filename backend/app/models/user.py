@@ -41,3 +41,6 @@ class User(Base):
     new_entry_status = Column(String, nullable=False, default="active", server_default="active")
     title_language = Column(String, nullable=False, default="en", server_default="en")  # Movies and shows.
     rating_display = Column(String, nullable=False, default="stars", server_default="stars")
+    # Seconds the user needs for a page; turns the pages of read books into hours.
+    book_page_seconds = Column(Integer, nullable=False, default=90, server_default="90")
+    manga_page_seconds = Column(Integer, nullable=False, default=15, server_default="15")

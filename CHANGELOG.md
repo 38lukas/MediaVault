@@ -26,6 +26,8 @@ benannt wird.
   Gelöschte Titel lassen sich dort mit Bewertung, Notizen, Tagebuch und Listen wiederherstellen.
 - „Vorhandene Titel umstellen“ unter Einstellungen › Bibliothek › Medien: holt die Titel von Filmen, Serien und
   Anime auf Deutsch oder Englisch, mit Liste vorher. Selbst vergebene Namen bleiben, außer man hakt sie an.
+- Lesezeit: Bücher haben eine Seitenzahl, und mit dem Lesetempo aus Einstellungen › Bibliothek › Medien (eigener Wert
+  für Manga) zählen gelesene Bücher bei den Stunden in Profil, Statistik und Jahresrückblick mit.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.

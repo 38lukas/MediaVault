@@ -6,6 +6,7 @@ import logging
 import re
 import unicodedata
 from collections import Counter
+from statistics import median_low
 from typing import Any
 
 import httpx
@@ -264,7 +265,14 @@ def fetch_book_by_id(work_id: str) -> dict[str, Any]:
         "subjects": _clean_subjects(work.get("subjects") or []),
         "publishers": [name for name, _ in publisher_counts.most_common(MAX_PUBLISHERS)],
         "series": series,
+        "number_of_pages": _usual_pages(editions),
     }
+
+
+def _usual_pages(editions: list[dict[str, Any]]) -> int | None:
+    """Median page count of the editions, so a collected or abridged one doesn't decide."""
+    pages = [n for edition in editions if isinstance(n := edition.get("number_of_pages"), int) and n > 0]
+    return median_low(pages) if pages else None
 
 
 def fetch_cover_by_name(name: str) -> dict[str, Any]:

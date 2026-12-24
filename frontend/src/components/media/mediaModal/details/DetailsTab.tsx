@@ -23,6 +23,7 @@ import {
 import { useLocale, useT, type TFunction, type TranslationKey } from '@/i18n';
 import { dateValue, formatDisplayDate, toDateInputValue, toIsoDateOrNull } from '@/utils/date';
 import { formatDuration } from '@/utils/duration';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { patchForm, type MediaForm } from '@/redux/slices/mediaModalSlice';
@@ -41,7 +42,7 @@ type ListKey =
   | 'platforms'
   | 'developers';
 type DateKey = 'releaseDate' | 'lastAirDate';
-type NumberKey = 'runtime' | 'totalRuntime' | 'numberOfSeasons' | 'numberOfEpisodes';
+type NumberKey = 'runtime' | 'totalRuntime' | 'numberOfSeasons' | 'numberOfEpisodes' | 'numberOfPages';
 type TextKey = 'originalTitle' | 'seasonName' | 'firstPublishDate';
 
 type FieldSpec = { label: string } & (
@@ -65,7 +66,7 @@ const LIBRARY_LIST_FIELD: Record<ListKey, keyof MediaItem> = {
 };
 
 // Fields shown for the form's media type (TMDB for movies / shows, Open Library for books, IGDB otherwise).
-function metadataFields(form: MediaForm, t: TFunction): FieldSpec[] {
+function metadataFields(form: MediaForm, t: TFunction, pageSeconds: { book: number; manga: number }): FieldSpec[] {
   if (form.mediaType === 'Movie') {
     return [
       { label: t('details.releaseDate'), kind: 'date', key: 'releaseDate' },
@@ -104,9 +105,19 @@ function metadataFields(form: MediaForm, t: TFunction): FieldSpec[] {
     ];
   }
   if (form.mediaType === 'Book') {
+    // Same rule as reading_minutes() in the backend.
+    const isManga = form.genres.some((genre) => genre.trim().toLowerCase() === 'manga');
+    const seconds = isManga ? pageSeconds.manga : pageSeconds.book;
     return [
       { label: t('details.author'), kind: 'list', key: 'authors' },
       { label: t('details.firstPublished'), kind: 'text', key: 'firstPublishDate' },
+      {
+        label: t('details.pages'),
+        kind: 'number',
+        key: 'numberOfPages',
+        format: (pages) =>
+          t('details.pagesAndTime', { pages, time: formatDuration(t, Math.max(1, Math.round((pages * seconds) / 60))) }),
+      },
       { label: t('details.subjects'), kind: 'list', key: 'genres' },
       { label: t('details.publishers'), kind: 'list', key: 'publishers' },
       { label: t('details.series'), kind: 'list', key: 'franchises' },
@@ -178,7 +189,8 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
   const [editing, setEditing] = useState(false);
   const isEditing = editing && !readOnly;
   const { data: libraryItems } = useGetMediaEntriesQuery(undefined, { skip: !isEditing });
-  const fields = metadataFields(form, t);
+  const { book_page_seconds, manga_page_seconds } = useOwnSettings();
+  const fields = metadataFields(form, t, { book: book_page_seconds, manga: manga_page_seconds });
   const filled = fields
     .map((field) => ({ field, value: displayValue(field, form, locale) }))
     .filter(({ value }) => value);

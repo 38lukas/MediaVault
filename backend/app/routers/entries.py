@@ -114,6 +114,7 @@ def create_entry(
         season_name=entry_in.season_name,
         authors=entry_in.authors,
         first_publish_date=entry_in.first_publish_date,
+        number_of_pages=entry_in.number_of_pages,
         platform_played_on=entry_in.platform_played_on,
         external_id=entry_in.external_id,
         poster_path=entry_in.poster_path,
@@ -188,6 +189,9 @@ def update_entry(
     entry.season_name = entry_in.season_name
     entry.authors = entry_in.authors
     entry.first_publish_date = entry_in.first_publish_date
+    # An open page from before this field existed doesn't send it; keep what is saved.
+    if "number_of_pages" in entry_in.model_fields_set or entry_in.media_type != MediaType.BOOK:
+        entry.number_of_pages = entry_in.number_of_pages
     entry.platform_played_on = entry_in.platform_played_on
     entry.external_id = entry_in.external_id
     entry.poster_path = entry_in.poster_path

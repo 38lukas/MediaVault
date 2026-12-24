@@ -29,6 +29,9 @@ MediaTypeGroup = Literal["Game/DLC", "Movie", "Series", "Anime", "Book"]
 NewEntryStatus = Literal["active", "planned"]
 TitleLanguage = Literal["en", "de"]
 RatingDisplay = Literal["stars", "points"]
+# Same values as in the frontend's LibraryMediaPage.
+BookPageSeconds = Literal[45, 60, 75, 90, 105, 120, 150, 180]
+MangaPageSeconds = Literal[5, 10, 15, 20, 30, 45, 60]
 StreamingServiceName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
@@ -78,6 +81,8 @@ _FALLBACKS: dict[str, tuple[object, object]] = {
     "new_entry_status": (NewEntryStatus, "active"),
     "title_language": (TitleLanguage, "en"),
     "rating_display": (RatingDisplay, "stars"),
+    "book_page_seconds": (BookPageSeconds, 90),
+    "manga_page_seconds": (MangaPageSeconds, 15),
 }
 _CHOICE_LISTS: dict[str, object] = {
     "library_loaded_statuses": UnifiedStatus,
@@ -128,6 +133,8 @@ class UserSettingsResponse(FriendSettingsResponse):
     new_entry_status: NewEntryStatus = "active"
     title_language: TitleLanguage = "en"
     rating_display: RatingDisplay = "stars"
+    book_page_seconds: BookPageSeconds = 90
+    manga_page_seconds: MangaPageSeconds = 15
 
 
 class AccountUpdateResponse(UserSettingsResponse):
@@ -156,6 +163,8 @@ class UserSettingsUpdate(BaseModel):
     new_entry_status: Optional[NewEntryStatus] = None
     title_language: Optional[TitleLanguage] = None
     rating_display: Optional[RatingDisplay] = None
+    book_page_seconds: Optional[BookPageSeconds] = None
+    manga_page_seconds: Optional[MangaPageSeconds] = None
 
 
 class UserAccountUpdate(BaseModel):

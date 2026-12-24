@@ -356,6 +356,20 @@ export const settingsMessages = {
   },
   'settings.media.stars': { en: '5 stars', de: '5 Sterne' },
   'settings.media.points': { en: '10 points', de: '10 Punkte' },
+  'settings.media.readingPace': { en: 'Reading pace', de: 'Lesetempo' },
+  'settings.media.readingPaceHint': {
+    en: 'Turns the pages of your read books into hours, for your profile, statistics and year recap.',
+    de: 'Macht aus den Seiten deiner gelesenen Bücher Stunden, für Profil, Statistik und Jahresrückblick.',
+  },
+  'settings.media.bookPace': { en: 'One book page', de: 'Eine Buchseite' },
+  'settings.media.mangaPace': { en: 'One manga page', de: 'Eine Mangaseite' },
+  'settings.media.mangaPaceHint': {
+    en: 'Counts for books with the genre “Manga”.',
+    de: 'Gilt für Bücher mit dem Genre „Manga“.',
+  },
+  'settings.media.secondsPerPage': { en: '{count} seconds', de: '{count} Sekunden' },
+  'settings.media.minutesPerPage_one': { en: '1 minute', de: '1 Minute' },
+  'settings.media.minutesPerPage': { en: '{count} minutes', de: '{count} Minuten' },
   'settings.media.newEntries': { en: 'New titles', de: 'Neue Titel' },
   'settings.media.newStatus': { en: 'Start with status', de: 'Beginnen mit Status' },
   'settings.media.newStatusHint': {
@@ -593,6 +607,7 @@ export const settingsMessages = {
   'settings.check.field.publishers': { en: 'Publisher', de: 'Publisher' },
   'settings.check.field.franchises': { en: 'Franchises', de: 'Reihen' },
   'settings.check.field.authors': { en: 'Author', de: 'Autor' },
+  'settings.check.field.number_of_pages': { en: 'Pages', de: 'Seiten' },
   'settings.check.field.first_publish_date': { en: 'First published', de: 'Erstveröffentlichung' },
   'settings.check.field.season_name': { en: 'Season name', de: 'Staffelname' },
   'settings.check.field.external_id': { en: 'ID', de: 'ID' },

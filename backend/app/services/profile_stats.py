@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from typing import NamedTuple
 
 from app import models, schemas
 from app.enums import MediaStatus, MediaType
@@ -89,8 +90,25 @@ def _times_watched(entry: models.MediaEntry) -> int:
     return 1 + (entry.number_of_rewatches or 0)
 
 
-def consumed_minutes(entries: list[models.MediaEntry]) -> schemas.ConsumedMinutes:
-    """Logged game playtime plus the runtime of every finished movie, series and anime watch."""
+class ReadingPace(NamedTuple):
+    """Seconds per page."""
+
+    book: int = 90
+    manga: int = 15
+
+
+def reading_pace(user: models.User) -> ReadingPace:
+    return ReadingPace(user.book_page_seconds, user.manga_page_seconds)
+
+
+def reading_minutes(entry: models.MediaEntry, pace: ReadingPace) -> int:
+    """Reading time of a whole book; the genre "Manga" marks a manga."""
+    is_manga = any(genre.strip().lower() == "manga" for genre in entry.genres or [])
+    return round((entry.number_of_pages or 0) * (pace.manga if is_manga else pace.book) / 60)
+
+
+def consumed_minutes(entries: list[models.MediaEntry], pace: ReadingPace = ReadingPace()) -> schemas.ConsumedMinutes:
+    """Logged game playtime, the runtime of every finished movie, series and anime watch, and read books."""
     minutes: Counter[str] = Counter()
     for entry in entries:
         kind = entry.media_type
@@ -100,17 +118,20 @@ def consumed_minutes(entries: list[models.MediaEntry]) -> schemas.ConsumedMinute
             minutes["movie"] += (entry.runtime or 0) * _times_watched(entry)
         elif kind in (MediaType.SERIES.value, MediaType.ANIME.value):
             minutes[kind.lower()] += (entry.total_runtime or 0) * _times_watched(entry)
+        elif kind == MediaType.BOOK.value and entry.status == MediaStatus.READ.value:
+            minutes["book"] += reading_minutes(entry, pace)
     return schemas.ConsumedMinutes(
         total=sum(minutes.values()),
         game=minutes["game"],
         movie=minutes["movie"],
         series=minutes["series"],
         anime=minutes["anime"],
+        book=minutes["book"],
     )
 
 
 def profile_highlights(
-    entries: list[models.MediaEntry], joined: datetime | None, today: date
+    entries: list[models.MediaEntry], joined: datetime | None, today: date, pace: ReadingPace = ReadingPace()
 ) -> schemas.ProfileHighlights:
     """Joined date, active journal days, streaks, game playtime and total time consumed."""
     days = {day for entry in entries for day in (entry.played_dates or [])}
@@ -121,5 +142,5 @@ def profile_highlights(
         current_streak=current,
         longest_streak=longest,
         playtime_minutes=sum(entry.playtime or 0 for entry in entries),
-        consumed=consumed_minutes(entries),
+        consumed=consumed_minutes(entries, pace),
     )

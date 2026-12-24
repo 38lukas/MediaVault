@@ -188,13 +188,14 @@ export const recapMessages = {
   'recap.time.eyebrow': { en: 'Time well spent', de: 'Gut investierte Zeit' },
   'recap.time.title': { en: 'Hours on the clock', de: 'Stunden auf der Uhr' },
   'recap.time.subtitle': {
-    en: 'Playtime of the games plus the runtime of all movies and of the series and anime you finished this year.',
-    de: 'Spielzeit der Spiele plus Laufzeit aller Filme sowie der Serien und Anime, die du dieses Jahr abgeschlossen hast.',
+    en: 'Playtime of the games plus the runtime of all movies and of the series and anime you finished this year, and the reading time of your books.',
+    de: 'Spielzeit der Spiele plus Laufzeit aller Filme sowie der Serien und Anime, die du dieses Jahr abgeschlossen hast, und die Lesezeit deiner Bücher.',
   },
   'recap.time.games': { en: 'hours in finished games', de: 'Stunden in abgeschlossenen Spielen' },
   'recap.time.movies': { en: 'hours of movies', de: 'Stunden Filme' },
   'recap.time.series': { en: 'hours of series', de: 'Stunden Serien' },
   'recap.time.anime': { en: 'hours of anime', de: 'Stunden Anime' },
+  'recap.time.books': { en: 'hours of reading', de: 'Stunden Lesen' },
   'recap.time.rewatches': { en: 'rewatches & replays', de: 'Wiederholungen' },
 
   // {hours} / {value} are the highlighted numbers; count only picks the plural.

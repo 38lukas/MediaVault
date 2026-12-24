@@ -327,3 +327,9 @@ def test_year_achievements_filters_the_year_and_ranks_the_rarest():
     assert year_achievements(earned, 2023) is None
     assert build_recap([], 2025, TODAY).achievements is None
     assert build_recap([], 2025, TODAY, achievements=earned).achievements.count == 4
+
+
+def test_books_finished_in_the_year_count_their_reading_time():
+    book = entry(1, media_type="Book", status="Read", finished_at=utc(2025, 3, 1), number_of_pages=100)
+    undated = entry(2, media_type="Book", status="Read", number_of_pages=100)
+    assert build_recap([book, undated], 2025, TODAY).book_minutes == 150

@@ -29,13 +29,14 @@ class FinishedCounts(BaseModel):
 
 
 class ConsumedMinutes(BaseModel):
-    """Lifetime minutes per media type (games include DLC); books have no length data."""
+    """Lifetime minutes per media type (games include DLC); books by their pages and the owner's reading pace."""
 
     total: int
     game: int
     movie: int
     series: int
     anime: int
+    book: int
 
 
 class LibraryValueResponse(BaseModel):
@@ -374,6 +375,7 @@ class YearRecapResponse(BaseModel):
     movie_minutes: int
     series_minutes: int = 0  # Total runtime of series finished in the year.
     anime_minutes: int = 0
+    book_minutes: int = 0  # Reading time of books finished in the year.
     previous_year: RecapComparison | None = None  # Only when the previous year had activity.
     eras: RecapEras | None = None
     friends: list[RecapFriend] = []  # Own recap only; empty in friend view.

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
 import { typeFilterLabel } from '@/i18n/labels';
 import { useGetLibraryStreamingQuery, useGetMediaEntriesQuery, useGetOwnSettingsQuery } from '@/redux/api';
 import { TYPE_FILTERS } from '@/types/media';
@@ -9,6 +9,10 @@ import { countServices } from '@/utils/streaming';
 import { useSaveSettings } from './SaveFeedback';
 import { TitleLanguageRow } from './libraryCheck/TitleLanguageRow';
 import { MultiSelectRow, SelectRow, SettingGroup, SwitchRow } from './parts';
+
+// Same values as BookPageSeconds and MangaPageSeconds in the backend.
+const BOOK_PACES = [45, 60, 75, 90, 105, 120, 150, 180];
+const MANGA_PACES = [5, 10, 15, 20, 30, 45, 60];
 
 const TYPES = TYPE_FILTERS.filter((type) => type !== 'All');
 
@@ -39,11 +43,20 @@ function StreamingRow({ chosen, onChange }: { chosen: string[]; onChange: (names
 export function LibraryMediaPage() {
   const t = useT();
   const { data: settings } = useGetOwnSettingsQuery();
+  const locale = useLocale();
   const save = useSaveSettings();
   if (!settings) return null;
 
   const unused = settings.hidden_media_types ?? [];
   const used = TYPES.filter((type) => !unused.includes(type));
+  const paceOptions = (paces: number[]) =>
+    paces.map((seconds) => ({
+      value: seconds,
+      label:
+        seconds < 60
+          ? t('settings.media.secondsPerPage', { count: seconds })
+          : t('settings.media.minutesPerPage', { count: seconds === 60 ? 1 : (seconds / 60).toLocaleString(locale) }),
+    }));
 
   return (
     <>
@@ -75,6 +88,23 @@ export function LibraryMediaPage() {
           onChange={(rating_display) => save({ rating_display })}
         />
       </SettingGroup>
+      {used.includes('Book') && (
+        <SettingGroup title={t('settings.media.readingPace')} hint={t('settings.media.readingPaceHint')}>
+          <SelectRow
+            title={t('settings.media.bookPace')}
+            value={settings.book_page_seconds}
+            options={paceOptions(BOOK_PACES)}
+            onChange={(book_page_seconds) => save({ book_page_seconds })}
+          />
+          <SelectRow
+            title={t('settings.media.mangaPace')}
+            hint={t('settings.media.mangaPaceHint')}
+            value={settings.manga_page_seconds}
+            options={paceOptions(MANGA_PACES)}
+            onChange={(manga_page_seconds) => save({ manga_page_seconds })}
+          />
+        </SettingGroup>
+      )}
       <SettingGroup title={t('settings.media.newEntries')}>
         <SelectRow
           title={t('settings.media.newStatus')}

@@ -87,6 +87,7 @@ class MediaEntry(Base):
     season_name = Column(String, nullable=True)
     authors = Column(ARRAY(String), nullable=True)
     first_publish_date = Column(String, nullable=True)  # Free text from Open Library, e.g. "1937" or "September 21, 1937".
+    number_of_pages = Column(Integer, nullable=True)  # Books only.
     platform_played_on = Column(String, nullable=True)
     external_id = Column(String, nullable=False, index=True)
     poster_path = Column(String, nullable=True)

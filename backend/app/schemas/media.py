@@ -66,6 +66,7 @@ class MediaEntryBase(BaseModel):
     season_name: Optional[str] = None
     authors: Optional[list[str]] = None
     first_publish_date: Optional[str] = None
+    number_of_pages: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)  # Books only.
     platform_played_on: Optional[str] = None
     external_id: str
     poster_path: Optional[str] = None

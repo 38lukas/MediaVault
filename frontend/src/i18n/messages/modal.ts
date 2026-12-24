@@ -136,6 +136,8 @@ export const modalMessages = {
   'details.author': { en: 'Author', de: 'Autor' },
   'details.firstPublished': { en: 'First published', de: 'Erstveröffentlichung' },
   'details.subjects': { en: 'Subjects', de: 'Themen' },
+  'details.pages': { en: 'Pages', de: 'Seiten' },
+  'details.pagesAndTime': { en: '{pages} · about {time} of reading', de: '{pages} · etwa {time} Lesezeit' },
   'details.publishers': { en: 'Publishers', de: 'Verlage' },
   'details.series': { en: 'Series', de: 'Reihe' },
   'details.platforms': { en: 'Platforms', de: 'Plattformen' },

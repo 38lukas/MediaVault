@@ -41,8 +41,8 @@ export const statsMessages = {
     de: 'Durchschnitte pro Genre, Jahrzehnt und Jahr gibt es ab drei bewerteten Titeln.',
   },
   'stats.info.time': {
-    en: 'Playtime of games plus the runtime of finished movies and shows, repeats included. Books have no length.',
-    de: 'Spielzeit von Spielen plus Laufzeit gesehener Filme und Serien, mit Wiederholungen. Bücher haben keine Länge.',
+    en: 'Playtime of games plus the runtime of finished movies and shows, repeats included, and read books by their pages and your reading pace.',
+    de: 'Spielzeit von Spielen plus Laufzeit gesehener Filme und Serien, mit Wiederholungen, dazu gelesene Bücher nach Seiten und Lesetempo.',
   },
   'stats.info.journal': {
     en: 'A log is one title on one day. Minutes and episodes per day are only recorded since December 2026.',
@@ -99,7 +99,7 @@ export const statsMessages = {
   'stats.figure.genre_best': { en: 'Most generous genre', de: 'Großzügigstes Genre' },
   'stats.figure.genre_worst': { en: 'Strictest genre', de: 'Strengstes Genre' },
 
-  'stats.figure.minutes': { en: 'Played & watched in total', de: 'Insgesamt gespielt & geschaut' },
+  'stats.figure.minutes': { en: 'Time spent in total', de: 'Zeit insgesamt' },
   'stats.figure.time_days': { en: 'In days', de: 'In Tagen' },
   'stats.info.time_days': { en: 'The same time as days of 24 hours.', de: 'Dieselbe Zeit in Tagen zu 24 Stunden.' },
   'stats.figure.time_average': { en: 'Average per title', de: 'Durchschnitt pro Titel' },
@@ -181,8 +181,8 @@ export const statsMessages = {
   'stats.figure.queue_share': { en: 'Backlog share of the library', de: 'Backlog-Anteil der Bibliothek' },
   'stats.figure.queue_minutes': { en: 'Time it would take', de: 'Nötige Zeit' },
   'stats.info.queue_minutes': {
-    en: 'Movies and shows only, the length of games and books is unknown.',
-    de: 'Nur Filme und Serien, die Länge von Spielen und Büchern ist nicht bekannt.',
+    en: 'Movies and shows only.',
+    de: 'Nur Filme und Serien.',
   },
   'stats.figure.queue_months': { en: 'Done at the current pace in', de: 'Im aktuellen Tempo fertig in' },
   'stats.info.queue_months': {
@@ -313,4 +313,5 @@ export const statsMessages = {
   'stats.gap.playtime': { en: 'Playtime (started games)', de: 'Spielzeit (begonnene Spiele)' },
   'stats.gap.platform': { en: 'Platform (started games)', de: 'Plattform (begonnene Spiele)' },
   'stats.gap.runtime': { en: 'Runtime (movies and shows)', de: 'Laufzeit (Filme und Serien)' },
+  'stats.gap.pages': { en: 'Pages (read books)', de: 'Seiten (gelesene Bücher)' },
 } satisfies Messages;

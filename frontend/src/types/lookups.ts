@@ -72,6 +72,7 @@ export interface OpenLibraryBookLookup {
   poster_path: string | null;
   author_name: string[];
   first_publish_date: string | null;
+  number_of_pages: number | null;
   subjects: string[];
   publishers: string[];
   series: string[];

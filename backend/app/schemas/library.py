@@ -33,6 +33,7 @@ class RepairFields(BaseModel):
     season_name: Optional[str] = None
     authors: Optional[list[str]] = None
     first_publish_date: Optional[str] = None
+    number_of_pages: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)
 
 
 class UnpricedGame(BaseModel):

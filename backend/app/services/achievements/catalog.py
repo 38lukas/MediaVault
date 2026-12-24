@@ -86,7 +86,8 @@ TRACKS: tuple[Track, ...] = (
     # Time (hours)
     Track(
         "hours_total", "time", ((100, B), (500, S), (1500, G), (5000, P), (10000, M)),
-        hours("total"), star_step=5000,
+        # Without books: the reading pace is a setting.
+        hours("game", "movie", "series", "anime"), star_step=5000,
     ),
     Track("hours_games", "time", ((50, B), (250, S), (1000, G), (2500, P), (5000, M)), hours("game")),
     Track(

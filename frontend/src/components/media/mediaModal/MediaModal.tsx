@@ -168,6 +168,7 @@ export function MediaModal() {
       season_name: isTv && form.seasonNumber != null ? form.seasonName || null : null,
       authors: isBook ? form.authors : null,
       first_publish_date: isBook ? form.firstPublishDate || null : null,
+      number_of_pages: isBook ? form.numberOfPages : null,
       platform_played_on: usesIgdb ? form.platformPlayedOn || null : null,
       played_dates: form.playedDates,
       rewatch_dates: form.rewatchDates.length > 0 ? form.rewatchDates : null,

@@ -104,13 +104,14 @@ export interface ProfileHighlights {
   consumed: ConsumedMinutes;
 }
 
-// Lifetime minutes per type (games include DLC); books have no length data.
+// Lifetime minutes per type (games include DLC); books by their pages and the owner's reading pace.
 export interface ConsumedMinutes {
   total: number;
   game: number;
   movie: number;
   series: number;
   anime: number;
+  book: number;
 }
 
 export interface ProfileStats {
@@ -264,6 +265,7 @@ export interface YearRecap {
   movie_minutes: number;
   series_minutes: number;
   anime_minutes: number;
+  book_minutes: number;
   previous_year: RecapComparison | null; // Only when the previous year had activity.
   eras: RecapEras | null;
   friends: RecapFriend[]; // Own recap only; empty in friend view.

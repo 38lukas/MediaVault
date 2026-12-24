@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from app import models, schemas
 from app.enums import MediaType
 from app.services.achievements.xp import RARITY_POINTS
-from app.services.profile_stats import FINISHED_STATUSES, finished_counts
+from app.services.profile_stats import FINISHED_STATUSES, ReadingPace, finished_counts, reading_minutes
 
 GAME_TYPES = {MediaType.GAME.value, MediaType.DLC.value}
 SCREEN_TYPES = {MediaType.MOVIE.value, MediaType.SERIES.value, MediaType.ANIME.value}
@@ -394,6 +394,7 @@ def build_recap(
     today: date,
     friend_entries: dict[str, list[models.MediaEntry]] | None = None,
     achievements: list[schemas.Achievement] | None = None,
+    pace: ReadingPace = ReadingPace(),
 ) -> schemas.YearRecapResponse:
     """Everything the recap slides show for one user's year.
 
@@ -493,6 +494,11 @@ def build_recap(
     for entry in entries:
         if entry.media_type in (MediaType.SERIES.value, MediaType.ANIME.value) and finish_day(entry, year) is not None:
             show_minutes[entry.media_type] += entry.total_runtime or 0
+    book_minutes = sum(
+        reading_minutes(entry, pace)
+        for entry in entries
+        if entry.media_type == MediaType.BOOK.value and finish_day(entry, year) is not None
+    )
 
     return schemas.YearRecapResponse(
         year=year,
@@ -545,6 +551,7 @@ def build_recap(
         movie_minutes=movie_minutes,
         series_minutes=show_minutes[MediaType.SERIES.value],
         anime_minutes=show_minutes[MediaType.ANIME.value],
+        book_minutes=book_minutes,
         previous_year=year_summary(entries, year - 1),
         eras=release_eras(active_entries, year),
         friends=shared_with_friends(entries, friend_entries or {}, year),

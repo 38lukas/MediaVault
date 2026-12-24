@@ -217,3 +217,13 @@ def test_remove_avatar_deletes_the_file(client, db, monkeypatch):
     assert (response.status_code, response.json()["avatar_path"], user.avatar_path) == (200, None, None)
     assert client.delete("/api/users/me/avatar", headers=ALICE).status_code == 200
     assert removed == ["https://cdn/avatars/old.png", None]
+
+
+def test_reading_pace_changes_the_hours_on_the_profile(client, db):
+    add_user(db, "alice")
+    add_entry(db, "alice", media_type="Book", status="Read", external_id="manual_1", number_of_pages=200)
+    minutes = lambda: client.get("/api/profile/stats", headers=ALICE).json()["highlights"]["consumed"]["book"]  # noqa: E731
+    assert minutes() == 300
+    patch = lambda body: client.patch("/api/users/me/settings", json=body, headers=ALICE).status_code  # noqa: E731
+    assert (patch({"book_page_seconds": 60}), patch({"book_page_seconds": 7})) == (200, 422)
+    assert minutes() == 200

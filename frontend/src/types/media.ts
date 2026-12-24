@@ -26,6 +26,7 @@ export interface MediaItem {
   season_name?: string | null;
   authors?: string[] | null;
   first_publish_date?: string | null;
+  number_of_pages?: number | null; // Books only.
   platform_played_on?: string | null;
   external_id: string;
   poster_path?: string | null;
@@ -176,6 +177,9 @@ export interface OwnSettings extends UserSettings {
   new_entry_status: 'active' | 'planned';
   title_language: TitleLanguage;
   rating_display: 'stars' | 'points';
+  // Reading pace: seconds per page.
+  book_page_seconds: number;
+  manga_page_seconds: number;
 }
 
 // Library type filter options

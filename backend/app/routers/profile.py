@@ -88,15 +88,17 @@ def build_year_recap(
     earned = achievements.evaluate(
         _achievement_context(db, username, entries, year_recap.reveal_today())
     )
+    owner = db.query(models.User).filter(models.User.username == username).one()
+    pace = profile_stats.reading_pace(owner)
     if viewer is None:
-        return year_recap.build_recap(entries, year, today, friend_entries, earned)
-    hidden = privacy.hidden_parts(db.query(models.User).filter(models.User.username == username).one())
+        return year_recap.build_recap(entries, year, today, friend_entries, earned, pace)
+    hidden = privacy.hidden_parts(owner)
     if "achievements" in hidden:
         earned = []
     else:
         found = unlocked_secret_ids(db, viewer)
         earned = [a for a in earned if not a.secret or a.id in found]
-    recap = year_recap.build_recap(entries, year, today, friend_entries, earned)
+    recap = year_recap.build_recap(entries, year, today, friend_entries, earned, pace)
     privacy.blank_recap(recap, hidden)
     return recap
 
@@ -178,7 +180,7 @@ def build_profile_stats(db: Session, username: str, friend_view: bool = False) -
         achievements=earned,
         achievement_summary=achievements.summarize(earned, context),
         favorites=_favorite_groups(db, username),
-        highlights=profile_stats.profile_highlights(entries, owner.joined_date, today),
+        highlights=profile_stats.profile_highlights(entries, owner.joined_date, today, profile_stats.reading_pace(owner)),
         status_counts=dict(Counter(entry.status for entry in entries)),
         hidden_sections=hidden_sections,
         profile_background=known_or_none(owner.profile_background, ProfileBackground),
@@ -208,6 +210,7 @@ def build_library_stats(
     extras = library_stats.Extras(
         lists=list(lists.values()),
         prices=game_prices.stored_prices(db, username) if games else None,
+        pace=profile_stats.reading_pace(owner),
     )
     if media_type == "All":
         context = _achievement_context(db, username, entries, today)

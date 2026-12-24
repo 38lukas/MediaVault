@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from app import models
 from app.services.profile_stats import (
+    ReadingPace,
     completion_year,
     finished_counts,
     finished_counts_by_year,
@@ -87,3 +88,15 @@ def test_consumed_minutes_counts_finished_watches_and_rewatches():
     consumed = consumed_minutes(entries)
     assert (consumed.game, consumed.movie, consumed.series, consumed.anime) == (120, 200, 600, 900)
     assert consumed.total == 1820
+
+
+def test_read_books_count_by_pages_and_pace():
+    def book(**fields):
+        return entry(media_type="Book", **{"status": "Read", "number_of_pages": 200, **fields})
+
+    books = [
+        book(), book(genres=["Sports", " manga"]), book(status="Reading"), book(number_of_pages=None),
+    ]
+    assert consumed_minutes(books).book == 300 + 50
+    consumed = consumed_minutes(books, ReadingPace(book=60, manga=30))
+    assert (consumed.book, consumed.total) == (300, 300)

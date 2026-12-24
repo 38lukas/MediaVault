@@ -52,6 +52,8 @@ export const userEndpoints = mediaApi.injectEndpoints({
         ...(body.profile_hidden_sections || body.profile_background || body.profile_avatar_frame
           ? (['ProfileStats'] as const)
           : []),
+        // The reading pace changes the hours.
+        ...(body.book_page_seconds || body.manga_page_seconds ? (['ProfileStats', 'YearRecap'] as const) : []),
         ...(body.visible_to ? (['Friends'] as const) : []),
       ],
     }),

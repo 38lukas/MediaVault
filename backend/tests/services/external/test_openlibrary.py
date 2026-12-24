@@ -149,3 +149,9 @@ def test_lookup_skips_articles_alone(lookup):
     sent, _ = lookup
     assert ol.lookup_books("The") == ol.lookup_books("?!") == []
     assert sent == []
+
+
+def test_usual_pages_ignores_missing_counts_and_outliers():
+    editions = [{"number_of_pages": n} for n in (96, 91, 900, 0, None, "88")] + [{}]
+    assert ol._usual_pages(editions) == 96
+    assert ol._usual_pages([{}]) is None

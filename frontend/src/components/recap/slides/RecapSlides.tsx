@@ -494,6 +494,7 @@ export function buildRecapSlides(
     recap.movie_minutes > 0 ||
     recap.series_minutes > 0 ||
     recap.anime_minutes > 0 ||
+    recap.book_minutes > 0 ||
     recap.rewatch_days > 0
   ) {
     slides.push({
@@ -519,12 +520,21 @@ export function buildRecapSlides(
             {recap.anime_minutes > 0 && (
               <BigStat value={hours(recap.anime_minutes, 450)} label={t('recap.time.anime')} />
             )}
+            {recap.book_minutes > 0 && (
+              <BigStat value={hours(recap.book_minutes, 600)} label={t('recap.time.books')} />
+            )}
             {recap.rewatch_days > 0 && (
-              <BigStat value={count(recap.rewatch_days, 600)} label={t('recap.time.rewatches')} />
+              <BigStat value={count(recap.rewatch_days, 750)} label={t('recap.time.rewatches')} />
             )}
           </StatRow>
           <FunEquivalents
-            totalMinutes={recap.playtime_minutes + recap.movie_minutes + recap.series_minutes + recap.anime_minutes}
+            totalMinutes={
+              recap.playtime_minutes +
+              recap.movie_minutes +
+              recap.series_minutes +
+              recap.anime_minutes +
+              recap.book_minutes
+            }
             seed={year * 1009 + recap.active_total}
           />
         </>

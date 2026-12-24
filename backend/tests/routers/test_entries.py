@@ -297,3 +297,13 @@ def test_deleted_entries_are_kept_for_90_days(client, db):
             db.rows(models.DeletedEntry)[0].deleted_at -= timedelta(days=91)
             assert client.get("/api/entries/deleted", headers=headers("alice")).json() == []
     assert [row.entry["title"] for row in db.rows(models.DeletedEntry)] == ["New"]
+
+
+def test_pages_are_saved_and_survive_a_client_that_does_not_know_them(client, db):
+    add_user(db, "alice")
+    book = add_entry(db, "alice", title="Book", media_type="Book", status="Read", external_id="manual_1")
+    body = {"title": "Book", "media_type": "Book", "status": "Read", "external_id": "manual_1"}
+    url = f"/api/entries/{book.id}"
+    assert client.put(url, json={**body, "number_of_pages": 268}, headers=headers("alice")).json()["number_of_pages"] == 268
+    assert client.put(url, json=body, headers=headers("alice")).json()["number_of_pages"] == 268
+    assert client.put(url, json={**body, "number_of_pages": None}, headers=headers("alice")).json()["number_of_pages"] is None

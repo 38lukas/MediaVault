@@ -55,6 +55,7 @@ export const INITIAL_MEDIA_FORM = {
   seasonName: '',
   authors: [] as string[],
   firstPublishDate: '',
+  numberOfPages: null as number | null,
   platformPlayedOn: '',
   externalId: '',
   posterUrl: '',
@@ -134,6 +135,7 @@ const METADATA_FIELDS_RESET = {
   seasonName: '',
   authors: [],
   firstPublishDate: '',
+  numberOfPages: null,
   platformPlayedOn: '',
 };
 
@@ -273,6 +275,7 @@ function formFromItem(item: MediaItem): MediaForm {
     seasonName: item.season_name ?? '',
     authors: item.authors ?? [],
     firstPublishDate: item.first_publish_date ?? '',
+    numberOfPages: item.number_of_pages ?? null,
     platformPlayedOn: item.platform_played_on ?? '',
     externalId: item.external_id ?? '',
     posterUrl: item.poster_path ?? '',
@@ -512,6 +515,7 @@ const mediaModalSlice = createSlice({
         posterUrl: result.poster_path ?? '',
         authors: result.author_name,
         firstPublishDate: result.first_publish_date ?? '',
+        numberOfPages: result.number_of_pages ?? null,
         genres: result.subjects,
         publishers: result.publishers,
         franchises: result.series,

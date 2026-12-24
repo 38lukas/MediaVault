@@ -24,7 +24,7 @@ CHECKED_FIELDS: dict[MediaType, tuple[list[str], list[str]]] = {
     MediaType.ANIME: (_TV_CORE, _TV_EXTRA + ["original_title"]),
     MediaType.GAME: _GAME_FIELDS,
     MediaType.DLC: _GAME_FIELDS,
-    MediaType.BOOK: (["poster_path", "authors", "first_publish_date"], ["genres", "publishers"]),
+    MediaType.BOOK: (["poster_path", "authors", "first_publish_date"], ["genres", "publishers", "number_of_pages"]),
 }
 
 # Every field a fetch may fill, per media type (mirrors what the media modal saves).
@@ -40,7 +40,9 @@ FILLABLE_FIELDS: dict[MediaType, set[str]] = {
     MediaType.ANIME: _TV_FILLABLE | {"original_title"},
     MediaType.GAME: {"poster_path", "release_date", "platforms", "franchises", "genres", "developers", "publishers"},
     MediaType.DLC: {"poster_path", "release_date", "platforms", "franchises", "genres", "developers", "publishers"},
-    MediaType.BOOK: {"poster_path", "authors", "first_publish_date", "genres", "publishers", "franchises"},
+    MediaType.BOOK: {
+        "poster_path", "authors", "first_publish_date", "genres", "publishers", "franchises", "number_of_pages",
+    },
 }
 
 # At most 18 digits: Python refuses to read very long numbers, and one such entry would stop a whole refresh.
@@ -219,6 +221,7 @@ def _book_fields(book: dict[str, Any]) -> dict[str, Any]:
         "genres": book.get("subjects"),
         "publishers": book.get("publishers"),
         "franchises": book.get("series"),
+        "number_of_pages": book.get("number_of_pages"),
     }
 
 

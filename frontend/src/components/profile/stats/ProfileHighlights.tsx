@@ -58,6 +58,7 @@ const CONSUMED_TYPES = [
   { key: 'movie', label: 'profile.hours.movies' },
   { key: 'series', label: 'profile.hours.series' },
   { key: 'anime', label: 'profile.hours.anime' },
+  { key: 'book', label: 'profile.hours.books' },
 ] as const;
 
 // Headline numbers beside the profile name: joined, streaks, hours consumed (all timed media types), and what the games are worth.
