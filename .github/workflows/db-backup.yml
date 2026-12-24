@@ -1,11 +1,15 @@
 # Nightly backup of the Neon database.
 #
 # 1. Dumps the database with pg_dump (custom format).
-# 2. Restores the dump into a throwaway Postgres and checks that every table
-#    has the same number of rows as the live database (proves the backup works).
-# 3. Encrypts the dump with BACKUP_PASSPHRASE (AES-256) and stores it as a
+# 2. Encrypts the dump with BACKUP_PASSPHRASE (AES-256) and stores it as a
 #    workflow artifact for 30 days. The repo is public, so the dump is never
-#    stored unencrypted.
+#    stored unencrypted. This comes before the test, so a failed test never costs the backup.
+# 3. Restores the dump into a throwaway Postgres and compares the number of rows in every
+#    table with the live database, counted right before and right after the dump. Somebody
+#    may add or delete entries meanwhile, so any number between the two counts is right.
+#    If this step fails, the stored backup of that run is suspect.
+#
+# GitHub switches this schedule off after 60 days without a commit, see README.md.
 #
 # Required repository secrets (Settings -> Secrets and variables -> Actions):
 #   DATABASE_URL       Neon connection string (same as in the root .env)
@@ -64,35 +68,26 @@ jobs:
         run: |
           mkdir -p backup
           echo "STAMP=$(date -u +%Y-%m-%d_%H%M)" >> "$GITHUB_ENV"
-          docker run --rm -e DATABASE_URL -v "$PWD/backup:/backup" "$PG_IMAGE" \
-            sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=/backup/mediavault.dump'
-          echo "Dump size: $(du -h backup/mediavault.dump | cut -f1)"
-
-      - name: Test restore and compare row counts
-        run: |
-          docker run --rm --network host -e RESTORE_URL -v "$PWD/backup:/backup" "$PG_IMAGE" \
-            sh -c 'pg_restore --no-owner --no-privileges --exit-on-error --dbname="$RESTORE_URL" /backup/mediavault.dump'
 
           export COUNT_SQL="SELECT table_name || '=' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')))[1]::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name;"
+          echo "COUNT_SQL=$COUNT_SQL" >> "$GITHUB_ENV"
+          # A failed count must not prevent the backup; the restore test reports it.
+          count_live() {
+            docker run --rm -e DATABASE_URL -e COUNT_SQL "$PG_IMAGE" \
+              sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -At -c "$COUNT_SQL"' > "$1" || echo "::warning::Counting live rows failed"
+          }
 
-          docker run --rm -e DATABASE_URL -e COUNT_SQL "$PG_IMAGE" \
-            sh -c 'psql "$DATABASE_URL" -At -c "$COUNT_SQL"' > backup/live_counts.txt
-          docker run --rm --network host -e RESTORE_URL -e COUNT_SQL "$PG_IMAGE" \
-            sh -c 'psql "$RESTORE_URL" -At -c "$COUNT_SQL"' > backup/restored_counts.txt
-
-          if [ ! -s backup/live_counts.txt ]; then echo "::error::No tables found in live database"; exit 1; fi
-          if ! diff backup/live_counts.txt backup/restored_counts.txt; then
-            echo "::error::Restored row counts differ from the live database (left: live, right: restored). If someone edited data during the backup, just re-run."
-            exit 1
-          fi
-          echo "Restore test passed for $(wc -l < backup/live_counts.txt) tables."
+          count_live backup/before_counts.txt
+          docker run --rm -e DATABASE_URL -v "$PWD/backup:/backup" "$PG_IMAGE" \
+            sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=/backup/mediavault.dump'
+          count_live backup/after_counts.txt
+          echo "Dump size: $(du -h backup/mediavault.dump | cut -f1)"
 
       - name: Encrypt dump
         run: |
           printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output "backup/mediavault_${STAMP}.dump.gpg" backup/mediavault.dump
-          rm -f backup/mediavault.dump backup/*_counts.txt
 
       - name: Upload encrypted backup
         uses: actions/upload-artifact@v4
@@ -101,3 +96,31 @@ jobs:
           path: backup/mediavault_${{ env.STAMP }}.dump.gpg
           retention-days: 30
           if-no-files-found: error
+
+      - name: Test restore and compare row counts
+        run: |
+          docker run --rm --network host -e RESTORE_URL -v "$PWD/backup:/backup" "$PG_IMAGE" \
+            sh -c 'pg_restore --no-owner --no-privileges --exit-on-error --dbname="$RESTORE_URL" /backup/mediavault.dump'
+          docker run --rm --network host -e RESTORE_URL -e COUNT_SQL "$PG_IMAGE" \
+            sh -c 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -At -c "$COUNT_SQL"' > backup/restored_counts.txt
+
+          for file in before after restored; do
+            if [ ! -s "backup/${file}_counts.txt" ]; then echo "::error::No row counts (${file})"; exit 1; fi
+          done
+          # Every table must be in all three files, with restored between before and after.
+          if ! awk -F= '
+            FNR == 1 { file++ }
+            { count[file, $1] = $2; tables[$1] }
+            END {
+              for (table in tables) {
+                if (!((1, table) in count && (2, table) in count && (3, table) in count)) { print table ": missing"; bad = 1; continue }
+                low = count[1, table] + 0; high = count[2, table] + 0; restored = count[3, table] + 0
+                if (low > high) { swap = low; low = high; high = swap }
+                if (restored < low || restored > high) { print table ": live " low " to " high ", restored " restored; bad = 1 }
+              }
+              exit bad
+            }' backup/before_counts.txt backup/after_counts.txt backup/restored_counts.txt; then
+            echo "::error::The restored row counts do not match the live database. Run the workflow again; if it fails again, the backups are not usable."
+            exit 1
+          fi
+          echo "Restore test passed for $(wc -l < backup/restored_counts.txt) tables."

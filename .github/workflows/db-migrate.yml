@@ -4,8 +4,14 @@
 # (db-backup.yml), then `python -m app.core.migrations`. If the backup fails, nothing is
 # migrated. Running it again is safe: revisions the database already has are skipped.
 #
-# Render deploys the same push at the same time, so a revision must work with both the old
-# and the new code: add in one push, remove what nobody reads any more in a later one.
+# Order: Render has to wait for this workflow (Render, both services: Settings -> Auto-Deploy ->
+# "After CI Checks Pass"), because new code reads new columns in every query. If the backup or
+# the migration fails, the new code is then not deployed and the old one keeps running.
+# With "On Commit" Render deploys at once: then push the migration alone first, and the code
+# that uses it only after this workflow is green.
+#
+# The old code runs on the new schema for a few minutes, so a revision must work with it:
+# add in one push, remove what nobody reads any more in a later one.
 #
 # Required repository secrets: DATABASE_URL and BACKUP_PASSPHRASE, see db-backup.yml.
 # Run it manually any time: Actions -> "Database migration" -> "Run workflow".
@@ -59,3 +65,26 @@ jobs:
           alembic current
           python -m app.core.migrations
           alembic current
+
+  # GitHub may list "migrate" as a check only once the backup is done. This job is listed from the
+  # start and ends with the migration, so Render cannot see "all checks passed" in between.
+  hold-deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
+    steps:
+      - name: Wait for the migration
+        run: |
+          while sleep 15; do
+            result=$(gh api "$JOBS_URL" --jq '.jobs[] | select(.name == "migrate") | .conclusion // empty') || continue
+            case "$result" in
+              "") ;;
+              success) exit 0 ;;
+              *) echo "::error::The migration did not succeed ($result)"; exit 1 ;;
+            esac
+          done
