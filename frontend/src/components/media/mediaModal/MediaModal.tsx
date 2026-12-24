@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useId, useState, type ReactNode } from 'react';
 import {
   Alert,
   Box,
@@ -27,7 +27,8 @@ import { NotesTab } from './notes/NotesTab';
 import { palette } from '@/lib/palette';
 import { CloseIcon } from '@/lib/icons';
 import { useCloseOnBack } from '@/lib/useCloseOnBack';
-import { useIsMobile } from '@/lib/useIsMobile';
+import { useIsLow, useIsMobile } from '@/lib/useIsMobile';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 import { countsAsFinished, formatMediaTitle, isGameType, supportsRewatches } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
@@ -37,9 +38,9 @@ import { getStatusColor } from '@/utils/mediaStatus';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import {
   closeMediaModal,
+  formPlaytime,
   openEditMediaModal,
   patchForm,
-  type MediaModalTab,
 } from '@/redux/slices/mediaModalSlice';
 import { entriesEndpoints } from '@/redux/api/entriesEndpoints';
 import {
@@ -54,9 +55,13 @@ const FADE_IN = {
   animation: 'modalTabFade 200ms ease-out',
 } as const;
 
-// Only the active panel is displayed, so the modal height follows its content; fade replays on each switch.
-function partSx(activeTab: MediaModalTab, tab: MediaModalTab) {
-  return { gridArea: '1 / 1', display: activeTab === tab ? 'block' : 'none', ...FADE_IN } as const;
+// Only the active panel is displayed; the fade replays on each switch. Content is built when it is first shown and stays.
+function Panel({ active, children }: { active: boolean; children: ReactNode }) {
+  const [shown, setShown] = useState(active);
+  if (active && !shown) setShown(true);
+  return (
+    <Box sx={{ gridArea: '1 / 1', minWidth: 0, display: active ? 'block' : 'none', ...FADE_IN }}>{shown && children}</Box>
+  );
 }
 
 // Fieldset reset; in friend view it disables the editable parts while tabs stay clickable.
@@ -67,6 +72,11 @@ export function MediaModal() {
   const dispatch = useAppDispatch();
   const t = useT();
   const isMobile = useIsMobile();
+  const isLow = useIsLow();
+  const fullScreen = isMobile || isLow;
+  const titleId = useId();
+  // Loads the preferences for everything in here that only reads them from the store.
+  useOwnSettings();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const readOnly = Boolean(viewingAs);
   const { isOpen: open, openId, editingItem: item, activeTab, form, openedForm, lookupLoading, fetchError } =
@@ -122,8 +132,7 @@ export function MediaModal() {
     }
     dispatch(closeMediaModal());
   };
-  // While a question is open, back answers it with "cancel".
-  useCloseOnBack(open, () => (confirming ? setConfirming(null) : handleClose()));
+  useCloseOnBack(open, handleClose);
 
   // overwrite: save even if the entry changed since the form was opened.
   const save = async (overwrite: boolean) => {
@@ -133,10 +142,7 @@ export function MediaModal() {
       title: form.title.trim(),
       media_type: form.mediaType,
       status: form.status,
-      playtime:
-        usesIgdb && (form.playtimeHours !== '' || form.playtimeMinutes !== '')
-          ? Number(form.playtimeHours || 0) * 60 + Number(form.playtimeMinutes || 0)
-          : null,
+      playtime: usesIgdb ? formPlaytime(form) : null,
       external_id: form.externalId.trim() || `manual_${Date.now()}`,
       poster_path: form.posterUrl.trim() || null,
       started_at: toIsoDateOrNull(form.startedAt),
@@ -244,15 +250,18 @@ export function MediaModal() {
       open={open}
       onClose={handleClose}
       fullWidth
-      fullScreen={isMobile}
+      fullScreen={fullScreen}
       maxWidth="md"
+      aria-labelledby={titleId}
       // Closing: clicks already reach the page behind.
-      sx={{ pointerEvents: open ? undefined : 'none', '& .MuiDialog-container': { alignItems: isMobile ? 'stretch' : 'flex-start' } }}
+      sx={{ pointerEvents: open ? undefined : 'none', '& .MuiDialog-container': { alignItems: fullScreen ? 'stretch' : 'flex-start' } }}
       slotProps={{
         paper: {
           sx: {
-            mt: { xs: 0, sm: '5vh' },
-            maxHeight: { xs: '100dvh', sm: '90vh' },
+            mt: '5vh',
+            // One height for all tabs, so nothing moves on a switch: the calendar just fits.
+            height: 'min(712px, 90vh)',
+            maxHeight: '90vh',
             display: 'flex',
             flexDirection: 'column',
             // The form clips itself; the glow has to reach past the edge.
@@ -262,7 +271,7 @@ export function MediaModal() {
         },
       }}
     >
-      {!isMobile && <CoverGlow url={form.posterUrl.trim()} place="around" />}
+      {!fullScreen && <CoverGlow url={form.posterUrl.trim()} place="around" />}
       <Box
         component="form"
         onSubmit={handleSubmit}
@@ -276,6 +285,7 @@ export function MediaModal() {
           isolation: 'isolate',
           borderRadius: 'inherit',
           backgroundColor: palette.surface,
+          ...(isLow && { pl: 'env(safe-area-inset-left)', pr: 'env(safe-area-inset-right)' }),
         }}
       >
         <CoverGlow url={form.posterUrl.trim()} place="inside" />
@@ -283,43 +293,56 @@ export function MediaModal() {
           sx={{
             position: 'relative',
             px: { xs: 2, sm: 3 },
-            pt: { xs: 'max(16px, env(safe-area-inset-top))', sm: 2.5 },
-            pb: 0,
+            pt: isLow ? 0.25 : { xs: 'max(16px, env(safe-area-inset-top))', sm: 2.5 },
             flexShrink: 0,
             borderBottom: `1px solid ${palette.borderSubtle}`,
+            display: 'grid',
+            columnGap: 2,
+            gridTemplateColumns: isLow ? 'minmax(0, 1fr) auto auto' : 'minmax(0, 1fr) auto',
+            gridTemplateAreas: isLow ? '"title tabs close"' : '"title close" "tabs tabs"',
+            alignItems: isLow ? 'center' : 'start',
           }}
         >
-          {isMobile && (
-            <IconButton
-              aria-label={t('common.close')}
-              onClick={handleClose}
-              disabled={isBusy}
-              sx={{ position: 'absolute', top: 'max(6px, env(safe-area-inset-top))', right: 6, width: 44, height: 44 }}
+          <Box sx={{ gridArea: 'title', minWidth: 0 }}>
+            {isLow ? null : isEdit && !readOnly ? (
+              <MediaTypeSelect />
+            ) : (
+              <Typography sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
+                {readOnly ? mediaTypeLabel(t, form.mediaType) : t('modal.newEntry')}
+              </Typography>
+            )}
+            <Typography
+              id={titleId}
+              component="h2"
+              variant="h5"
+              noWrap={isLow}
+              sx={{
+                fontWeight: 700,
+                mt: isLow ? 0 : { xs: 0, sm: 0.25 },
+                fontSize: isLow ? '1rem' : { xs: '1.25rem', sm: '1.5rem' },
+                overflowWrap: 'anywhere',
+              }}
             >
-              <CloseIcon />
-            </IconButton>
-          )}
-          {isEdit && !readOnly ? (
-            <MediaTypeSelect />
-          ) : (
-            <Typography sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
-              {readOnly ? mediaTypeLabel(t, form.mediaType) : t('modal.newEntry')}
+              {formatMediaTitle(form.title.trim(), form.hideSeasonName ? null : form.seasonName) ||
+                (readOnly ? t('modal.title') : isEdit ? t('modal.editMedia') : t('modal.addMedia'))}
             </Typography>
-          )}
-          <Typography
-            variant="h5"
-            sx={{ fontWeight: 700, mt: { xs: 0, sm: 0.25 }, pr: { xs: 5, sm: 0 }, fontSize: { xs: '1.25rem', sm: '1.5rem' }, overflowWrap: 'anywhere' }}
+          </Box>
+          <IconButton
+            aria-label={t('common.close')}
+            onClick={handleClose}
+            disabled={isBusy}
+            // The larger target must not push the title or the tabs away.
+            sx={{ gridArea: 'close', width: 44, height: 44, mt: isLow ? 0 : -1, mb: isLow ? 0 : -1, mr: -1.25, color: 'text.secondary' }}
           >
-            {formatMediaTitle(form.title.trim(), form.hideSeasonName ? null : form.seasonName) ||
-              (readOnly ? t('modal.media') : isEdit ? t('modal.editMedia') : t('modal.addMedia'))}
-          </Typography>
+            <CloseIcon />
+          </IconButton>
           <MediaModalTabs />
         </Box>
 
         <DialogContent
           sx={{
             px: { xs: 2, sm: 3 },
-            py: { xs: 2, sm: 3 },
+            py: isLow ? 1.5 : { xs: 2, sm: 3 },
             flex: '1 1 auto',
             minHeight: 0,
             overflowY: 'auto',
@@ -361,26 +384,26 @@ export function MediaModal() {
               )}
 
               <Box sx={{ flex: 1, minWidth: 0, display: 'grid' }}>
-                <Box sx={partSx(activeTab, 'overview')}>
+                <Panel active={activeTab === 'overview'}>
                   <fieldset disabled={readOnly} style={FIELDSET_STYLE}>
                     <OverviewTab cover={isMobile ? cover : null} />
                   </fieldset>
-                </Box>
-                <Box sx={partSx(activeTab, 'details')}>
-                  <DetailsTab key={openId} readOnly={readOnly} />
-                </Box>
-                <Box sx={{ gridArea: '1 / 1', display: activeTab === 'journal' ? 'block' : 'none', ...FADE_IN }}>
-                  <JournalTab key={openId} readOnly={readOnly} />
-                </Box>
+                </Panel>
+                <Panel key={`details:${openId}`} active={activeTab === 'details'}>
+                  <DetailsTab readOnly={readOnly} />
+                </Panel>
+                <Panel key={`journal:${openId}`} active={activeTab === 'journal'}>
+                  <JournalTab readOnly={readOnly} />
+                </Panel>
                 {!readOnly && (
-                  <Box sx={partSx(activeTab, 'notes')}>
+                  <Panel key={`notes:${openId}`} active={activeTab === 'notes'}>
                     <NotesTab />
-                  </Box>
+                  </Panel>
                 )}
                 {activeTab === 'friends' && (
-                  <Box sx={{ gridArea: '1 / 1', ...FADE_IN }}>
+                  <Panel active>
                     <FriendsTab />
-                  </Box>
+                  </Panel>
                 )}
               </Box>
             </Stack>
@@ -389,16 +412,12 @@ export function MediaModal() {
 
         <DialogActions
           sx={{
-            px: { xs: 2, sm: 3 },
-            py: 2,
-            pb: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 2 },
+            pt: isLow ? 0.75 : 2,
+            pb: isLow ? 0.75 : 2,
             flexShrink: 0,
-            flexWrap: 'wrap',
-            gap: 1,
-            '& > :not(style) ~ :not(style)': { ml: 0 },
             borderTop: `1px solid ${palette.borderSubtle}`,
             backgroundColor: palette.footerBg,
-            '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' }, px: { xs: 1.5, sm: 2 } },
+            '& .MuiButton-root': { minHeight: isLow ? 40 : { xs: 44, sm: 40 }, px: { xs: 1.5, sm: 2 } },
           }}
         >
           {!readOnly && isEdit && item && (
@@ -409,7 +428,7 @@ export function MediaModal() {
               disabled={isBusy}
               sx={{ mr: 'auto' }}
             >
-              {deleteState.isLoading ? t('modal.removing') : t('common.remove')}
+              {deleteState.isLoading ? t('modal.removing') : t('common.delete')}
             </Button>
           )}
           <Button onClick={handleClose} disabled={isBusy}>
@@ -431,7 +450,7 @@ export function MediaModal() {
     <ConfirmDialog
       open={open && confirming === 'delete'}
       title={t('modal.deleteTitle')}
-      text={t('modal.deleteConfirm', { title: item?.title ?? '' })}
+      text={t('modal.deleteConfirm', { title: formatMediaTitle(item?.title ?? '', item?.season_name) })}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('common.delete')}
       onCancel={() => setConfirming(null)}

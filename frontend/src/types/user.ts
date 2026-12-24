@@ -1,6 +1,18 @@
-import type { CardSize, SortField, TypeFilter } from '@/types/media';
+import type { CardSize, OwnSettings, SortField, TypeFilter } from '@/types/media';
 
-export interface UserSettingsUpdate {
+type PrivacyAndDisplay = Pick<
+  OwnSettings,
+  | 'visible_to'
+  | 'hidden_from_others'
+  | 'hidden_media_types'
+  | 'fill_end_date'
+  | 'streaming_services'
+  | 'new_entry_status'
+  | 'title_language'
+  | 'rating_display'
+>;
+
+export interface UserSettingsUpdate extends Partial<PrivacyAndDisplay> {
   default_sort_field?: SortField;
   default_card_size?: CardSize;
   default_type_filter?: TypeFilter;

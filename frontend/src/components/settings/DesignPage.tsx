@@ -1,47 +1,41 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { ParticleCanvas } from '@/components/ambient/ParticleCanvas';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { AvatarImage } from '@/components/profile/AvatarImage';
 import { ProfileBackground } from '@/components/profile/backgrounds/ProfileBackground';
 import { AvatarFrame } from '@/components/profile/frames/AvatarFrame';
 import { useT } from '@/i18n';
 import { DEFAULT_PRIMARY_COLOR, palette } from '@/lib/palette';
-import { useGetUserSettingsQuery, useUpdateUserSettingsMutation, type UserSettingsUpdate } from '@/redux/api';
-import { userEndpoints } from '@/redux/api/userEndpoints';
+import { useGetOwnSettingsQuery, useRemoveAvatarMutation } from '@/redux/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setParticles, setPrimaryColor } from '@/redux/slices/settingsSlice';
 import { AVATAR_FRAMES, PROFILE_BACKGROUNDS } from '@/types/profile';
-import { getApiErrorMessage } from '@/utils/apiError';
 import { PreviewGrid, PreviewOption } from './PreviewOption';
+import { useSaveFeedback, useSaveSettings } from './SaveFeedback';
 import { SettingGroup, SettingRow } from './parts';
 
-const AVATAR_PREVIEW_SX = { width: 56, height: 56, borderRadius: 1.5, backgroundColor: palette.surfaceElevated };
+const AVATAR_PREVIEW_SX = { width: 56, height: 56, borderRadius: 1.5 };
 
-// Everything about the look in one place; each choice applies at once. Color and moving background stay on
-// this device, profile background and avatar frame are saved to the account.
+// Everything about looks in one place; accent colour and moving background belong to this device.
 export function DesignPage() {
-  const dispatch = useAppDispatch();
   const t = useT();
+  const dispatch = useAppDispatch();
   const particles = useAppSelector((state) => state.settings.particles);
   const primaryColor = useAppSelector((state) => state.settings.primaryColor);
-  const { data: settings } = useGetUserSettingsQuery();
-  const [update] = useUpdateUserSettingsMutation();
-  const [error, setError] = useState<string | null>(null);
+  const { data: settings } = useGetOwnSettingsQuery();
+  const save = useSaveSettings();
+  const report = useSaveFeedback();
+  const [removeAvatar, { isLoading: removing }] = useRemoveAvatarMutation();
+  const [asking, setAsking] = useState(false);
 
-  // Shown as chosen right away; taken back if saving fails.
-  const choose = async (change: UserSettingsUpdate) => {
-    setError(null);
-    const shown = dispatch(
-      userEndpoints.util.updateQueryData('getUserSettings', undefined, (draft) => void Object.assign(draft, change)),
-    );
-    try {
-      await update(change).unwrap();
-    } catch (failure) {
-      shown.undo();
-      setError(getApiErrorMessage(failure, t('common.saveFailed'), t));
-    }
+  const remove = async () => {
+    const request = removeAvatar().unwrap();
+    report(request);
+    await request.catch(() => undefined);
+    setAsking(false);
   };
 
   return (
@@ -51,6 +45,7 @@ export function DesignPage() {
           wide
           title={t('settings.design.colorTitle')}
           hint={t('settings.design.colorHint')}
+          note={t('settings.deviceOnly')}
           control={
             <Box sx={{ display: 'flex', flexDirection: { xs: 'row', sm: 'row-reverse' }, alignItems: 'center', gap: 1.5 }}>
               <Box
@@ -86,6 +81,23 @@ export function DesignPage() {
             </Box>
           }
         />
+        <SettingRow
+          title={t('settings.profile.picture')}
+          hint={t('settings.profile.pictureHint')}
+          control={
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <AvatarImage src={settings?.avatar_path} still sx={{ width: 48, height: 48, borderRadius: 1.5 }} />
+              <Button
+                variant="outlined"
+                color="error"
+                disabled={!settings?.avatar_path}
+                onClick={() => setAsking(true)}
+              >
+                {t('common.delete')}
+              </Button>
+            </Box>
+          }
+        />
       </SettingGroup>
       <SettingGroup title={t('settings.design.particlesTitle')} hint={t('settings.design.particlesHint')}>
         <PreviewGrid>
@@ -108,7 +120,7 @@ export function DesignPage() {
               label={t(`profileBackground.${id}`)}
               preview={<ProfileBackground id={id} dimmed={false} />}
               selected={id === (settings?.profile_background ?? 'none')}
-              onSelect={() => choose({ profile_background: id })}
+              onSelect={() => save({ profile_background: id })}
             />
           ))}
         </PreviewGrid>
@@ -122,25 +134,26 @@ export function DesignPage() {
               preview={
                 <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <AvatarFrame id={id}>
-                    {settings?.avatar_path ? (
-                      <AvatarImage src={settings.avatar_path} sx={AVATAR_PREVIEW_SX} />
-                    ) : (
-                      <Box sx={AVATAR_PREVIEW_SX} />
-                    )}
+                    <AvatarImage src={settings?.avatar_path} sx={AVATAR_PREVIEW_SX} />
                   </AvatarFrame>
                 </Box>
               }
               selected={id === (settings?.profile_avatar_frame ?? 'none')}
-              onSelect={() => choose({ profile_avatar_frame: id })}
+              onSelect={() => save({ profile_avatar_frame: id })}
             />
           ))}
         </PreviewGrid>
       </SettingGroup>
-      {error && (
-        <Alert severity="error" sx={{ position: 'sticky', bottom: { xs: 88, sm: 16 }, mt: 2 }}>
-          {error}
-        </Alert>
-      )}
+      <ConfirmDialog
+        open={asking}
+        title={t('settings.profile.pictureDelete')}
+        text={t('settings.profile.pictureDeleteText')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.delete')}
+        pending={removing}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void remove()}
+      />
     </>
   );
 }

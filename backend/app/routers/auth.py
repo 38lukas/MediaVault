@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.attempts import client_address, limit_sign_ups, limited_password_check
 from app.core.database import get_db
 from app.core.security import (
     burn_password_check,
@@ -14,6 +15,7 @@ from app.core.security import (
     hash_password,
     password_problem,
     username_problem,
+    username_taken,
 )
 from app import models, schemas
 
@@ -40,7 +42,11 @@ def _clean_credentials(credentials: schemas.LoginRequest) -> tuple[str, str]:
 
 
 @router.post("/register", response_model=schemas.TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(credentials: schemas.RegisterRequest, db: Session = Depends(get_db)):
+def register(
+    credentials: schemas.RegisterRequest,
+    db: Session = Depends(get_db),
+    address: str | None = Depends(client_address),
+):
     """Create a new account with a hashed password and log it in."""
     username, password = _clean_credentials(credentials)
 
@@ -48,8 +54,8 @@ def register(credentials: schemas.RegisterRequest, db: Session = Depends(get_db)
     if problem:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
 
-    taken = db.query(models.User).filter(models.User.username == username).first()
-    if taken is not None:
+    limit_sign_ups(address)
+    if username_taken(db, username):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username is already taken")
 
     user = models.User(
@@ -68,15 +74,24 @@ def register(credentials: schemas.RegisterRequest, db: Session = Depends(get_db)
 
 
 @router.post("/login", response_model=schemas.TokenResponse)
-def login(credentials: schemas.LoginRequest, db: Session = Depends(get_db)):
+def login(
+    credentials: schemas.LoginRequest,
+    db: Session = Depends(get_db),
+    address: str | None = Depends(client_address),
+):
     """Log in with username/password and get a bearer token. Unknown usernames are rejected."""
     username, password = _clean_credentials(credentials)
 
     user = db.query(models.User).filter(models.User.username == username).first()
-    if user is None:
-        burn_password_check(password)
+
+    def password_matches() -> bool:
+        if user is None:
+            burn_password_check(password)
+            return False
+        return check_user_password(user, password)
+
     # Same message for unknown user and wrong password, so logins don't reveal usernames.
-    if user is None or not check_user_password(user, password):
+    if not limited_password_check("login", username, address, password_matches):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",

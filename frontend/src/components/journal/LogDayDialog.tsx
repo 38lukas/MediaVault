@@ -23,8 +23,8 @@ import {
   Typography,
   type PopoverActions,
 } from '@mui/material';
-import { sanitizeIntegerInput } from '@/components/media/mediaModal/constants';
-import { StatusLabel } from '@/components/common/StatusLabel';
+import { sanitizeIntegerInput, skipToMinutes } from '@/components/media/mediaModal/constants';
+import { EmptyState } from '@/components/common/EmptyState';
 import {
   AddIcon,
   ArrowBackIcon,
@@ -35,15 +35,16 @@ import {
   SearchIcon,
 } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { useLocale, useT } from '@/i18n';
-import { mediaTypeLabel } from '@/i18n/labels';
+import { statusLabel } from '@/i18n/labels';
 import { useUpdateMediaEntryMutation } from '@/redux/api';
 import { isGameType, matchesStatusFilter, mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
-import { EntryCover } from './EntryCover';
-import { isLogged, withDay } from './logEntry';
+import { EntrySummary } from './EntrySummary';
+import { isLogged, statusAfterLog, withDay } from './logEntry';
 
 const MAX_RESULTS = 50;
 const MAX_DAY_MINUTES = 24 * 60; // Mirrors the backend limit.
@@ -60,34 +61,6 @@ function rankForLogging(items: MediaItem[]): MediaItem[] {
     .map((entry) => entry.item);
 }
 
-function EntrySummary({ item, coverWidth }: { item: MediaItem; coverWidth: number }) {
-  const t = useT();
-  const title = mediaDisplayTitle(item);
-  return (
-    <>
-      <EntryCover src={item.poster_path} title={title} width={coverWidth} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="body2" noWrap title={title} sx={{ fontWeight: 600, lineHeight: 1.4 }}>
-          {title}
-        </Typography>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            fontSize: '0.75rem',
-            lineHeight: 1.5,
-            color: 'text.secondary',
-          }}
-        >
-          {mediaTypeLabel(t, item.media_type)}
-          <StatusLabel status={item.status} />
-        </Box>
-      </Box>
-    </>
-  );
-}
-
 interface LogDayDialogProps {
   open: boolean;
   dateKey: string;
@@ -97,7 +70,9 @@ interface LogDayDialogProps {
   items: MediaItem[];
   onDateChange: (key: string) => void;
   onReload: () => Promise<unknown>;
-  onLogged: (saved: MediaItem, key: string) => void;
+  onLogged: (saved: MediaItem, before: MediaItem) => void;
+  // The title is not in the library yet: add it, already logged on this day.
+  onAddTitle: (title: string) => void;
   onClose: () => void;
   onExited: () => void;
 }
@@ -112,6 +87,7 @@ export function LogDayDialog({
   onDateChange,
   onReload,
   onLogged,
+  onAddTitle,
   onClose,
   onExited,
 }: LogDayDialogProps) {
@@ -145,6 +121,7 @@ export function LogDayDialog({
   const tooLong = isGame && amount > MAX_DAY_MINUTES;
   const alreadyLogged = selected != null && !saveState.isSuccess && isLogged(selected, dateKey);
   const dateAllowed = dateKey >= MIN_DATE && dateKey <= todayKey;
+  const newStatus = selected ? statusAfterLog(selected) : undefined;
   const canSave = selected != null && dateAllowed && !tooLong && !alreadyLogged;
 
   // The two steps differ in height; keep the popover inside the window.
@@ -177,6 +154,8 @@ export function LogDayDialog({
     if (!saveState.isLoading) onClose();
   };
 
+  useCloseOnBack(open, close);
+
   const handleSearchKey = (event: KeyboardEvent) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -203,7 +182,7 @@ export function LogDayDialog({
         body: withDay(selected, dateKey, amount),
         expectedUpdatedAt: selected.updated_at,
       }).unwrap();
-      onLogged(saved, dateKey);
+      onLogged(saved, selected);
     } catch (error) {
       if ((error as { status?: unknown }).status !== 412) {
         setErrorText(getApiErrorMessage(error, t('journal.log.failed'), t));
@@ -235,12 +214,15 @@ export function LogDayDialog({
   let amountFields: ReactNode = null;
   if (isGame) {
     amountFields = (
-      <Stack direction="row" spacing={1}>
+      <Stack data-playtime direction="row" spacing={1}>
         <TextField
           autoFocus
           value={hours}
           error={tooLong}
-          onChange={(e) => setHours(sanitizeIntegerInput(e.target.value).slice(0, 2))}
+          onChange={(e) => {
+            setHours(sanitizeIntegerInput(e.target.value).slice(0, 2));
+            skipToMinutes(e.target);
+          }}
           slotProps={{
             htmlInput: numberInput(t('modal.playtimeHours')),
             input: unit(t('details.hoursUnit')),
@@ -341,11 +323,9 @@ export function LogDayDialog({
           </>
         )}
       </Box>
-      {isMobile && (
-        <IconButton aria-label={t('common.close')} onClick={close} edge="end">
-          <CloseIcon />
-        </IconButton>
-      )}
+      <IconButton aria-label={t('common.close')} onClick={close} edge="end" size={isMobile ? 'medium' : 'small'}>
+        <CloseIcon fontSize={isMobile ? 'medium' : 'small'} />
+      </IconButton>
     </Stack>
   );
 
@@ -442,9 +422,15 @@ export function LogDayDialog({
           );
         })}
         {results.length === 0 && (
-          <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', py: 4 }}>
-            {t('journal.log.noMatch')}
-          </Typography>
+          <EmptyState
+            small
+            title={t(items.length === 0 ? 'lists.libraryEmpty' : 'journal.log.noMatch')}
+            action={
+              <Button variant="outlined" startIcon={<AddIcon />} onClick={() => onAddTitle(query.trim())}>
+                {query.trim() ? t('journal.log.addTitle', { title: query.trim() }) : t('modal.addMedia')}
+              </Button>
+            }
+          />
         )}
       </Box>
     </>
@@ -501,6 +487,17 @@ export function LogDayDialog({
                 : t('journal.log.tooLong')}
           </Typography>
         )}
+        {(isGame || newStatus !== selected.status) && (
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
+            {[
+              isGame && t(selected.playtime_synced ? 'journal.log.steamTotal' : 'journal.log.countsToTotal'),
+              newStatus !== selected.status &&
+                t('journal.log.newStatus', { status: statusLabel(t, newStatus ?? '') }),
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          </Typography>
+        )}
       </Box>
     </Stack>
   );
@@ -555,7 +552,7 @@ export function LogDayDialog({
             borderRadius: 2,
             backgroundColor: palette.surfaceElevated,
             border: `1px solid ${palette.borderMuted}`,
-            boxShadow: '0 16px 48px rgba(0,0,0,0.6)',
+            boxShadow: palette.shadowFloating,
           },
         },
       }}

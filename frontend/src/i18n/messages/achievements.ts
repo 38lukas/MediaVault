@@ -10,7 +10,6 @@ export const achievementsMessages = {
   'achievements.xp': { en: '{points} XP', de: '{points} XP' },
   'achievements.toNextLevel': { en: '{points} XP to level {level}', de: 'Noch {points} XP bis Level {level}' },
   'achievements.unlockedCount': { en: '{unlocked} / {total} unlocked', de: '{unlocked} / {total} freigeschaltet' },
-  'achievements.complete': { en: '{percent}% complete', de: '{percent} % geschafft' },
   'achievements.bonusStars': { en: 'Bonus stars', de: 'Bonussterne' },
   'achievements.starHint': {
     en: 'Endless: a bonus star every +{step}',
@@ -57,10 +56,9 @@ export const achievementsMessages = {
   'achievements.help.xpTitle': { en: 'How you earn XP', de: 'So sammelst du XP' },
   'achievements.help.xpActivity': { en: 'From your library', de: 'Aus deiner Bibliothek' },
   'achievements.help.xpFinished': { en: 'Finished title', de: 'Abgeschlossener Titel' },
-  'achievements.help.xpJournal': { en: 'Journal day', de: 'Tagebuch-Tag' },
+  'achievements.help.xpJournal': { en: 'Journal day', de: 'Tagebuchtag' },
   'achievements.help.xpPerTier': { en: 'Per unlocked tier', de: 'Pro freigeschalteter Stufe' },
   'achievements.help.star': { en: 'Bonus star', de: 'Bonusstern' },
-  'achievements.help.xpYours': { en: 'Your XP', de: 'Deine XP' },
   'achievements.help.xpSource.finished': { en: 'Finished', de: 'Abgeschlossen' },
   'achievements.help.xpSource.journal': { en: 'Journal', de: 'Tagebuch' },
   'achievements.help.xpSource.tiers': { en: 'Achievements', de: 'Erfolge' },
@@ -112,12 +110,12 @@ export const achievementsMessages = {
     de: 'Sie zählen nicht zum {completion}.',
   },
   'achievements.help.almost': {
-    en: 'The achievements closest to their next tier.',
-    de: 'Die Erfolge, die ihrer nächsten Stufe am nächsten sind.',
+    en: 'The achievements that need the least for their next tier.',
+    de: 'Hier fehlt bis zur nächsten Stufe am wenigsten.',
   },
   'achievements.secretsFound': { en: '{found} of {total} secrets found', de: '{found} von {total} Geheimnissen gefunden' },
   'achievements.seasonRunning': { en: 'Running', de: 'Läuft' },
-  'achievements.seasonClosed': { en: 'Closed', de: 'Abgeschlossen' },
+  'achievements.seasonClosed': { en: 'Closed', de: 'Vorbei' },
   'achievements.tierProgress': { en: 'Tier {tier} of {tiers}', de: 'Stufe {tier} von {tiers}' },
   'achievements.rarity': { en: 'Rarity', de: 'Seltenheit' },
 
@@ -126,6 +124,7 @@ export const achievementsMessages = {
   'achievementUnit.days': { en: '{count} days', de: '{count} Tage' },
   'achievementUnit.days_one': { en: '1 day', de: '1 Tag' },
   'achievementUnit.years': { en: '{count} years', de: '{count} Jahre' },
+  'achievementUnit.years_one': { en: '1 year', de: '1 Jahr' },
 
   'rarity.Bronze': { en: 'Bronze', de: 'Bronze' },
   'rarity.Silver': { en: 'Silver', de: 'Silber' },
@@ -191,6 +190,7 @@ export const achievementsMessages = {
   'achievement.library_size.3': { en: 'Treasure Keeper', de: 'Schatzhüter' },
   'achievement.library_size.4': { en: 'The Great Vault', de: 'Der große Tresor' },
   'achievement.favorites.desc': { en: 'Mark {count} titles as favorites', de: 'Markiere {count} Titel als Favorit' },
+  'achievement.favorites.desc_one': { en: 'Mark a title as a favorite', de: 'Markiere einen Titel als Favorit' },
   'achievement.favorites.0': { en: 'Soft Spot', de: 'Schwäche' },
   'achievement.favorites.1': { en: 'Heart Collection', de: 'Herzenssammlung' },
   'achievement.favorites.2': { en: 'Hall of Fame', de: 'Ruhmeshalle' },
@@ -205,6 +205,10 @@ export const achievementsMessages = {
   'achievement.all_rounder.desc': {
     en: 'Finish {count} of every kind: games, movies, series, anime and books',
     de: 'Schließe von jeder Art {count} ab: Spiele, Filme, Serien, Anime und Bücher',
+  },
+  'achievement.all_rounder.desc_one': {
+    en: 'Finish one of every kind: a game, a movie, a series, an anime and a book',
+    de: 'Schließe von jeder Art etwas ab: ein Spiel, einen Film, eine Serie, einen Anime und ein Buch',
   },
   'achievement.all_rounder.0': { en: 'Dabbler', de: 'Schnupperer' },
   'achievement.all_rounder.1': { en: 'All-Rounder', de: 'Allrounder' },
@@ -240,7 +244,7 @@ export const achievementsMessages = {
   'achievement.hours_watch.4': { en: 'Screen Spirit', de: 'Bildschirmgeist' },
 
   // Dedication
-  'achievement.streak.desc': { en: 'Keep a journal streak of {count} days', de: 'Halte eine Journal-Serie von {count} Tagen' },
+  'achievement.streak.desc': { en: 'Log something {count} days in a row', de: 'Trage {count} Tage am Stück etwas ein' },
   'achievement.streak.0': { en: 'On a Roll', de: 'Im Flow' },
   'achievement.streak.1': { en: 'Habit Formed', de: 'Gewohnheitstier' },
   'achievement.streak.2': { en: 'Unstoppable', de: 'Unaufhaltsam' },
@@ -270,6 +274,10 @@ export const achievementsMessages = {
   'achievement.ratings.3': { en: 'Senior Critic', de: 'Chefkritiker' },
   'achievement.ratings.4': { en: 'The Final Word', de: 'Das letzte Wort' },
   'achievement.perfect_scores.desc': { en: 'Give {count} titles a perfect score', de: 'Gib {count} Titeln die Höchstwertung' },
+  'achievement.perfect_scores.desc_one': {
+    en: 'Give a title a perfect score',
+    de: 'Gib einem Titel die Höchstwertung',
+  },
   'achievement.perfect_scores.0': { en: 'Masterpiece', de: 'Meisterwerk' },
   'achievement.perfect_scores.1': { en: 'Ten out of Ten', de: 'Zehn von Zehn' },
   'achievement.perfect_scores.2': { en: 'Easily Impressed', de: 'Leicht zu beeindrucken' },
@@ -305,6 +313,10 @@ export const achievementsMessages = {
   'achievement.classics.3': { en: 'Antique', de: 'Antiquität' },
   'achievement.classics.4': { en: 'Timeless', de: 'Zeitlos' },
   'achievement.fresh.desc': { en: 'Finish {count} titles in their release year', de: 'Schließe {count} Titel in ihrem Erscheinungsjahr ab' },
+  'achievement.fresh.desc_one': {
+    en: 'Finish a title in its release year',
+    de: 'Schließe einen Titel in seinem Erscheinungsjahr ab',
+  },
   'achievement.fresh.0': { en: 'Day One', de: 'Day One' },
   'achievement.fresh.1': { en: 'Early Adopter', de: 'Early Adopter' },
   'achievement.fresh.2': { en: 'Trendsetter', de: 'Trendsetter' },
@@ -316,7 +328,7 @@ export const achievementsMessages = {
   'achievement.franchise.3': { en: 'Lore Keeper', de: 'Hüter der Lore' },
   'achievement.creator.desc': {
     en: 'Finish {count} titles by the same director, creator, studio or author',
-    de: 'Schließe {count} Titel derselben Regie, Studios oder Autorschaft ab',
+    de: 'Schließe {count} Titel von derselben Person oder demselben Studio ab',
   },
   'achievement.creator.0': { en: 'Recognizable Style', de: 'Wiedererkennungswert' },
   'achievement.creator.1': { en: 'Patron', de: 'Mäzen' },
@@ -331,7 +343,7 @@ export const achievementsMessages = {
   // Secrets: name, goal and a cryptic hint shown while still locked.
   'achievement.harsh.desc': { en: 'Give a title the lowest possible rating', de: 'Gib einem Titel die schlechteste Wertung' },
   'achievement.harsh.0': { en: 'Ouch.', de: 'Autsch.' },
-  'achievement.harsh.hint': { en: 'Not everything deserves a star.', de: 'Nicht alles verdient einen Stern.' },
+  'achievement.harsh.hint': { en: 'Not everything deserves applause.', de: 'Nicht alles verdient Applaus.' },
   'achievement.pile_of_shame.desc': {
     en: 'Have {count} titles waiting in your backlog, wishlist or watchlist',
     de: 'Habe {count} Titel im Backlog, auf der Wunsch- oder Merkliste',
@@ -341,9 +353,15 @@ export const achievementsMessages = {
   'achievement.new_year.desc': { en: "Log something on New Year's Day", de: 'Trage an Neujahr etwas ein' },
   'achievement.new_year.0': { en: 'Fresh Start', de: 'Guter Vorsatz' },
   'achievement.new_year.hint': { en: 'Start the year the right way.', de: 'Starte das Jahr richtig.' },
-  'achievement.holidays.desc': { en: 'Log something between 24 and 26 December', de: 'Trage zwischen dem 24. und 26. Dezember etwas ein' },
+  'achievement.holidays.desc': {
+    en: 'Log something between December 24 and 26',
+    de: 'Trage zwischen dem 24. und 26. Dezember etwas ein',
+  },
   'achievement.holidays.0': { en: 'Holiday Binge', de: 'Festtagsmarathon' },
-  'achievement.holidays.hint': { en: 'Somewhere between cookies and presents…', de: 'Irgendwo zwischen Plätzchen und Geschenken …' },
+  'achievement.holidays.hint': {
+    en: 'Somewhere between cookies and presents…',
+    de: 'Irgendwo zwischen Plätzchen und Geschenken…',
+  },
   'achievement.comeback.desc': {
     en: 'Return to a title more than a year after you last logged it',
     de: 'Kehre zu einem Titel zurück, den du über ein Jahr nicht eingetragen hast',
@@ -352,10 +370,10 @@ export const achievementsMessages = {
   'achievement.comeback.hint': { en: 'Old flames sometimes rekindle.', de: 'Alte Liebe rostet nicht.' },
   'achievement.sunk_cost.desc': { en: 'Drop a game after more than 50 hours', de: 'Brich ein Spiel nach über 50 Stunden ab' },
   'achievement.sunk_cost.0': { en: 'Sunk Cost', de: 'Versunkene Kosten' },
-  'achievement.sunk_cost.hint': { en: 'You came so far… and then?', de: 'So weit gekommen … und dann?' },
+  'achievement.sunk_cost.hint': { en: 'You came so far… and then?', de: 'So weit gekommen… und dann?' },
   'achievement.guilty_pleasure.desc': {
-    en: 'Rewatch or replay a title you rated two stars or lower',
-    de: 'Schau oder spiel einen Titel erneut, den du mit höchstens zwei Sternen bewertet hast',
+    en: 'Rewatch or replay a title you rated “Disappointing” or lower',
+    de: 'Schau oder spiel einen Titel erneut, den du mit „Enttäuschend“ oder schlechter bewertet hast',
   },
   'achievement.guilty_pleasure.0': { en: 'Guilty Pleasure', de: 'Heimliches Vergnügen' },
   'achievement.guilty_pleasure.hint': { en: "You know it's bad. You do it anyway.", de: 'Du weißt, dass es schlecht ist. Trotzdem.' },
@@ -385,11 +403,11 @@ export const achievementsMessages = {
   'achievement.friday_13th.hint': { en: 'An unlucky day calls for a scary pick.', de: 'Ein Unglückstag verlangt nach Grusel.' },
   'achievement.media_mix.desc': {
     en: 'Log {count} different media types on the same day',
-    de: 'Trage am selben Tag {count} verschiedene Medienarten ein',
+    de: 'Trage am selben Tag {count} verschiedene Medientypen ein',
   },
   'achievement.media_mix.0': { en: 'Media Mixtape', de: 'Medien-Mixtape' },
   'achievement.media_mix.hint': { en: 'A little bit of everything, all at once.', de: 'Von allem ein bisschen, alles auf einmal.' },
-  'achievement.leap_day.desc': { en: 'Log something on 29 February', de: 'Trage am 29. Februar etwas ein' },
+  'achievement.leap_day.desc': { en: 'Log something on February 29', de: 'Trage am 29. Februar etwas ein' },
   'achievement.leap_day.0': { en: 'Once Every Four Years', de: 'Alle vier Jahre' },
   'achievement.grand_finale.desc': {
     en: 'Finish a game, a movie, a series, an anime and a book on the same day',
@@ -406,9 +424,12 @@ export const achievementsMessages = {
   'achievement.night_owl.desc': { en: 'Open MediaVault between 2 and 5 a.m.', de: 'Öffne MediaVault zwischen 2 und 5 Uhr nachts' },
   'achievement.night_owl.0': { en: 'Night Owl', de: 'Nachteule' },
   'achievement.night_owl.hint': { en: "Some things only show when others sleep.", de: 'Manches zeigt sich nur, wenn andere schlafen.' },
-  'achievement.mirror.desc': { en: 'Admire your own avatar for a while', de: 'Bewundere eine Weile deinen eigenen Avatar' },
+  'achievement.mirror.desc': {
+    en: 'Admire your own profile picture for a while',
+    de: 'Bewundere eine Weile dein eigenes Profilbild',
+  },
   'achievement.mirror.0': { en: 'Mirror, Mirror', de: 'Spieglein, Spieglein' },
-  'achievement.mirror.hint': { en: 'Who is the fairest of them all?', de: 'Wer ist der/die Schönste im ganzen Land?' },
+  'achievement.mirror.hint': { en: 'Who is the fairest of them all?', de: 'Wer ist im ganzen Land am schönsten?' },
   'achievement.curious.desc': { en: 'Keep knocking on a locked secret', de: 'Klopfe immer wieder an ein verschlossenes Geheimnis' },
   'achievement.curious.0': { en: 'Curiosity', de: 'Neugierde' },
   'achievement.curious.hint': { en: 'Locked doors invite knocking.', de: 'Verschlossene Türen laden zum Klopfen ein.' },
@@ -447,21 +468,27 @@ export const achievementsMessages = {
   'achievement.konami.hint': { en: '↑ ↑ ↓ ↓ … you know the rest.', de: '↑ ↑ ↓ ↓ … den Rest kennst du.' },
 
   // Seasons (one set per year)
-  'achievement.year_finished.desc': { en: 'Finish {count} titles in {year}', de: 'Schließe {year} {count} Titel ab' },
+  'achievement.year_finished.desc': {
+    en: 'Finish {count} titles in {year}',
+    de: 'Schließe {count} Titel im Jahr {year} ab',
+  },
   'achievement.year_finished.0': { en: 'Monthly', de: 'Monatlich' },
   'achievement.year_finished.1': { en: 'Fortnightly', de: 'Alle zwei Wochen' },
   'achievement.year_finished.2': { en: 'Weekly', de: 'Wöchentlich' },
   'achievement.year_finished.3': { en: 'Centurion', de: 'Zenturio' },
   'achievement.year_finished.4': { en: 'Full Throttle', de: 'Vollgas' },
-  'achievement.year_days.desc': { en: 'Log on {count} days in {year}', de: 'Trage {year} an {count} Tagen etwas ein' },
+  'achievement.year_days.desc': {
+    en: 'Log on {count} days in {year}',
+    de: 'Trage im Jahr {year} an {count} Tagen etwas ein',
+  },
   'achievement.year_days.0': { en: 'Checked In', de: 'Eingecheckt' },
   'achievement.year_days.1': { en: 'Regular Visitor', de: 'Regelmäßig dabei' },
   'achievement.year_days.2': { en: 'Most Days', de: 'Meistens da' },
   'achievement.year_days.3': { en: 'Nearly Always', de: 'Fast immer' },
   'achievement.year_days.4': { en: 'Every Single Day', de: 'Jeden einzelnen Tag' },
   'achievement.year_variety.desc': {
-    en: 'Finish all {count} media types in {year}',
-    de: 'Schließe {year} alle {count} Medienarten ab',
+    en: 'Finish a title of all {count} media types in {year}',
+    de: 'Schließe im Jahr {year} Titel aller {count} Medientypen ab',
   },
   'achievement.year_variety.0': { en: 'Full House', de: 'Volles Haus' },
 } satisfies Messages;

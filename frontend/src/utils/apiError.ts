@@ -1,78 +1,32 @@
-import type { SerializedError } from '@reduxjs/toolkit';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
-import type { TFunction } from '@/i18n';
+import { type TFunction, type TranslateParams } from '@/i18n';
+import { errorMessages } from '@/i18n/messages/errors';
 
-// Extract a user-facing message from an RTK Query / fetchBaseQuery error.
-// Server `detail` texts are shown as sent; t translates the network error.
+type ErrorKey = keyof typeof errorMessages;
+
+// Server texts and their variable parts, e.g. "Password must be at least {count} characters".
+const KNOWN_DETAILS = (Object.keys(errorMessages) as ErrorKey[]).map((key) => {
+  const [first, ...rest] = errorMessages[key].en
+    .split(/\{(\w+)\}/)
+    .map((part, index) => (index % 2 ? `(?<${part}>.+)` : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  return { key, pattern: new RegExp(`^${first}${rest.join('')}$`) };
+});
+
+// User-facing message for a failed request: the server's own text in the UI language when it is a known one
+// (i18n/messages/errors.ts), otherwise the caller's fallback, which should say what did not work.
 export function getApiErrorMessage(error: unknown, fallback: string, t: TFunction): string {
-  if (!error || typeof error !== 'object') return fallback;
-  const NETWORK_UNAVAILABLE_MESSAGE = t('common.networkError');
+  if (!isFetchBaseQueryError(error)) return fallback;
+  if (error.status === 'FETCH_ERROR' || error.status === 'TIMEOUT_ERROR') return t('common.networkError');
 
-  if (isFetchBaseQueryError(error)) {
-    if (error.status === 'FETCH_ERROR' || error.status === 'TIMEOUT_ERROR') {
-      return NETWORK_UNAVAILABLE_MESSAGE;
-    }
-
-    const fromData = messageFromData(error.data);
-    if (fromData) return fromData;
-
-    if ('error' in error && typeof error.error === 'string' && error.error.trim()) {
-      return error.error;
-    }
+  const detail = (error.data as { detail?: unknown } | null | undefined)?.detail;
+  if (typeof detail !== 'string') return fallback;
+  for (const { key, pattern } of KNOWN_DETAILS) {
+    const match = pattern.exec(detail.trim());
+    if (match) return t(key, match.groups as TranslateParams | undefined);
   }
-
-  if (isSerializedError(error) && error.message?.trim()) {
-    if (isFailedFetchMessage(error.message)) {
-      return NETWORK_UNAVAILABLE_MESSAGE;
-    }
-    return error.message;
-  }
-
   return fallback;
 }
 
-// Detect browser "failed to fetch" / network error messages
-function isFailedFetchMessage(message: string): boolean {
-  const lower = message.toLowerCase();
-  return lower.includes('failed to fetch') || lower.includes('networkerror');
-}
-
-// Narrow unknown errors to FetchBaseQueryError
-function isFetchBaseQueryError(error: object): error is FetchBaseQueryError {
-  return 'status' in error;
-}
-
-// Narrow unknown errors to SerializedError
-function isSerializedError(error: object): error is SerializedError {
-  return 'message' in error || 'name' in error || 'code' in error || 'stack' in error;
-}
-
-// Read FastAPI-style detail or a plain string from response data
-function messageFromData(data: unknown): string | null {
-  if (data == null) return null;
-
-  if (typeof data === 'string') {
-    const trimmed = data.trim();
-    return trimmed || null;
-  }
-
-  if (typeof data !== 'object' || !('detail' in data)) return null;
-
-  const detail = (data as { detail: unknown }).detail;
-  if (detail == null) return null;
-
-  if (typeof detail === 'string') {
-    const trimmed = detail.trim();
-    return trimmed || null;
-  }
-
-  if (Array.isArray(detail) && detail.length > 0) {
-    const first = detail[0];
-    if (typeof first === 'object' && first !== null && 'msg' in first) {
-      return String((first as { msg: unknown }).msg);
-    }
-    return String(first);
-  }
-
-  return String(detail);
+function isFetchBaseQueryError(error: unknown): error is FetchBaseQueryError {
+  return typeof error === 'object' && error !== null && 'status' in error;
 }

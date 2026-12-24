@@ -19,6 +19,11 @@ export const palette = {
   fieldBg: 'rgba(255,255,255,0.03)',
   selectedBg: 'rgba(255,255,255,0.12)',
   footerBg: 'rgba(0,0,0,0.2)',
+  textSecondary: 'rgba(255,255,255,0.7)', // same as MUI's text.secondary
+  // Least important text; anything darker is hard to read.
+  textTertiary: 'rgba(255,255,255,0.55)',
   textDisabled: 'rgba(255,255,255,0.3)',
   textOnDark: '#fff',
+  // Popovers, tooltips and bars floating above the page.
+  shadowFloating: '0 12px 32px rgba(0,0,0,0.5)',
 } as const;

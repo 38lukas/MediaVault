@@ -40,10 +40,14 @@ export function useAppPreload(username: string | null, viewingAs: string | null)
     const run = async () => {
       const tasks: { step: PreloadStep; request: PromiseLike<unknown> & { unsubscribe: () => void } }[] = [
         { step: 'settings', request: dispatch(userEndpoints.endpoints.getUserSettings.initiate()) },
+        { step: 'settings', request: dispatch(userEndpoints.endpoints.getOwnSettings.initiate()) },
         { step: 'entries', request: dispatch(entriesEndpoints.endpoints.getMediaEntries.initiate()) },
         { step: 'profile', request: dispatch(profileEndpoints.endpoints.getProfileStats.initiate()) },
         { step: 'lists', request: dispatch(listsEndpoints.endpoints.getMediaLists.initiate()) },
         { step: 'friends', request: dispatch(friendsEndpoints.endpoints.getFriends.initiate()) },
+        ...(viewingAs
+          ? []
+          : [{ step: 'friends' as const, request: dispatch(friendsEndpoints.endpoints.getFollowers.initiate()) }]),
       ];
       subscriptions.push(...tasks.map((task) => task.request));
 

@@ -4,8 +4,7 @@ import { Box, Chip, IconButton, InputAdornment, TextField } from '@mui/material'
 import { PillSelect } from '@/components/common/PillSelect';
 import { useT } from '@/i18n';
 import { CloseIcon, SearchIcon } from '@/lib/icons';
-import { palette } from '@/lib/palette';
-import { CONTROL_HEIGHT, OUTLINED_SELECTED, TAB_IDLE } from '@/lib/theme';
+import { CONTROL_HEIGHT, OUTLINED_SELECTED, panelSx, TAB_IDLE } from '@/lib/theme';
 import { type Filter, type Sort } from './filters';
 
 export function Toolbar({
@@ -34,9 +33,7 @@ export function Toolbar({
     <Box
       sx={{
         p: { xs: 1.5, sm: 2 },
-        borderRadius: 2,
-        border: `1px solid ${palette.border}`,
-        backgroundColor: palette.surface,
+        ...panelSx,
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',

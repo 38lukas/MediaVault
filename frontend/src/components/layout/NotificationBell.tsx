@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge, Box, Button, ButtonBase, IconButton, Popover, Tooltip, Typography } from '@mui/material';
+import { EmptyState } from '@/components/common/EmptyState';
 import { Unfold } from '@/components/common/Unfold';
 import { CloseIcon, NotificationsOutlinedIcon, SettingsIcon, TYPE_FILTER_ICONS } from '@/lib/icons';
 import { useLocale, useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
+import { replaceOverlayEntry, useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { notificationsEndpoints } from '@/redux/api/notificationsEndpoints';
 import {
@@ -164,7 +166,7 @@ export function NotificationBell() {
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [checking, setChecking] = useState(false);
-  const { data, refetch } = useGetNotificationsQuery(undefined, {
+  const { data, isLoading, refetch } = useGetNotificationsQuery(undefined, {
     skip: !username || viewingAs != null,
     pollingInterval: checking ? CHECKING_POLL_MS : IDLE_POLL_MS,
   });
@@ -173,6 +175,11 @@ export function NotificationBell() {
   // Rows folding away; one that could not be removed unfolds again.
   const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
   const [loadEntries] = useLazyGetMediaEntriesQuery();
+  const close = () => {
+    setAnchor(null);
+    refetch();
+  };
+  useCloseOnBack(anchor != null, close);
   // The server only says that a search has started, not when it is done.
   if (data?.checking && !checking) setChecking(true);
   useEffect(() => {
@@ -181,14 +188,12 @@ export function NotificationBell() {
     return () => window.clearTimeout(timer);
   }, [checking]);
 
+  // Keeps the place of the bell, so the navigation beside it does not move.
+  if (isLoading) return <Box sx={{ width: 40, height: 40 }} />;
   // Also covers a backend that does not know notifications yet.
   if (!data || viewingAs) return null;
 
   const label = data.unread > 0 ? t('notifications.unread', { count: data.unread }) : t('notifications.title');
-  const close = () => {
-    setAnchor(null);
-    refetch();
-  };
   const remove = async (items: AppNotification[], id?: number) => {
     const ids = new Set(items.map((item) => item.id));
     setLeaving((current) => new Set([...current, ...ids]));
@@ -272,6 +277,8 @@ export function NotificationBell() {
               component={Link}
               href="/settings?page=notifications"
               aria-label={t('nav.settings')}
+              replace
+              onNavigate={replaceOverlayEntry}
               onClick={close}
               sx={{ color: 'text.secondary' }}
             >
@@ -280,12 +287,7 @@ export function NotificationBell() {
           </Tooltip>
         </Box>
         {data.items.length === 0 ? (
-          <Box sx={{ px: 1, pt: 2, pb: 3, textAlign: 'center' }}>
-            <Typography sx={{ fontWeight: 600 }}>{t('notifications.empty')}</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {t('notifications.emptyHint')}
-            </Typography>
-          </Box>
+          <EmptyState small title={t('notifications.empty')} text={t('notifications.emptyHint')} />
         ) : (
           data.items.map((item) => (
             <Unfold key={item.id} open={!leaving.has(item.id)}>

@@ -14,6 +14,8 @@ import {
   type IgdbGameSearchResult,
 } from '@/redux/api';
 import { useT } from '@/i18n';
+import { coverFetchErrorMessage } from '../coverFetchError';
+import { SearchFailed } from './SearchFailed';
 
 const SEARCH_DEBOUNCE_MS = 400;
 // Listbox padding is 8px on each end; a single-line option is 36px.
@@ -29,6 +31,7 @@ interface IgdbGameSearchProps {
   onTitleChange: (title: string, hadSelection: boolean) => void;
   onSelectionChange: (game: IgdbGameSearchResult | null, loading: boolean) => void;
   onGameLoaded: (game: IgdbGameLookup) => void;
+  // Loading the picked title failed; a failed search shows in the dropdown.
   onError: (error: unknown) => void;
   // Extra control shown inside the input on the right (e.g. the rename toggle).
   titleAction?: ReactNode;
@@ -58,6 +61,7 @@ export function IgdbGameSearch({
   // From the first keystroke on, so waiting never looks like "nothing found".
   const [isSearching, setIsSearching] = useState(false);
   const [searchedQuery, setSearchedQuery] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<unknown>(null);
   const searchRequestIdRef = useRef(0);
   const detailRequestIdRef = useRef(0);
   const detailRequestRef = useRef<ReturnType<typeof fetchGame> | null>(null);
@@ -84,6 +88,7 @@ export function IgdbGameSearch({
           if (requestId !== searchRequestIdRef.current) return;
           setResults(matches);
           setSearchedQuery(query);
+          setSearchError(null);
         })
         .catch((error: unknown) => {
           if (
@@ -94,7 +99,7 @@ export function IgdbGameSearch({
             return;
           }
           setResults([]);
-          onError(error);
+          setSearchError(error);
         })
         .finally(() => {
           if (requestId === searchRequestIdRef.current) setIsSearching(false);
@@ -106,7 +111,16 @@ export function IgdbGameSearch({
       searchRequestIdRef.current += 1;
       request?.abort();
     };
-  }, [open, title, selectedGame, skipSearchForTitle, searchGames, onError]);
+  }, [open, title, selectedGame, skipSearchForTitle, searchGames]);
+
+  // Details that arrive after the field is gone must not end up in whatever is open by then.
+  useEffect(
+    () => () => {
+      detailRequestIdRef.current += 1;
+      detailRequestRef.current?.abort();
+    },
+    [],
+  );
 
   const handleSelect = async (game: IgdbGameSearchResult | null) => {
     if (!game) return;
@@ -156,7 +170,9 @@ export function IgdbGameSearch({
       loading={isSearching}
       loadingText={t('modal.search.searching')}
       noOptionsText={
-        title.trim() !== searchedQuery
+        searchError ? (
+          <SearchFailed text={coverFetchErrorMessage(searchError, 'IGDB', t)} />
+        ) : title.trim() !== searchedQuery
           ? t('modal.search.typeToSearch')
           : t('modal.search.noGames')
       }
@@ -168,6 +184,7 @@ export function IgdbGameSearch({
         detailRequestRef.current?.abort();
         detailRequestRef.current = null;
         setSelectedGame(null);
+        setSearchError(null);
         const query = value.trim().toLowerCase();
         const willSearch = query !== '' && query !== skipSearchForTitle?.trim().toLowerCase();
         // Earlier results stay visible until the new ones arrive.

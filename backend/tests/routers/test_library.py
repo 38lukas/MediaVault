@@ -25,7 +25,7 @@ def test_preview_ignores_other_users_entries(client, db, monkeypatch):
     setup(db)
     mine = add_entry(db, "alice")
     theirs = add_entry(db, "bob")
-    monkeypatch.setattr(library_repair, "preview_entry", lambda e: {"entry_id": e.id, "status": "nothing_new"})
+    monkeypatch.setattr(library_repair, "preview_entry", lambda e, language: {"entry_id": e.id, "status": "nothing_new"})
     response = client.post(
         "/api/library/repair/preview", json={"entry_ids": [mine.id, theirs.id]}, headers=headers("alice")
     )
@@ -66,3 +66,11 @@ def test_apply_fills_empty_fields_and_skips_duplicates(client, db):
     }
     assert filled.genres == ["Mine"] and filled.platforms == ["PC"] and filled.external_id == "igdb_4"
     assert dup.external_id == "manual_2" and theirs.platforms is None
+
+
+def test_apply_rejects_values_out_of_range(client, db):
+    setup(db)
+    entry = add_entry(db, "alice")
+    for item in ({"fields": {"runtime": 2**31}}, {"fields": {"genres": ["x"] * 501}}, {"external_id": "x" * 201}):
+        body = {"items": [{"entry_id": entry.id, **item}]}
+        assert client.post("/api/library/repair/apply", json=body, headers=headers("alice")).status_code == 422

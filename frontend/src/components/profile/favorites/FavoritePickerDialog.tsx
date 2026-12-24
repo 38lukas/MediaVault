@@ -7,13 +7,12 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  IconButton,
   Stack,
   Typography,
 } from '@mui/material';
-import { CloseIcon } from '@/lib/icons';
+import { DialogHeader } from '@/components/common/DialogHeader';
 import { palette } from '@/lib/palette';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
@@ -28,10 +27,10 @@ import type { FavoriteCategory, FavoriteSlot } from '@/types/profile';
 import { MEDIA_TYPES, isMediaType, type MediaType } from '@/types/media';
 import { FavoriteCoverEditor } from './FavoriteCoverEditor';
 
-export const MEDIA_TYPE_SELECTED_COLORS = {
-  bg: palette.primary,
+const SELECTED_COLORS = {
+  bg: palette.selectedBg,
   border: palette.primary,
-  color: palette.primaryContrast,
+  color: palette.primary,
 };
 
 export function FavoritePickerDialog({
@@ -81,6 +80,10 @@ export function FavoritePickerDialog({
   const provider = getCoverProvider(mediaType);
   const skipSearchForTitle = slot.title ?? undefined;
 
+  useCloseOnBack(true, () => {
+    if (!pending) onClose();
+  });
+
   const handleTypeChange = (next: MediaType) => {
     setMediaType(next);
     setTitle("");
@@ -97,17 +100,7 @@ export function FavoritePickerDialog({
       maxWidth="sm"
       fullScreen={isMobile}
     >
-      <DialogTitle sx={{ pr: { xs: 8, sm: 3 } }}>
-        {t("favorites.dialogTitle", { slot: slot.slot + 1 })}
-        <IconButton
-            aria-label={t("common.close")}
-            onClick={onClose}
-            disabled={pending}
-            sx={{ display: { xs: "inline-flex", sm: "none" }, position: "absolute", right: 8, top: 8, width: 44, height: 44 }}
-          >
-            <CloseIcon />
-          </IconButton>
-      </DialogTitle>
+      <DialogHeader title={t("favorites.dialogTitle", { slot: slot.slot + 1 })} onClose={onClose} closeDisabled={pending} />
       <DialogContent>
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -135,10 +128,10 @@ export function FavoritePickerDialog({
                 getOptionLabel={(type) => mediaTypeLabel(t, type)}
                 value={mediaType}
                 onChange={handleTypeChange}
-                getSelectedColors={() => MEDIA_TYPE_SELECTED_COLORS}
+                getSelectedColors={() => SELECTED_COLORS}
               />
             ) : (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t("favorites.searching", { provider })}
               </Typography>
             )}
@@ -233,7 +226,7 @@ export function FavoritePickerDialog({
           </Alert>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2, flexWrap: "wrap", gap: 1 }}>
+      <DialogActions>
         <Button onClick={onClose} disabled={pending}>
           {t("common.cancel")}
         </Button>

@@ -36,11 +36,10 @@ export const mediaMessages = {
   'status.Watchlist': { en: 'Watchlist', de: 'Merkliste' },
   'status.Wishlist': { en: 'Wishlist', de: 'Wunschliste' },
   'status.Active': { en: 'Active', de: 'Aktiv' },
-  'status.Queue': { en: 'Queue', de: 'Geplant' },
+  'status.Queue': { en: 'Planned', de: 'Geplant' },
 
   // Progress on a media card, next to the status.
-  'card.hours': { en: '{count} hrs', de: '{count} Std.' },
-  'card.hours_one': { en: '{count} hr', de: '{count} Std.' },
+  'card.hours': { en: '{count} h', de: '{count} Std.' },
   'card.minutes': { en: '{count} min', de: '{count} Min.' },
   'card.episodes': { en: '{count} episodes', de: '{count} Folgen' },
   'card.episodes_one': { en: '{count} episode', de: '{count} Folge' },
@@ -50,7 +49,7 @@ export const mediaMessages = {
   'sort.rating': { en: 'Rating', de: 'Bewertung' },
   'sort.started_at': { en: 'Started at', de: 'Begonnen am' },
   'sort.finished_at': { en: 'Finished at', de: 'Beendet am' },
-  'sort.last_played': { en: 'Last Played', de: 'Zuletzt gespielt' },
+  'sort.last_played': { en: 'Last played', de: 'Zuletzt gespielt' },
   'sort.months': { en: 'Months', de: 'Monate' },
   'sort.year': { en: 'Year', de: 'Jahr' },
 
@@ -67,4 +66,5 @@ export const mediaMessages = {
   'rating.unrated': { en: 'Unrated', de: 'Unbewertet' },
   'rating.stars': { en: '{stars} stars', de: '{stars} Sterne' },
   'rating.stars_one': { en: '{stars} star', de: '{stars} Stern' },
+  'rating.points': { en: '{points} out of 10 points', de: '{points} von 10 Punkten' },
 } satisfies Messages;

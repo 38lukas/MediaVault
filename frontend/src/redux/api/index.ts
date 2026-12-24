@@ -11,7 +11,7 @@ import './notificationsEndpoints';
 
 export { mediaApi, resolveApiBaseUrl } from './baseApi';
 export type { MediaEntryPayload } from '@/types/media';
-export type { Friend, FriendEntry } from '@/types/friends';
+export type { Follower, Friend, FriendEntry } from '@/types/friends';
 export type {
   LibraryScanItem,
   RepairApplyItem,
@@ -55,7 +55,10 @@ export {
 
 export {
   useDeleteAccountMutation,
+  useGetOwnSettingsQuery,
   useGetUserSettingsQuery,
+  useRemoveAvatarMutation,
+  useRestoreBackupMutation,
   useUpdateUserSettingsMutation,
   useUploadAvatarMutation,
 } from './userEndpoints';
@@ -69,6 +72,7 @@ export {
 } from './entriesEndpoints';
 
 export {
+  useGetLibraryStatsQuery,
   useGetLibraryValueQuery,
   useGetProfileStatsQuery,
   useGetYearRecapQuery,
@@ -79,7 +83,9 @@ export {
 export {
   useGetFriendsQuery,
   useGetFriendEntriesQuery,
+  useGetFollowersQuery,
   useAddFriendMutation,
+  useRemoveFollowerMutation,
   useRemoveFriendMutation,
 } from './friendsEndpoints';
 

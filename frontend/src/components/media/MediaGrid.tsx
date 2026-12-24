@@ -1,7 +1,8 @@
 'use client';
 
 import { memo } from 'react';
-import { Grid, Typography, Box } from '@mui/material';
+import { Grid } from '@mui/material';
+import { EmptyState } from '@/components/common/EmptyState';
 import { LazyMount } from '@/components/common/LazyMount';
 import { MediaCard } from './MediaCard';
 import { useT } from '@/i18n';
@@ -41,13 +42,7 @@ export const MediaGrid = memo(function MediaGrid({
   const cardSize = cardSizeProp ?? libraryCardSize;
 
   if (items.length === 0) {
-    return (
-      <Box sx={{ textAlign: 'center', py: 8 }}>
-        <Typography variant="h6" color="text.secondary">
-          {emptyMessage ?? t('library.empty')}
-        </Typography>
-      </Box>
-    );
+    return <EmptyState title={emptyMessage ?? t('library.empty')} />;
   }
 
   const cols = CARD_GRID_COLS[cardSize];

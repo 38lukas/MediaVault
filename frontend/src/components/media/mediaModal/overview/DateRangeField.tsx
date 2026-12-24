@@ -76,6 +76,7 @@ function DateInput({ part, draft, error, showError, focused, pickerRef, onInvali
         tabIndex={-1}
         aria-hidden
         value={part.value}
+        max={toDateKey(new Date())}
         onChange={(e) => draft.pick(e.target.value)}
         style={{ position: 'absolute', left: 0, bottom: 0, width: 0, height: 0, opacity: 0, pointerEvents: 'none', border: 0, padding: 0 }}
       />
@@ -110,9 +111,22 @@ export function DateRangeField({ start, end, wanted, readOnly = false, onInvalid
   const [focused, setFocused] = useState<'start' | 'end' | null>(null);
   const [lastFocused, setLastFocused] = useState<'start' | 'end' | null>(null);
 
+  const today = toDateKey(new Date());
   const wrongOrder = Boolean(start?.value && end?.value && end.value < start.value);
-  const startError = start && startDraft.invalid ? t('modal.dateInvalid') : '';
-  const endError = !end ? '' : endDraft.invalid ? t('modal.dateInvalid') : wrongOrder ? t('modal.dateOrder') : '';
+  const startError = start && startDraft.invalid
+    ? t('modal.dateInvalid')
+    : start && start.value > today
+      ? t('modal.dateFuture')
+      : '';
+  const endError = !end
+    ? ''
+    : endDraft.invalid
+      ? t('modal.dateInvalid')
+      : end.value > today
+        ? t('modal.dateFuture')
+        : wrongOrder
+          ? t('modal.dateOrder')
+          : '';
   // Unfinished typing is only marked once the user leaves the field.
   const showStartError = startError !== '' && (focused !== 'start' || startDraft.text.length === 10);
   const showEndError = endError !== '' && (focused !== 'end' || endDraft.text.length === 10);

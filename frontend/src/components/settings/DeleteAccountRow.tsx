@@ -8,10 +8,11 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   TextField,
 } from '@mui/material';
+import { DialogHeader } from '@/components/common/DialogHeader';
 import { useDeleteAccountMutation } from '@/redux/api';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useT } from '@/i18n';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { SettingRow } from './parts';
@@ -31,6 +32,8 @@ export function DeleteAccountRow({ onDeleted }: { onDeleted: () => void }) {
     reset();
   };
 
+  useCloseOnBack(open, close);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!password || isLoading) return;
@@ -39,17 +42,18 @@ export function DeleteAccountRow({ onDeleted }: { onDeleted: () => void }) {
   };
 
   return (
-    <SettingRow
-      title={t('settings.account.delete')}
-      hint={t('settings.account.deleteHint')}
-      control={
-        <Button variant="outlined" color="error" onClick={() => setOpen(true)}>
-          {t('settings.account.deleteOpen')}
-        </Button>
-      }
-    >
+    <>
+      <SettingRow
+        title={t('settings.account.delete')}
+        hint={t('settings.account.deleteHint')}
+        control={
+          <Button variant="outlined" color="error" onClick={() => setOpen(true)}>
+            {t('settings.account.deleteOpen')}
+          </Button>
+        }
+      />
       <Dialog open={open} onClose={close} maxWidth="xs" fullWidth slotProps={{ paper: { component: 'form', onSubmit: submit } }}>
-        <DialogTitle>{t('settings.account.deleteTitle')}</DialogTitle>
+        <DialogHeader title={t('settings.account.deleteTitle')} onClose={close} closeDisabled={isLoading} />
         <DialogContent>
           <DialogContentText sx={{ mb: 2.5 }}>{t('settings.account.deleteText')}</DialogContentText>
           {error && !wrongPassword && (
@@ -73,7 +77,7 @@ export function DeleteAccountRow({ onDeleted }: { onDeleted: () => void }) {
             sx={{ mt: 0.5 }}
           />
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
+        <DialogActions>
           <Button onClick={close} disabled={isLoading}>
             {t('common.cancel')}
           </Button>
@@ -82,6 +86,6 @@ export function DeleteAccountRow({ onDeleted }: { onDeleted: () => void }) {
           </Button>
         </DialogActions>
       </Dialog>
-    </SettingRow>
+    </>
   );
 }

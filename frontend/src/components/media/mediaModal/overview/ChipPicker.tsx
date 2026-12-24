@@ -48,11 +48,10 @@ export function ChipPicker<T extends string>({
           {label}
         </Typography>
       )}
-      {/* Inline pills with margins instead of a flex gap, so they can wrap around a floated cover. */}
       <Box
         role="radiogroup"
         {...(hideLabel ? { 'aria-label': label } : { 'aria-labelledby': `${id}-label` })}
-        sx={{ mr: -1, mb: -1 }}
+        sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}
       >
         {options.map((option) => {
           const selected = option === value;
@@ -66,10 +65,7 @@ export function ChipPicker<T extends string>({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 0.875,
-                verticalAlign: 'top',
                 height: { xs: 36, sm: 32 },
-                mr: 1,
-                mb: 1,
                 px: 1.5,
                 borderRadius: 999,
                 border: `1px solid ${selected ? (glow ? colors.color : colors.border) : palette.borderMuted}`,

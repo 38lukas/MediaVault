@@ -2,29 +2,33 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Button, CircularProgress, MenuItem, TextField } from '@mui/material';
-import { mediaApi, useGetUserSettingsQuery, useUpdateAccountMutation } from '@/redux/api';
+import { Alert, Button, CircularProgress, TextField } from '@mui/material';
+import { mediaApi, useGetOwnSettingsQuery, useUpdateAccountMutation } from '@/redux/api';
+import { replaceOverlayEntry } from '@/lib/useCloseOnBack';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { clearUsername, setUsername } from '@/redux/slices/authSlice';
 import { setLanguage } from '@/redux/slices/settingsSlice';
-import { LANGUAGES, LANGUAGE_NAMES, isLanguage, useLanguage, useT } from '@/i18n';
+import { LANGUAGES, LANGUAGE_NAMES, useLanguage, useT } from '@/i18n';
+import { getStartPage, setStartPage } from '@/lib/devicePrefs';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { downloadBackup } from '@/utils/backup';
 import { DeleteAccountRow } from './DeleteAccountRow';
-import { ApplyBar, SettingGroup, SettingRow } from './parts';
+import { RestoreBackupRow } from './RestoreBackupRow';
+import { useSaveFeedback } from './SaveFeedback';
+import { ApplyBar, SelectRow, SettingGroup, SettingRow } from './parts';
 import { useSettingsDraft } from './useSettingsDraft';
 
 const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/core/security.py.
+const START_PAGES = ['profile', 'library', 'journal', 'lists'] as const;
 const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-// Account: rename, change the password, pick the language (at once, on this device), save a backup, log out, delete the account.
+// Account: rename, change the password, save or restore a backup, log out, delete the account.
 export function AccountPage() {
   const t = useT();
-  const language = useLanguage();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const loginName = useAppSelector((state) => state.auth.username) ?? '';
-  const { data: settings } = useGetUserSettingsQuery(undefined, { skip: !loginName });
+  const { data: settings } = useGetOwnSettingsQuery(undefined, { skip: !loginName });
   const [updateAccount] = useUpdateAccountMutation();
 
   const username = settings?.username ?? loginName;
@@ -60,7 +64,9 @@ export function AccountPage() {
   const handleLogout = () => {
     dispatch(clearUsername());
     dispatch(mediaApi.util.resetApiState());
-    router.push('/');
+    // The dialog that deletes the account can still be open.
+    replaceOverlayEntry();
+    router.replace('/');
   };
 
   return (
@@ -124,28 +130,10 @@ export function AccountPage() {
             </>
           )}
         </SettingRow>
-        <SettingRow
-          wide
-          title={t('settings.account.language')}
-          control={
-            <TextField
-              select
-              fullWidth
-              value={language}
-              onChange={(event) => {
-                if (isLanguage(event.target.value)) dispatch(setLanguage(event.target.value));
-              }}
-              slotProps={{ select: { SelectDisplayProps: { 'aria-label': t('settings.account.language') } } }}
-            >
-              {LANGUAGES.map((code) => (
-                <MenuItem key={code} value={code}>
-                  {LANGUAGE_NAMES[code]}
-                </MenuItem>
-              ))}
-            </TextField>
-          }
-        />
+        <LanguageRow />
+        <StartPageRow />
         <BackupRow />
+        <RestoreBackupRow />
         <SettingRow
           title={t('settings.account.logout')}
           hint={t('settings.account.logoutHint')}
@@ -170,16 +158,46 @@ export function AccountPage() {
   );
 }
 
+function LanguageRow() {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  return (
+    <SelectRow
+      title={t('settings.account.language')}
+      note={t('settings.deviceOnly')}
+      value={useLanguage()}
+      options={LANGUAGES.map((code) => ({ value: code, label: LANGUAGE_NAMES[code] }))}
+      onChange={(code) => dispatch(setLanguage(code))}
+    />
+  );
+}
+
+function StartPageRow() {
+  const t = useT();
+  const report = useSaveFeedback();
+  const [startPage, setShownStartPage] = useState(getStartPage);
+  return (
+    <SelectRow
+      title={t('settings.account.startPage')}
+      hint={t('settings.account.startPageHint')}
+      note={t('settings.deviceOnly')}
+      value={startPage}
+      options={START_PAGES.map((page) => ({ value: page, label: t(`nav.${page}`) }))}
+      onChange={(page) => {
+        setStartPage(page);
+        setShownStartPage(page);
+        report();
+      }}
+    />
+  );
+}
+
 // Saves everything the user has entered as one JSON file.
 function BackupRow() {
   const t = useT();
   const dispatch = useAppDispatch();
-  const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // The queries return the friend's data while viewing a friend.
-  if (viewingAs) return null;
 
   const download = async () => {
     setBusy(true);

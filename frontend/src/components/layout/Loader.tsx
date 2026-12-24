@@ -39,7 +39,7 @@ export function Loader({ label, size = 'page', detail, progress, sx }: LoaderPro
     return (
       <Box role="status" sx={[{ display: 'flex', alignItems: 'center', gap: 1 }, ...(Array.isArray(sx) ? sx : [sx])]}>
         <CircularProgress size={SPINNER_SIZE.inline} />
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {label}
         </Typography>
       </Box>
@@ -76,18 +76,18 @@ export function Loader({ label, size = 'page', detail, progress, sx }: LoaderPro
       <Box>
         <Typography
           variant={isScreen ? 'body1' : 'body2'}
-          color={isScreen ? undefined : 'text.secondary'}
+          color={isScreen ? undefined : 'textSecondary'}
           sx={{ fontWeight: isScreen ? 600 : undefined }}
         >
           {label}
         </Typography>
         {detail && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             {detail}
           </Typography>
         )}
         {slow && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
             {t('loading.slow')}
           </Typography>
         )}

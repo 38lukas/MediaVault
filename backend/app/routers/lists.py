@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app import models, schemas
+from app.services import privacy
 
 router = APIRouter(prefix="/lists", tags=["lists"])
 
@@ -22,8 +23,8 @@ def _owned_list(db: Session, list_id: int, username: str) -> models.MediaList:
     return row
 
 
-def load_lists(db: Session, username: str) -> list[schemas.MediaListResponse]:
-    """Return every list for a user, with items in position order."""
+def load_lists(db: Session, username: str, hidden: set[str] = frozenset()) -> list[schemas.MediaListResponse]:
+    """Return every list for a user, with items in position order; hidden is what a friend may not see."""
     lists = (
         db.query(models.MediaList)
         .filter(models.MediaList.username == username)
@@ -46,7 +47,7 @@ def load_lists(db: Session, username: str) -> list[schemas.MediaListResponse]:
         if entry_ids
         else []
     )
-    entries_by_id = {entry.id: entry for entry in entries}
+    entries_by_id = {entry.id: entry for entry in privacy.shown_entries(entries, hidden)}
     items_by_list: dict[int, list[schemas.MediaListItemResponse]] = {
         list_id: [] for list_id in list_ids
     }

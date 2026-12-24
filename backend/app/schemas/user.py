@@ -1,9 +1,9 @@
 """Pydantic request/response schemas for auth and user settings."""
 
 from datetime import datetime
-from typing import Literal, Optional, get_args
+from typing import Annotated, Literal, Optional, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationInfo, field_validator
 
 # Must match the frontend SortField / CardSize / TypeFilter unions.
 SortField = Literal[
@@ -22,6 +22,15 @@ ProfileSection = Literal[
 ProfileBackground = Literal["none", "forest", "aurora", "city", "ocean", "ice"]
 AvatarFrame = Literal["none", "forest", "aurora", "city", "ocean", "ice"]
 
+# Who may see a user: everyone who adds them, only people they added too, or nobody.
+Visibility = Literal["everyone", "mutual", "nobody"]
+HiddenData = Literal["journal", "lists", "library_value"]
+MediaTypeGroup = Literal["Game/DLC", "Movie", "Series", "Anime", "Book"]
+NewEntryStatus = Literal["active", "planned"]
+TitleLanguage = Literal["en", "de"]
+RatingDisplay = Literal["stars", "points"]
+StreamingServiceName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
 
 def known_or_none(value: object, allowed: type) -> object:
     """Stored ids that were retired (e.g. 'synthwave') read back as None instead of failing."""
@@ -33,8 +42,9 @@ UnifiedStatus = Literal["Active", "Finished", "Played", "Shelved", "Dropped", "Q
 class LoginRequest(BaseModel):
     """Credentials submitted on the login form."""
 
-    username: str
-    password: str
+    # Far above what sign-up allows, so every existing name and password still gets a normal answer.
+    username: str = Field(max_length=200)
+    password: str = Field(max_length=1000)
 
 
 class RegisterRequest(LoginRequest):
@@ -57,11 +67,31 @@ class TokenResponse(UserResponse):
     token_type: Literal["bearer"] = "bearer"
 
 
-class UserSettingsResponse(BaseModel):
-    """Account info plus general settings of the current user."""
+# Stored values that were retired or never existed must not break reading the settings: what to use instead.
+_FALLBACKS: dict[str, tuple[object, object]] = {
+    "default_sort_field": (SortField, "status"),
+    "default_card_size": (CardSize, 2),
+    "default_type_filter": (TypeFilter, "All"),
+    "profile_background": (ProfileBackground, None),
+    "profile_avatar_frame": (AvatarFrame, None),
+    "visible_to": (Visibility, "nobody"),  # services/privacy.py lets nobody in either.
+    "new_entry_status": (NewEntryStatus, "active"),
+    "title_language": (TitleLanguage, "en"),
+    "rating_display": (RatingDisplay, "stars"),
+}
+_CHOICE_LISTS: dict[str, object] = {
+    "library_loaded_statuses": UnifiedStatus,
+    "profile_hidden_sections": ProfileSection,
+    "hidden_from_others": HiddenData,
+    "hidden_media_types": MediaTypeGroup,
+}
+
+
+class FriendSettingsResponse(BaseModel):
+    """What a friend gets of somebody's settings: only what their profile and library need."""
 
     username: str
-    joined_date: datetime
+    joined_date: Optional[datetime] = None  # None when the owner hid it.
     default_sort_field: SortField
     default_card_size: CardSize
     default_type_filter: TypeFilter
@@ -70,18 +100,34 @@ class UserSettingsResponse(BaseModel):
     profile_hidden_sections: Optional[list[ProfileSection]] = None  # None = nothing hidden.
     profile_background: Optional[ProfileBackground] = None  # None = no background.
     profile_avatar_frame: Optional[AvatarFrame] = None  # None = no frame.
+    hidden_from_others: Optional[list[HiddenData]] = None  # None = nothing hidden.
 
     model_config = ConfigDict(from_attributes=True)
 
-    @field_validator("profile_background", mode="before")
+    @field_validator(*_FALLBACKS, mode="before", check_fields=False)
     @classmethod
-    def _known_background(cls, value: object) -> object:
-        return known_or_none(value, ProfileBackground)
+    def _known_choice(cls, value: object, info: ValidationInfo) -> object:
+        allowed, fallback = _FALLBACKS[info.field_name]
+        return value if value in get_args(allowed) else fallback
 
-    @field_validator("profile_avatar_frame", mode="before")
+    @field_validator(*_CHOICE_LISTS, mode="before", check_fields=False)
     @classmethod
-    def _known_frame(cls, value: object) -> object:
-        return known_or_none(value, AvatarFrame)
+    def _known_choices(cls, value: object, info: ValidationInfo) -> object:
+        allowed = get_args(_CHOICE_LISTS[info.field_name])
+        return [item for item in value if item in allowed] if isinstance(value, list) else None
+
+
+class UserSettingsResponse(FriendSettingsResponse):
+    """Account info plus general settings of the current user."""
+
+    joined_date: datetime
+    visible_to: Visibility = "mutual"
+    hidden_media_types: Optional[list[MediaTypeGroup]] = None  # None = uses all.
+    fill_end_date: bool = True
+    streaming_services: Optional[list[str]] = None  # Names; None = none chosen.
+    new_entry_status: NewEntryStatus = "active"
+    title_language: TitleLanguage = "en"
+    rating_display: RatingDisplay = "stars"
 
 
 class AccountUpdateResponse(UserSettingsResponse):
@@ -102,17 +148,25 @@ class UserSettingsUpdate(BaseModel):
     profile_hidden_sections: Optional[list[ProfileSection]] = None  # [] = nothing hidden.
     profile_background: Optional[ProfileBackground] = None  # 'none' clears it.
     profile_avatar_frame: Optional[AvatarFrame] = None  # 'none' clears it.
+    visible_to: Optional[Visibility] = None
+    hidden_from_others: Optional[list[HiddenData]] = None  # [] = nothing hidden.
+    hidden_media_types: Optional[list[MediaTypeGroup]] = Field(default=None, max_length=4)  # One has to stay.
+    fill_end_date: Optional[bool] = None
+    streaming_services: Optional[list[StreamingServiceName]] = Field(default=None, max_length=50)  # [] = none chosen.
+    new_entry_status: Optional[NewEntryStatus] = None
+    title_language: Optional[TitleLanguage] = None
+    rating_display: Optional[RatingDisplay] = None
 
 
 class UserAccountUpdate(BaseModel):
     """Username and/or password change. Password changes require current_password."""
 
-    current_password: Optional[str] = None
-    new_username: Optional[str] = Field(default=None, min_length=1)
-    new_password: Optional[str] = Field(default=None, min_length=1)
+    current_password: Optional[str] = Field(default=None, max_length=1000)
+    new_username: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    new_password: Optional[str] = Field(default=None, min_length=1, max_length=1000)
 
 
 class AccountDelete(BaseModel):
     """Confirms deleting the account with its password."""
 
-    password: str = Field(min_length=1)
+    password: str = Field(min_length=1, max_length=1000)

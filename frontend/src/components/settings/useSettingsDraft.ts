@@ -1,12 +1,11 @@
-import { useUpdateUserSettingsMutation, type UserSettingsUpdate } from '@/redux/api';
-import { userEndpoints } from '@/redux/api/userEndpoints';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setDraft } from '@/redux/slices/settingsSlice';
 import type { SettingsPageId } from './settingsPages';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-// Unsaved changes of one settings page. They stay in the store, so leaving the page does not lose them.
+// Typed text of one settings page that is not applied yet; switches and selects save at once (SaveFeedback.tsx).
+// It stays in the store, so leaving the page does not lose it.
 export function useSettingsDraft<T extends object>(page: SettingsPageId, saved: T) {
   const dispatch = useAppDispatch();
   const draft = useAppSelector((state) => state.settings.drafts[page]) as Partial<T> | undefined;
@@ -23,15 +22,5 @@ export function useSettingsDraft<T extends object>(page: SettingsPageId, saved: 
       dispatch(setDraft({ page, draft: Object.fromEntries(changed) }));
     },
     discard: () => dispatch(setDraft({ page, draft: {} })),
-  };
-}
-
-// Saves user settings and puts the answer into the cache right away, so the page never flashes the old values.
-export function useSaveUserSettings() {
-  const dispatch = useAppDispatch();
-  const [update] = useUpdateUserSettingsMutation();
-  return async (changes: UserSettingsUpdate) => {
-    const settings = await update(changes).unwrap();
-    dispatch(userEndpoints.util.updateQueryData('getUserSettings', undefined, () => settings));
   };
 }

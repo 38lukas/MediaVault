@@ -61,12 +61,12 @@ export function finishedYearKey(item: MediaItem): string {
 
 // Format a finished-year group key for UI display
 export function formatFinishedYearLabel(key: string, t: TFunction): string {
-  return key === NO_FINISH_KEY ? t('library.noDate') : key;
+  return key === NO_FINISH_KEY ? t('common.noDate') : key;
 }
 
 // Format a finished-month group key for UI display
 export function formatFinishedMonthLabel(key: string, t: TFunction, locale: string): string {
-  if (key === NO_FINISH_KEY) return t('library.noDate');
+  if (key === NO_FINISH_KEY) return t('common.noDate');
   const [year, month] = key.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale, {
     month: 'long',
@@ -107,5 +107,5 @@ export function lastPlayedSectionKey(item: MediaItem): string {
 
 // Format a Last Played section key; dated group has no divider label
 export function formatLastPlayedLabel(key: string, t: TFunction): string {
-  return key === NO_LAST_PLAYED_KEY ? t('library.noDateTitle') : '';
+  return key === NO_LAST_PLAYED_KEY ? t('common.noDate') : '';
 }

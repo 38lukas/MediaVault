@@ -3,6 +3,7 @@
 import { Box, ClickAwayListener, Divider, Paper, Popper, Stack, Typography } from '@mui/material';
 import { ReplayIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useLocale, useT } from '@/i18n';
 import { type MediaItem } from '@/types/media';
 import { type DayLog, markerSx, replayLabel } from './dayLogs';
@@ -23,6 +24,7 @@ export function DayEntriesPopover({
 }) {
   const t = useT();
   const locale = useLocale();
+  useCloseOnBack(anchorEl != null, onClose);
   if (!anchorEl) return null;
   const heading = date.toLocaleDateString(locale, {
     weekday: 'short',
@@ -104,7 +106,7 @@ export function DayEntriesPopover({
                     )}
                     {log.rewatch && (
                       <Box component="span" title={replayLabel(t, log.item.media_type)} sx={markerSx}>
-                        <ReplayIcon sx={{ fontSize: '0.7rem' }} />
+                        <ReplayIcon sx={{ fontSize: '0.6875rem' }} />
                       </Box>
                     )}
                   </Box>

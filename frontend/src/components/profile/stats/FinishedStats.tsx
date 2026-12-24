@@ -23,32 +23,37 @@ const TYPE_ROWS: { key: keyof Omit<FinishedCounts, 'total'>; mediaType: string; 
 
 interface FinishedStatsProps {
   stats: Pick<ProfileStats, 'finished' | 'finished_this_year' | 'finished_year' | 'finished_by_year'>;
+  // The owner can hide either one; at least one is visible.
+  showAllTime: boolean;
+  showYears: boolean;
 }
 
 // Finished counts, total plus per media type: all time, or one year picked on the right.
-export function FinishedStats({ stats }: FinishedStatsProps) {
+export function FinishedStats({ stats, showAllTime, showYears }: FinishedStatsProps) {
   const t = useT();
-  const [selected, setSelected] = useState<number | 'all'>('all');
+  const [selected, setSelected] = useState<number | 'all' | null>(null);
   const { finished: allTime, finished_this_year, finished_year } = stats;
   // An older backend sends only the running year.
   const byYear: Record<string, FinishedCounts> =
     stats.finished_by_year ?? (finished_this_year.total > 0 ? { [finished_year]: finished_this_year } : {});
-  const years = Object.keys(byYear).map(Number).sort((a, b) => b - a);
-  const period = selected !== 'all' && byYear[selected] ? selected : 'all';
-  const finished = period === 'all' ? allTime : byYear[period];
+  const years = showYears ? Object.keys(byYear).map(Number).sort((a, b) => b - a) : [];
+  const options = [
+    ...(showAllTime ? [{ value: 'all' as const, label: t('profile.allTime') }] : []),
+    ...years.map((year) => ({ value: year, label: String(year) })),
+  ];
+  // The first visible one: all time, or the latest year when all time is hidden.
+  const period = (options.find((option) => option.value === selected) ?? options[0])?.value;
+  const finished = period === 'all' ? allTime : period != null ? byYear[period] : finished_this_year;
 
   return (
     <Box sx={{ minWidth: 0 }}>
       <SectionDivider
         label={t('profile.finished')}
         endAction={
-          years.length > 0 && (
-            <PillSelect
+          years.length > 0 && period != null && (
+            <PillSelect<number | 'all'>
               value={period}
-              options={[
-                { value: 'all', label: t('profile.allTime') },
-                ...years.map((year) => ({ value: year, label: String(year) })),
-              ]}
+              options={options}
               onChange={setSelected}
               ariaLabel={t('profile.period')}
             />

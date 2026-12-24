@@ -34,7 +34,7 @@ os.environ.update(_DUMMY_ENV)
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.core import security  # noqa: E402
+from app.core import attempts, security  # noqa: E402
 from app.core.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from tests.fakes import FakeSession  # noqa: E402
@@ -46,6 +46,12 @@ def fast_bcrypt(monkeypatch):
     monkeypatch.setattr(security, "BCRYPT_ROUNDS", 4)
 
 
+@pytest.fixture(autouse=True)
+def no_old_attempts():
+    """Login limits live in memory; one test must not use up those of the next."""
+    attempts.reset()
+
+
 @pytest.fixture
 def db() -> FakeSession:
     return FakeSession()
@@ -55,5 +61,5 @@ def db() -> FakeSession:
 def client(db: FakeSession):
     """TestClient whose requests all use the same in-memory fake session."""
     app.dependency_overrides[get_db] = lambda: db
-    yield TestClient(app)
+    yield TestClient(app, client=("10.0.0.1", 50000))
     app.dependency_overrides.clear()

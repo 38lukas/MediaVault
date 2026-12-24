@@ -24,6 +24,8 @@ MAX_AGE = timedelta(days=150)
 BATCH = 40
 PARALLEL_REQUESTS = 4
 
+LANGUAGE = "title_language"  # Key in TmdbRefresh.details; no entry field has this name.
+
 _TMDB_TYPES = [MediaType.MOVIE.value, MediaType.SERIES.value, MediaType.ANIME.value]
 
 
@@ -32,11 +34,11 @@ def _plain(value: Any) -> Any:
     return value.astimezone(timezone.utc).isoformat() if isinstance(value, datetime) else value
 
 
-def _fetch(entry: Any) -> dict[str, Any] | None:
+def _fetch(entry: Any, language: str) -> dict[str, Any] | None:
     """None when the lookup failed and should be tried again later."""
     media_type = MediaType(entry.media_type)
     try:
-        fetched = fetch_details(entry, media_type)[2]
+        fetched = fetch_details(entry, media_type, language)[2]
     except LookupError:  # TMDB deleted the title.
         return {}
     except (httpx.HTTPError, ValueError) as error:
@@ -66,7 +68,7 @@ def refresh_details() -> None:
         checked = dict(db.query(refresh.entry_id, refresh.checked_at).all())
         rows = db.query(
             entry.id, entry.title, entry.media_type, entry.external_id,
-            entry.season_number, entry.release_date, entry.first_publish_date,
+            entry.season_number, entry.release_date, entry.first_publish_date, entry.username,
         ).filter(entry.media_type.in_(_TMDB_TYPES)).all()
         never = datetime.min.replace(tzinfo=timezone.utc)
         due = [
@@ -74,12 +76,19 @@ def refresh_details() -> None:
             if title_key(row.media_type, row.external_id) and checked.get(row.id, never) < now - MAX_AGE
         ]
         batch = sorted(due, key=lambda row: checked.get(row.id, never))[:BATCH]
+        # Asks in the language of the last answer: the title language counts for new entries only, and a changed
+        # setting must not turn "Season 1" of an old entry into "Staffel 1".
+        german_users = {user.username for user in db.query(models.User).filter(models.User.title_language == "de").all()}
+        languages = {row.id: "de" if row.username in german_users else "en" for row in batch}
+        for row in db.query(refresh).filter(refresh.entry_id.in_(languages)).all():
+            languages[row.entry_id] = row.details.get(LANGUAGE, "en")
         # Hands the connection back to the pool; the lookups take seconds.
         db.commit()
         if not batch:
             return
         with ThreadPoolExecutor(max_workers=PARALLEL_REQUESTS) as executor:
-            answers = {row.id: found for row, found in zip(batch, executor.map(_fetch, batch)) if found is not None}
+            found = executor.map(lambda row: _fetch(row, languages[row.id]), batch)
+            answers = {row.id: answer for row, answer in zip(batch, found) if answer is not None}
 
         fetched_for = {row.id: row.external_id for row in batch}
         known = {row.entry_id: row for row in db.query(refresh).filter(refresh.entry_id.in_(answers)).all()}
@@ -94,6 +103,7 @@ def refresh_details() -> None:
                     {**new, "updated_at": item.updated_at}, synchronize_session=False
                 )
             details = {field: _plain(value) for field, value in fetched.items()}
+            details[LANGUAGE] = languages[item.id]
             if row is None:
                 db.add(refresh(entry_id=item.id, checked_at=now, details=details))
             else:

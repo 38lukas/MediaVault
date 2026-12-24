@@ -2,10 +2,12 @@ import type {
   AchievementRarity,
   FavoriteCategory,
   FavoriteGroup,
+  LibraryStats,
   LibraryValue,
   ProfileStats,
   YearRecap,
 } from '@/types/profile';
+import type { TypeFilter } from '@/types/media';
 import { mediaApi } from './baseApi';
 
 export interface FavoriteSlotUpdate {
@@ -31,6 +33,10 @@ export const profileEndpoints = mediaApi.injectEndpoints({
     getProfileStats: builder.query<ProfileStats, void>({
       query: () => '/profile/stats',
       providesTags: ['ProfileStats'],
+    }),
+    getLibraryStats: builder.query<LibraryStats, TypeFilter>({
+      query: (type) => ({ url: '/profile/all-stats', params: { type } }),
+      providesTags: ['ProfileStats', 'MediaLists'],
     }),
     getLibraryValue: builder.query<LibraryValue, void>({
       query: () => '/profile/library-value',
@@ -58,6 +64,7 @@ export const profileEndpoints = mediaApi.injectEndpoints({
 });
 
 export const {
+  useGetLibraryStatsQuery,
   useGetLibraryValueQuery,
   useGetProfileStatsQuery,
   useGetYearRecapQuery,

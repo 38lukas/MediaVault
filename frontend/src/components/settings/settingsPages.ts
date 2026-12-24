@@ -1,13 +1,23 @@
 import type { ElementType } from 'react';
-import { BookshelfIcon, InfoOutlinedIcon, NotificationsOutlinedIcon, PaletteIcon, PersonIcon, PersonOutlinedIcon, SyncIcon } from '@/lib/icons';
+import {
+  BookshelfIcon,
+  InfoOutlinedIcon,
+  NotificationsOutlinedIcon,
+  PaletteIcon,
+  PersonIcon,
+  PersonOutlinedIcon,
+  SyncIcon,
+  VisibilityIcon,
+} from '@/lib/icons';
 
 // The settings in two levels: areas, and inside them pages with one topic each. An area without pages is a
 // page itself. The ids are the ?page= values; labels: "settings.page.<id>", explanations: "settings.hint.<id>".
 export const SETTINGS_AREAS = [
   { id: 'account', icon: PersonIcon, pages: [] },
+  { id: 'privacy', icon: VisibilityIcon, pages: [] },
   { id: 'design', icon: PaletteIcon, pages: [] },
   { id: 'profile', icon: PersonOutlinedIcon, pages: [] },
-  { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-cards', 'library-check'] },
+  { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-media', 'library-cards', 'library-check'] },
   { id: 'notifications', icon: NotificationsOutlinedIcon, pages: [] },
   { id: 'steam', icon: SyncIcon, pages: ['steam-connection', 'steam-sync', 'steam-ignored'] },
   { id: 'about', icon: InfoOutlinedIcon, pages: [] },
@@ -15,6 +25,9 @@ export const SETTINGS_AREAS = [
 
 export type SettingsArea = (typeof SETTINGS_AREAS)[number];
 export type SettingsPageId = SettingsArea['id'] | SettingsArea['pages'][number];
+
+// Pages whose choices all stay on this device; everything else belongs to the account.
+export const DEVICE_PAGES: readonly SettingsPageId[] = ['library-cards'];
 
 const areaPages = (area: SettingsArea): readonly SettingsPageId[] => area.pages;
 
@@ -27,6 +40,8 @@ export function firstPageOf(area: SettingsArea): SettingsPageId {
   return areaPages(area)[0] ?? area.id;
 }
 
-export function isSettingsPageId(value: string | null): value is SettingsPageId {
-  return SETTINGS_AREAS.some((area) => area.id === value || (area.pages as readonly string[]).includes(value ?? ''));
+// The page for a ?page= value.
+export function parseSettingsPage(value: string | null): SettingsPageId | null {
+  const all = SETTINGS_AREAS.flatMap((area): readonly SettingsPageId[] => [area.id, ...area.pages]);
+  return all.find((page) => page === value) ?? null;
 }

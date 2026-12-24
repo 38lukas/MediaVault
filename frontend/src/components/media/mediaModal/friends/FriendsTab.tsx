@@ -3,50 +3,19 @@
 import { Alert, Box, Stack, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { AvatarImage } from '@/components/profile/AvatarImage';
-import { PersonOutlinedIcon } from '@/lib/icons';
 import { StarRating } from '@/components/common/StarRating';
-import { palette } from '@/lib/palette';
+import { StatusLabel } from '@/components/common/StatusLabel';
+import { panelSx } from '@/lib/theme';
 import { useGetFriendEntriesQuery, type FriendEntry } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
 import { useLocale, useT } from '@/i18n';
-import { statusLabel } from '@/i18n/labels';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatDisplayDate } from '@/utils/date';
-import { getStatusColor } from '@/utils/mediaStatus';
 import { isMatchableExternalId } from '../constants';
-
-const AVATAR_SIZE = 40;
-
-function FriendAvatar({ src }: { src: string | null }) {
-  if (src) {
-    return (
-      <AvatarImage src={src} sx={{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: '50%' }} />
-    );
-  }
-  return (
-    <Box
-      sx={{
-        width: AVATAR_SIZE,
-        height: AVATAR_SIZE,
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0,
-        backgroundColor: palette.surfaceElevated,
-        border: `1px solid ${palette.border}`,
-        color: palette.primary,
-      }}
-    >
-      <PersonOutlinedIcon fontSize="small" />
-    </Box>
-  );
-}
 
 function FriendEntryRow({ entry }: { entry: FriendEntry }) {
   const t = useT();
   const locale = useLocale();
-  const statusStyle = getStatusColor(entry.status);
   return (
     <Box
       sx={{
@@ -55,32 +24,18 @@ function FriendEntryRow({ entry }: { entry: FriendEntry }) {
         flexWrap: { xs: 'wrap', sm: 'nowrap' },
         gap: 1.5,
         p: 1.5,
-        borderRadius: 2,
-        border: `1px solid ${palette.border}`,
-        backgroundColor: palette.surface,
+        ...panelSx,
       }}
     >
-      <FriendAvatar src={entry.avatar_path} />
+      <AvatarImage src={entry.avatar_path} sx={{ width: 40, height: 40, borderRadius: '50%' }} />
       <Box sx={{ flex: 1, minWidth: { xs: 'calc(100% - 60px)', sm: 0 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', columnGap: 1.5, flexWrap: 'wrap' }}>
           <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
             {entry.username}
           </Typography>
-          <Box
-            sx={{
-              py: 0.15,
-              px: 0.75,
-              borderRadius: 1,
-              backgroundColor: statusStyle.bg,
-              border: `1px solid ${statusStyle.border}`,
-              color: statusStyle.color,
-              fontWeight: 600,
-              fontSize: '0.7rem',
-              lineHeight: 1.4,
-            }}
-          >
-            {statusLabel(t, entry.status)}
-          </Box>
+          <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
+            <StatusLabel status={entry.status} />
+          </Typography>
         </Box>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
           {t('friendsTab.finished', { date: formatDisplayDate(entry.finished_at, locale) })}
@@ -113,17 +68,17 @@ export function FriendsTab() {
         {t('friendsTab.title')}
       </Typography>
       {!matchable ? (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t('friendsTab.pickTitle')}
         </Typography>
       ) : isFetching ? (
-        <Loader label={t('loading.friendEntries')} size="inline" />
+        <Loader label={t('loading.friends')} size="inline" />
       ) : isError ? (
         <Alert severity="error">
-          {getApiErrorMessage(error, t('friendsTab.loadFailed'), t)}
+          {getApiErrorMessage(error, t('friends.loadFailed'), t)}
         </Alert>
       ) : entries.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t('friendsTab.empty')}
         </Typography>
       ) : (

@@ -39,6 +39,7 @@ export interface MediaItem {
   episodes_adjustment?: number | null; // Series/anime: manual correction of the watched total.
   number_of_rewatches?: number | null;
   is_favorite?: boolean;
+  playtime_synced?: boolean; // Read-only: Steam keeps the playtime, so journal minutes must not be added to it.
   hide_season_name?: boolean;
   notes?: string | null; // Private notes / review; always null in friend view.
 }
@@ -137,7 +138,7 @@ export const SORT_FIELDS: SortField[] = [
 
 export interface UserSettings {
   username: string;
-  joined_date: string;
+  joined_date: string | null; // Null for a friend who hides the profile header.
   default_sort_field: SortField;
   default_card_size: CardSize;
   default_type_filter: TypeFilter;
@@ -150,6 +151,25 @@ export interface UserSettings {
   profile_background: string | null;
   // Animated avatar frame id; null = none.
   profile_avatar_frame: string | null;
+  // What friends never get (sections above have their own list); null = nothing hidden.
+  hidden_from_others: HiddenData[] | null;
+}
+
+export type HiddenData = 'journal' | 'lists' | 'library_value';
+export type Visibility = 'everyone' | 'mutual' | 'nobody';
+export type TitleLanguage = 'en' | 'de';
+
+// Only sent for the logged-in user, never for a friend.
+export interface OwnSettings extends UserSettings {
+  visible_to: Visibility;
+  // Library type filters the user does not use; null = uses all.
+  hidden_media_types: Exclude<TypeFilter, 'All'>[] | null;
+  fill_end_date: boolean;
+  // Names of the user's streaming services; null or [] = show all.
+  streaming_services: string[] | null;
+  new_entry_status: 'active' | 'planned';
+  title_language: TitleLanguage;
+  rating_display: 'stars' | 'points';
 }
 
 // Library type filter options

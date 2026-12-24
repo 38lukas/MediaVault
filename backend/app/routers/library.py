@@ -96,8 +96,10 @@ def preview_repair(
 ):
     """Fetch details for a few of the user's entries and report what would be filled. Saves nothing."""
     entries = _own_entries(db, username, body.entry_ids)
+    user = db.query(models.User).filter(models.User.username == username).one()
+    language = "de" if user.title_language == "de" else "en"
     with ThreadPoolExecutor(max_workers=PREVIEW_WORKERS) as executor:
-        results = list(executor.map(library_repair.preview_entry, entries))
+        results = list(executor.map(lambda entry: library_repair.preview_entry(entry, language), entries))
     found = {entry.id for entry in entries}
     results += [
         {"entry_id": entry_id, "status": "error", "error": "Entry not found"}

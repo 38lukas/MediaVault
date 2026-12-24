@@ -1,6 +1,7 @@
 'use client';
 
-import { MenuItem, Select } from '@mui/material';
+import { MenuItem } from '@mui/material';
+import { Select } from '@/components/common/Select';
 import { useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -26,7 +27,7 @@ export function MediaTypeSelect() {
         width: 'fit-content',
         mt: { xs: -1, sm: 0 },
         mb: { xs: -0.75, sm: 0 },
-        '&&& .MuiSelect-select': { fontSize: '0.8rem', py: { xs: 1, sm: 0.25 }, pl: 0, pr: 2.75, minHeight: 0, borderRadius: 1 },
+        '&&& .MuiSelect-select': { fontSize: '0.8125rem', py: { xs: 1, sm: 0.25 }, pl: 0, pr: 2.75, minHeight: 0, borderRadius: 1 },
         '&& .MuiSelect-select:focus': { backgroundColor: 'transparent' },
         '& .MuiSelect-select:focus-visible': { outline: '2px solid', outlineOffset: 2 },
         '& .MuiSelect-icon': { fontSize: 18, right: 0, top: 'calc(50% - 9px)', color: 'inherit' },

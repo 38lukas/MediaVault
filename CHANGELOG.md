@@ -7,6 +7,29 @@ benannt wird.
 ## [Unreleased]
 
 ### Oberfläche
+- Zurück schließt jetzt überall zuerst das offene Fenster, auch wenn mehrere übereinander liegen.
+- Dunkle Akzentfarben werden automatisch lesbar aufgehellt und gelten nur für dein Konto.
+- Fehlermeldungen vom Server erscheinen auf Deutsch.
+- Jede Seite hat ihren eigenen Titel im Browser-Tab.
+- Profilbilder ohne Foto zeigen ein Personen-Symbol.
+- Spielzeiten stehen einheitlich als „36 Std. 17 Min.“.
+- Die kleinen „i“ bei den Erfolgen lassen sich am Handy antippen.
+- Hängende Anfragen brechen mit einer Meldung ab, statt endlos zu laden.
+- Fenster, Auswahl-Listen und graue Nebentexte sehen überall gleich aus.
+- Speichern geht schneller, die Bibliothek lädt mit weniger Aufwand.
+- Sicherheit: Zu viele falsche Passwörter oder neue Konten werden kurz gebremst, die Suche braucht eine
+  Anmeldung.
+- Verständlichere Meldung ohne Verbindung, mit „Erneut versuchen“.
+- Profil: Letzte Aktivitäten füllen immer ganze Reihen.
+- Favoriten: Entfernen lässt sich rückgängig machen.
+- Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
+  bedienen.
+- Erfolge: Die Animationen der Abzeichen brauchen viel weniger Leistung, die Suche reagiert schneller, und
+  „Fast geschafft“ zeigt sechs Erfolge.
+- Einheitliche Wörter in der ganzen App, zum Beispiel Tagebuchtage, Folgen, Tagesserie, Profilbild und
+  Steam-Rabatte.
+- Richtige Einzahl und Mehrzahl statt „Änderung(en)“; Prozent und Zeiten sehen überall gleich aus.
+- Zurück schließt auch offene Auswahl-Menüs, statt die Seite zu verlassen.
 - Glocke mit Benachrichtigungen: meldet Releases geplanter Titel, neue Staffeln und
   Steam-Sales von der Wunschliste (mit Mindestrabatt), einzeln abschaltbar unter
   Einstellungen › Benachrichtigungen. „Rabatte prüfen“ an der Wunschliste in der Bibliothek schaut
@@ -26,6 +49,9 @@ benannt wird.
   herunterladen.
 - Einstellungen › Bibliothek › Karten: Titel, Bewertung, Status, Datum und Symbole auf den Karten
   einzeln ein- und ausschalten, mit Vorschau.
+- Profil › Alle Statistiken: neue Unterseite mit allen Zahlen aus der Bibliothek (Bewertungen, Zeit, Tagebuch,
+  Tempo, Genres, Studios, Erscheinungsjahre, Geplantes, Lücken und mehr), nach Medientyp filterbar, auch bei
+  Freunden.
 - Profil: Bewertungen ohne Kasten, „Abgeschlossen“ mit Jahresauswahl und „Bibliothek nach
   Status“ als kompakte Karten mit Anteilsbalken nebeneinander, neuer Hover bei den Favoriten.
 - Profil: Bibliothekswert, also was deine Spiele ohne Rabatt bei Steam kosten, auch bei Freunden.
@@ -49,6 +75,10 @@ benannt wird.
 - Navigation: Nur der aktive Punkt ist hervorgehoben. Profilkopf ohne Lücke neu angeordnet.
 
 ### Bibliothek
+- Bibliothek: Zurück und Neuladen führen an dieselbe Stelle, mit Suche, Filtern und eingeklappten Bereichen.
+- Bibliothek: Medientypen, die du nicht nutzt, lassen sich ausblenden; beim Streaming-Filter stehen deine
+  Dienste vorn.
+- Suche findet jetzt auch Emojis und Sonderzeichen.
 - Filter „Streaming“: zeigt nur Titel, die gerade bei Netflix, Disney+ und Co. laufen.
 - Neue Filterleiste mit Pillen, Trefferzahl und einzeln entfernbaren Filtern.
 - Genre-Filter mit Anzahl je Genre, wahlweise „Eines davon“ oder „Alle“; auch in der
@@ -56,6 +86,23 @@ benannt wird.
 - Die Suche findet auch Reihe, Entwickler, Regie, Serienschöpfer, Autor und Originaltitel.
 
 ### Einträge
+- Eintragsfenster: gleich hoch in allen Reitern, auf dem Handy sind alle fünf Reiter sichtbar, im Querformat
+  bleibt mehr Platz für den Inhalt.
+- Titel lassen sich direkt im Eintrag auf Listen setzen.
+- Beim Hinzufügen siehst du sofort, ob ein Titel schon in deiner Bibliothek ist, und kannst ihn öffnen.
+- Bewertungen auf Wunsch als 1 bis 10 Punkte statt Sterne.
+- Neue Einträge beachten deine Einstellungen: Medientypen, Status, Enddatum. Eigene Streamingdienste stehen
+  vorn.
+- Beginn und Ende können nicht mehr in der Zukunft liegen.
+- Medientyp wechseln und wieder zurück behält Spielzeit, Status, Genres und alle anderen Details.
+- Eine verspätete Suchantwort überschreibt keinen anderen Eintrag mehr.
+- Nur das Coverbild oder die Staffel zu ändern behält den eigenen Titel.
+- Ein korrigiertes Start- oder Enddatum nimmt den falschen Tag aus dem Tagebuch.
+- „1,5“ im Stundenfeld wird nicht mehr zu 15 Stunden; das Komma springt zu den Minuten.
+- Steam-Abgleich lässt Einträge in Ruhe, die inzwischen kein Spiel mehr sind.
+- Passwort in einem Tab ändern meldet andere offene Tabs nicht mehr ab.
+- Das Steam-Fenster schließt nicht mehr, während es noch speichert.
+- Fehlermeldungen der Titelsuche enthalten keine internen Adressen mehr.
 - „Läuft bei“: Filme, Serien und Anime zeigen, bei welchen Diensten sie in Deutschland laufen
   (Daten von JustWatch über TMDB).
 - Das Eintragsfenster leuchtet in den Farben des Covers.
@@ -71,14 +118,24 @@ benannt wird.
 - Details lassen sich von Hand ausfüllen, ohne ein Suchergebnis auszuwählen.
 
 ### Tagebuch
+- Im Tagebuch eingetragene Spielzeit zählt jetzt zur Gesamtspielzeit des Spiels, außer Steam führt sie.
+  Rückgängig nimmt sie wieder weg.
+- Trägst du für einen geplanten Titel einen Tag ein, wechselt er auf „Am Spielen“, „Am Schauen“ oder „Am
+  Lesen“.
+- Fehlt ein Titel beim Eintragen, kannst du ihn direkt hinzufügen, der Tag ist schon ausgefüllt.
+- Klarere Hinweise bei leeren Listen und leerem Tagebuch. Spielzeiten im Kalender eines Eintrags sind auf
+  dem Handy nicht mehr abgeschnitten.
+- Das Tagebuch im Eintrag ist mit der Tastatur bedienbar.
 - Tag anklicken und direkt einen Titel eintragen, auf Wunsch mit Spielzeit oder Folgen; mit
   „Rückgängig“.
 - Spiele und DLC: Jeder Tagebuch-Tag kann eine eigene Spielzeit haben; von Hand eintragbar,
   der Steam-Sync addiert neue Spielzeit automatisch zum zuletzt gespielten Tag.
-- Serien und Anime: Jeder Tagebuch-Tag kann die Zahl der gesehenen Episoden haben, per
+- Serien und Anime: Jeder Tagebuch-Tag kann die Zahl der gesehenen Folgen haben, per
   Eingabe oder Pfeilen. Die Übersicht zeigt den Fortschritt (z. B. „4 von 12“), mit Pfeilen zum Korrigieren von Hand.
 
 ### Recap
+- Recap: Balken zeigen die richtigen Höhen, alle Folien sind gleich hoch, und beim Scrollen in einer Folie
+  hält die Wiedergabe an.
 - Drei neue Folien ab dem Recap 2027: „Dein Spieljahr“ (Stunden, Spieltage, Top-Spiele),
   „Dein Serienjahr“ (Episoden, Serientage, Top-Serien) und „Marathon-Tage“ (längster Spieltag,
   meiste Episoden an einem Tag).
@@ -95,11 +152,45 @@ benannt wird.
 - Die Spielzeit im Recap wird ab 2027 aus den Tageswerten des Tagebuchs berechnet und zeigt
   damit die tatsächlich im Jahr gespielte Zeit.
 
+### Freunde und Privatsphäre
+- Du bestimmst, wer dein Profil sieht: alle, die deinen Namen kennen, nur Leute, die du auch hinzugefügt
+  hast, oder niemand. Neue Konten starten mit der mittleren Stufe.
+- Du siehst, wer dich hinzugefügt hat, und kannst dich aus deren Liste entfernen.
+- Neuer Bereich „Privatsphäre“: wer dich sehen darf und ob andere Tagebuch, Listen und Bibliothekswert
+  sehen.
+- Freunde: neue Karten, Hinweis bei privaten oder wartenden Profilen und Übersicht, wer dich hinzugefügt
+  hat.
+- Freunde: Vor dem Entfernen wird nachgefragt.
+- Freundesansicht: Neuladen bleibt beim Freund, Zurück führt zur Freundesliste, ausgeblendete Bereiche haben
+  keinen Reiter mehr.
+- Freundesansicht: „Abgeschlossen“ beginnt mit dem sichtbaren Zeitraum, und ein ganz ausgeblendetes Profil
+  zeigt einen kurzen Hinweis.
+
+### Einstellungen
+- Einstellungen speichern sofort: Schalter und Auswahlen gelten ohne „Übernehmen“, Fehler werden angezeigt
+  und zurückgenommen.
+- Neu unter Bibliothek › Medien: genutzte Medientypen, eigene Streamingdienste, Bewertung als Sterne oder
+  Punkte, Status, Titelsprache und Enddatum neuer Einträge.
+- Startseite wählbar; was nur für dieses Gerät gilt, steht dabei.
+- Die Bibliothek kann sich mit der zuletzt genutzten Ansicht öffnen.
+- Backup wiederherstellen: mit Vorschau, ohne etwas zu löschen, auf Wunsch mit Ersetzen und Einstellungen.
+- Das Profilbild lässt sich löschen.
+- Datenschutzerklärung an Sichtbarkeit, Backup und Anmeldeschutz angepasst.
+
+### Listen
+- Listen: mehrere Titel nacheinander hinzufügen, ohne neu in die Suche zu klicken. Name und Beschreibung
+  werden sofort gespeichert.
+- Geöffnete Liste und gewählter Tagebuch-Monat bleiben nach Zurück und Neuladen erhalten.
+- Listen lassen sich mit der Tastatur sortieren, ohne dass der Fokus verloren geht.
+
 ### Steam-Sync
 - Eigener Steam-API-Schlüssel in den Sync-Einstellungen: Damit entstehen automatische
   Tagebuch-Tage auch dann, wenn der Server-Schlüssel zu einem anderen Steam-Konto gehört.
 
 ### Behoben
+- Ausgeblendete Profilbereiche werden nicht mehr an Freunde gesendet.
+- Wurde eine Liste woanders gelöscht, blieb „Liste wird geladen…“ stehen.
+- Ein gerade gespeicherter Eintrag öffnete sich aus Listen noch mit dem alten Stand.
 - Unvollständige oder ungültige Datumseingaben löschen das gespeicherte Datum nicht mehr, und
   Zwischenstände beim Tippen landen nicht mehr als Tag im Tagebuch.
 - Entfernen und Schließen mit ungespeicherten Änderungen fragen vorher nach.

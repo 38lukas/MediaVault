@@ -1,7 +1,16 @@
 import type { MediaForm } from '@/redux/slices/mediaModalSlice';
 import { isGameType, type MediaType } from '@/types/media';
 
-export const sanitizeIntegerInput = (value: string) => value.replace(/\D/g, '');
+// Digits before a comma or point: "1,5" must not turn into 15.
+export const sanitizeIntegerInput = (value: string) => value.split(/[.,]/)[0].replace(/\D/g, '');
+
+// A comma or point typed into an hours field moves on to the minutes, so the next digit is not added to the hours.
+export function skipToMinutes(hoursInput: HTMLInputElement | HTMLTextAreaElement) {
+  if (!/[.,]/.test(hoursInput.value)) return;
+  const fields = hoursInput.closest('[data-playtime]')?.querySelectorAll('input');
+  fields?.[1]?.focus();
+  fields?.[1]?.select();
+}
 
 export type CoverProvider = 'IGDB' | 'TMDB' | 'Open Library';
 

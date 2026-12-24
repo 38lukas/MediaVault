@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { areaOf, isSettingsPageId, type SettingsPageId } from './settingsPages';
+import { areaOf, parseSettingsPage, type SettingsPageId } from './settingsPages';
 
 // Marks history entries opened from the level above, so "up" can step back instead of adding an entry.
 const FROM_PARENT = 'mvSettingsFromParent';
@@ -15,8 +15,7 @@ const parentOf = (page: SettingsPageId): SettingsPageId | null => {
 // The open settings page lives in the URL (?page=), so reload, links and the back button work.
 // Null is the overview: the list of areas on phones, the first page on larger screens.
 export function useSettingsPage() {
-  const value = useSearchParams().get('page');
-  const page = isSettingsPageId(value) ? value : null;
+  const page = parseSettingsPage(useSearchParams().get('page'));
 
   // Next.js picks up native history calls; its router state is added by itself.
   const open = (next: SettingsPageId) => {

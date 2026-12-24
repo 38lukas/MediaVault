@@ -7,9 +7,9 @@ import { hasRewatch, mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { useLocale, useT } from '@/i18n';
 import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
+import { useRatingFormat } from '@/lib/useRatingFormat';
 import { useAppSelector } from '@/redux/hooks';
 import { getStatusColor } from '@/utils/mediaStatus';
-import { toStars } from '@/utils/rating';
 import { StarRating } from '@/components/common/StarRating';
 import { cardFact } from './cardFact';
 import { MediaCover } from './MediaCover';
@@ -39,13 +39,14 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
   const title = mediaDisplayTitle(item);
   const status = show.status && statusLabel(t, item.status);
   const fact = show.fact && cardFact(item, t, locale);
-  const stars = show.rating ? toStars(item.rating) : null;
+  const ratingFormat = useRatingFormat();
+  const rating = show.rating ? (item.rating ?? null) : null;
   const showFavoriteBadge = show.badges && item.is_favorite;
   const showRewatchBadge = show.badges && hasRewatch(item);
   // Everything below the title; narrow cards leave it out.
-  const hasMeta = stars != null || Boolean(status) || Boolean(fact);
+  const hasMeta = rating != null || Boolean(status) || Boolean(fact);
   const hasOverlay = show.title || hasMeta;
-  const singleLine = [show.title, stars != null, status || fact].filter(Boolean).length === 1;
+  const singleLine = [show.title, rating != null, status || fact].filter(Boolean).length === 1;
   const activate = onClick ?? (onSelect ? () => onSelect(item) : undefined);
 
   const label = [
@@ -53,7 +54,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
     mediaTypeLabel(t, item.media_type),
     status,
     fact,
-    stars != null && t(stars === 1 ? 'rating.stars_one' : 'rating.stars', { stars: stars.toLocaleString(locale) }),
+    rating != null && ratingFormat.label(rating),
     showFavoriteBadge && t('library.favorite'),
     showRewatchBadge && t('library.rewatched'),
   ]
@@ -199,9 +200,9 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
                     [SMALL_CARD]: { display: 'none' },
                   }}
                 >
-                  {stars != null && (
+                  {rating != null && (
                     <Box sx={{ ml: '-2px', display: 'flex' }}>
-                      <StarRating value={item.rating ?? null} readOnly size="small" />
+                      <StarRating value={rating} readOnly size="small" />
                     </Box>
                   )}
                   {(status || fact) && (
@@ -213,7 +214,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
                           flexWrap: 'wrap',
                           ml: '-12px',
                           '& > span': { position: 'relative', pl: '12px', whiteSpace: 'nowrap' },
-                          '& > span::before': { content: '"·"', position: 'absolute', left: '4px', color: 'rgba(255,255,255,0.72)' },
+                          '& > span::before': { content: '"·"', position: 'absolute', left: '4px', color: palette.textSecondary },
                         }}
                       >
                         {status && (
@@ -222,7 +223,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
                           </Box>
                         )}
                         {fact && (
-                          <Box component="span" sx={{ color: 'rgba(255,255,255,0.78)' }}>
+                          <Box component="span" sx={{ color: palette.textSecondary }}>
                             {fact}
                           </Box>
                         )}

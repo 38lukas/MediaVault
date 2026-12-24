@@ -5,19 +5,23 @@ import pytest
 
 from app import models
 from app.services import tmdb_refresh
-from tests.fakes import add_entry
+from tests.fakes import add_entry, add_user
 
 NOW = datetime.now(timezone.utc)
 RELEASED = datetime(1999, 3, 31, tzinfo=timezone.utc)
+
+languages: list[str] = []  # Asked for by the lookups of the running test.
 
 
 @pytest.fixture
 def tmdb(db, monkeypatch):
     """What TMDB answers by external id (an exception is raised); returns (answers, looked up ids)."""
     answers, asked = {}, []
+    languages.clear()
 
-    def fetch(entry, media_type):
+    def fetch(entry, media_type, language):
         asked.append(entry.external_id)
+        languages.append(language)
         answer = answers[entry.external_id]
         if isinstance(answer, Exception):
             raise answer
@@ -82,3 +86,27 @@ def test_forgets_old_streaming_info(db, tmdb):
         db.add(models.StreamingTitle(key=key, services=[], rentable=False, checked_at=NOW - timedelta(days=days)))
     tmdb_refresh.refresh_details()
     assert [row.key for row in db.rows(models.StreamingTitle)] == ["movie_2"]
+
+
+def test_keeps_asking_in_the_language_of_the_first_answer(db, tmdb):
+    answers, _ = tmdb
+    user = add_user(db, "alice", title_language="de")
+    movie(db)
+    answers["tmdb_movie_1"] = {"runtime": 90}
+    tmdb_refresh.refresh_details()
+    user.title_language = "en"  # Only counts for new entries.
+    age(db, 151)
+    movie(db, 2)
+    answers["tmdb_movie_2"] = {"runtime": 90}
+    tmdb_refresh.refresh_details()
+    assert languages == ["de", "en", "de"]  # The new one comes first.
+
+
+def test_answers_from_before_the_language_setting_were_english(db, tmdb):
+    answers, _ = tmdb
+    add_user(db, "alice", title_language="de")
+    entry = movie(db)
+    db.add(models.TmdbRefresh(entry_id=entry.id, checked_at=NOW - timedelta(days=151), details={"runtime": 90}))
+    answers["tmdb_movie_1"] = {"runtime": 91}
+    tmdb_refresh.refresh_details()
+    assert languages == ["en"]

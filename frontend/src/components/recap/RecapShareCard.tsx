@@ -20,7 +20,7 @@ function CardStat({ value, label }: { value: number | string; label: string }) {
       <Typography sx={{ fontWeight: 800, fontSize: '2.4rem', lineHeight: 1, color: palette.primary }}>
         {value}
       </Typography>
-      <Typography sx={{ mt: 0.5, color: 'rgba(255,255,255,0.7)', fontSize: '0.95rem' }}>{label}</Typography>
+      <Typography sx={{ mt: 0.5, color: palette.textSecondary, fontSize: '0.95rem' }}>{label}</Typography>
     </Box>
   );
 }
@@ -28,7 +28,7 @@ function CardStat({ value, label }: { value: number | string; label: string }) {
 function CardLine({ label, value }: { label: string; value: string }) {
   return (
     <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 1, borderBottom: `1px solid ${palette.borderMuted}` }}>
-      <Typography sx={{ color: 'rgba(255,255,255,0.6)', whiteSpace: 'nowrap' }}>{label}</Typography>
+      <Typography sx={{ color: palette.textTertiary, whiteSpace: 'nowrap' }}>{label}</Typography>
       <Typography sx={{ fontWeight: 700, textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {value}
       </Typography>
@@ -43,7 +43,7 @@ function ShareCard({ recap, name }: { recap: YearRecap; name: string }) {
   const mostLogged = recap.most_logged[0];
   const topRated = recap.top_rated[0];
   const previous = recap.previous_year;
-  const finishedChange = previous ? percentChange(recap.finished.total, previous.finished_total) : null;
+  const finishedChange = previous ? percentChange(t, recap.finished.total, previous.finished_total) : null;
   // Same rule as the eras slide: an oldest title only means something next to newer ones.
   const eras = recap.eras && recap.eras.dated_count >= 2 && recap.eras.new_count < recap.eras.dated_count ? recap.eras : null;
   return (
@@ -138,7 +138,7 @@ export function RecapShareButton({ recap }: { recap: YearRecap }) {
         </Typography>
       )}
       {/* Off-screen source for the image; not visible or read out. */}
-      <Box aria-hidden sx={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+      <Box aria-hidden sx={{ position: 'fixed', left: -10000, top: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' }}>
         <Box ref={cardRef}>
           <ShareCard recap={recap} name={viewingAs ?? username ?? ''} />
         </Box>

@@ -1,7 +1,20 @@
 'use client';
 
 import { Children, useEffect, useId, useState, type ReactNode } from 'react';
-import { Alert, Box, Button, ButtonBase, CircularProgress, MenuItem, Select, Switch, Tooltip, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  ButtonBase,
+  Checkbox,
+  CircularProgress,
+  ListItemText,
+  MenuItem,
+  Switch,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import { Select } from '@/components/common/Select';
 import { CheckIcon, InfoOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
@@ -36,7 +49,7 @@ export function InfoMark({ text }: { text: ReactNode }) {
             backgroundColor: palette.surfaceElevated,
             border: `1px solid ${palette.borderStrong}`,
             borderRadius: 1.5,
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+            boxShadow: palette.shadowFloating,
           },
         },
       }}
@@ -140,24 +153,30 @@ export function SettingRow({ title, hint, note, control, wide = false, children 
 export function SwitchRow({
   title,
   hint,
+  note,
   checked,
+  disabled = false,
   onChange,
 }: {
   title: string;
   hint?: string;
+  note?: ReactNode;
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const id = useId();
   return (
     // Without htmlFor the label would belong to the i, the first button inside it.
-    <Box component="label" htmlFor={id} sx={{ display: 'block', cursor: 'pointer' }}>
+    <Box component="label" htmlFor={id} sx={{ display: 'block', cursor: disabled ? 'default' : 'pointer' }}>
       <SettingRow
         title={title}
         hint={hint}
+        note={note}
         control={
           <Switch
             checked={checked}
+            disabled={disabled}
             onChange={(event) => onChange(event.target.checked)}
             slotProps={{ input: { id, 'aria-label': title } }}
             sx={{ mr: -1 }}
@@ -168,19 +187,86 @@ export function SwitchRow({
   );
 }
 
+interface Option<T> {
+  value: T;
+  label: ReactNode;
+  // Explains the option in the menu; the i of the row then explains the chosen one.
+  hint?: string;
+  disabled?: boolean;
+}
+
 // Choice from a short list.
 export function SelectRow<T extends string | number>({
   title,
   hint,
+  note,
   value,
   options,
+  disabled = false,
   onChange,
 }: {
   title: string;
   hint?: string;
+  note?: ReactNode;
   value: T;
-  options: { value: T; label: ReactNode }[];
+  options: Option<T>[];
+  disabled?: boolean;
   onChange: (value: T) => void;
+}) {
+  const chosen = options.find((option) => option.value === value);
+  return (
+    <SettingRow
+      wide
+      title={title}
+      hint={hint ?? chosen?.hint}
+      note={note}
+      control={
+        <Select
+          fullWidth
+          size="small"
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value as T)}
+          renderValue={() => chosen?.label}
+          SelectDisplayProps={{ 'aria-label': title }}
+        >
+          {options.map((option) => (
+            <MenuItem
+              key={option.value}
+              value={option.value}
+              sx={option.hint ? { maxWidth: 380, whiteSpace: 'normal' } : undefined}
+            >
+              {option.hint ? <ListItemText primary={option.label} secondary={option.hint} /> : option.label}
+            </MenuItem>
+          ))}
+        </Select>
+      }
+    />
+  );
+}
+
+// Any number of choices from a list, with checkboxes.
+export function MultiSelectRow({
+  title,
+  hint,
+  values,
+  options,
+  summary,
+  empty,
+  onOpen,
+  onChange,
+}: {
+  title: string;
+  hint?: string;
+  values: readonly string[];
+  options: Option<string>[];
+  // What the closed field says.
+  summary: string;
+  // Shown in the menu when there is nothing to choose from.
+  empty?: string;
+  onOpen?: () => void;
+  // Gets the chosen ones in the order of the options.
+  onChange: (values: string[]) => void;
 }) {
   return (
     <SettingRow
@@ -189,15 +275,25 @@ export function SelectRow<T extends string | number>({
       hint={hint}
       control={
         <Select
+          multiple
           fullWidth
+          displayEmpty
           size="small"
-          value={value}
-          onChange={(event) => onChange(event.target.value as T)}
+          value={[...values]}
+          onOpen={onOpen}
+          onChange={(event) => {
+            const chosen = event.target.value;
+            onChange(options.map((option) => option.value).filter((value) => chosen.includes(value)));
+          }}
           SelectDisplayProps={{ 'aria-label': title }}
+          renderValue={() => summary}
+          MenuProps={{ slotProps: { paper: { sx: { maxHeight: 400 } } } }}
         >
+          {options.length === 0 && <MenuItem disabled>{empty}</MenuItem>}
           {options.map((option) => (
-            <MenuItem key={option.value} value={option.value}>
-              {option.label}
+            <MenuItem key={option.value} value={option.value} disabled={option.disabled} sx={{ py: 0.25 }}>
+              <Checkbox checked={values.includes(option.value)} size="small" tabIndex={-1} aria-hidden />
+              <ListItemText primary={option.label} />
             </MenuItem>
           ))}
         </Select>
@@ -208,7 +304,7 @@ export function SelectRow<T extends string | number>({
 
 const SAVED_NOTE_MS = 2500;
 
-// Bar at the bottom of a page with settings kept on the server; only there while something is unsaved,
+// Bar at the bottom of a page with typed text (name, password, key); only there while something is unsaved,
 // plus a moment to confirm that saving worked.
 export function ApplyBar({
   dirty,
@@ -267,7 +363,7 @@ export function ApplyBar({
           borderRadius: 2,
           border: `1px solid ${palette.borderStrong}`,
           backgroundColor: palette.surfaceElevated,
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+          boxShadow: palette.shadowFloating,
           p: 1.5,
         }),
       }}

@@ -9,6 +9,8 @@ from typing import Any
 import bcrypt
 import jwt
 from fastapi import HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 from app import models
 
@@ -58,7 +60,21 @@ def username_problem(username: str) -> str | None:
     # A slash breaks the /friends/{username} routes.
     if "/" in username or not username.isprintable():
         return "Username contains characters that are not allowed"
+    if username in (".", ".."):  # Browsers remove these from addresses.
+        return "This username is not allowed"
     return None
+
+
+def username_taken(db: Session, username: str, except_for: str | None = None) -> bool:
+    """Whether somebody has this name already, in any spelling ("Anna" and "anna" look like one person).
+
+    @param except_for: The user's current name, who may change only its upper and lower case.
+    """
+    # shortcut: two such sign-ups at the same moment both pass, add a unique index on lower(username) if it matters.
+    query = db.query(models.User).filter(func.lower(models.User.username) == func.lower(username))
+    if except_for is not None:
+        query = query.filter(models.User.username != except_for)
+    return query.first() is not None
 
 
 def password_problem(password: str) -> str | None:

@@ -255,3 +255,14 @@ def test_notifications_only_add_tables(monkeypatch):
     sql = run_upgrade(revision, monkeypatch)
     assert all(s.startswith(("CREATE TABLE IF NOT EXISTS", "CREATE INDEX IF NOT EXISTS")) for s in sql)
     assert all("ON DELETE CASCADE" in s for s in sql if s.startswith("CREATE TABLE"))
+
+
+def test_privacy_settings_keep_existing_accounts_as_they_were(monkeypatch):
+    from app import models
+
+    revision = next(r for r in revisions() if r.revision == "0024_user_privacy_settings")
+    *adds, new_default = run_upgrade(revision, monkeypatch)
+    assert all("ADD COLUMN IF NOT EXISTS" in s and ("NOT NULL" not in s or "DEFAULT" in s) for s in adds)
+    assert "VISIBLE_TO VARCHAR NOT NULL DEFAULT 'EVERYONE'" in adds[0]
+    assert new_default == "ALTER TABLE \"USER\" ALTER COLUMN VISIBLE_TO SET DEFAULT 'MUTUAL'"
+    assert set(revision.module.COLUMNS) <= set(models.User.__table__.columns.keys())

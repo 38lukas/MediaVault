@@ -18,13 +18,6 @@ export function DayAgenda({
 }) {
   const t = useT();
   const locale = useLocale();
-  if (days.length === 0) {
-    return (
-      <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', py: 4 }}>
-        {t('journal.noEntriesMonth')}
-      </Typography>
-    );
-  }
   return (
     <Stack spacing={1.5}>
       {days.map(([key, logs]) => {
@@ -104,7 +97,7 @@ export function DayAgenda({
                     )}
                     {log.rewatch && (
                       <Box component="span" title={replayLabel(t, log.item.media_type)} sx={markerSx}>
-                        <ReplayIcon sx={{ fontSize: '0.7rem' }} />
+                        <ReplayIcon sx={{ fontSize: '0.6875rem' }} />
                       </Box>
                     )}
                   </Box>

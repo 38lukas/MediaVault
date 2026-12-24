@@ -15,7 +15,7 @@ export function EntryCover({ src, title, width }: { src?: string | null; title: 
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: '0.8rem',
+        fontSize: '0.8125rem',
         fontWeight: 700,
       }}
     >

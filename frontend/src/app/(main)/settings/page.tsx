@@ -3,6 +3,7 @@
 import { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader } from '@/components/layout/Loader';
+import { SaveFeedback } from '@/components/settings/SaveFeedback';
 import { SettingsView } from '@/components/settings/SettingsView';
 import { useT } from '@/i18n';
 import { useAppSelector } from '@/redux/hooks';
@@ -23,7 +24,9 @@ export default function SettingsPage() {
 
   return (
     <Suspense fallback={<Loader label={t('loading.settings')} />}>
-      <SettingsView />
+      <SaveFeedback>
+        <SettingsView />
+      </SaveFeedback>
     </Suspense>
   );
 }

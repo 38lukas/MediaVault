@@ -6,6 +6,7 @@ import { Box, Button, Typography } from '@mui/material';
 import { AchievementBadge, HEX_CLIP } from '@/components/achievements/AchievementBadge';
 import { RarityLabel, trackTitle } from '@/components/achievements/AchievementParts';
 import { kindIcon } from '@/components/achievements/catalog';
+import type { RatingFormat } from '@/lib/useRatingFormat';
 import { StarRating } from '@/components/common/StarRating';
 import { RecapShareButton } from '@/components/recap/RecapShareCard';
 import { CountUp } from '@/components/recap/CountUp';
@@ -61,9 +62,9 @@ export function buildRecapSlides(
   recap: YearRecap,
   name: string,
   actions: { onRestart: () => void },
-  i18n: { t: TFunction; language: Language },
+  i18n: { t: TFunction; language: Language; ratingLabel: RatingFormat['label'] },
 ): RecapSlide[] {
-  const { t, language } = i18n;
+  const { t, language, ratingLabel } = i18n;
   const locale = LANGUAGE_LOCALES[language];
   const { year } = recap;
   const slides: RecapSlide[] = [];
@@ -120,7 +121,7 @@ export function buildRecapSlides(
 
   if (recap.previous_year) {
     const previous = recap.previous_year;
-    const finishedChange = percentChange(recap.finished.total, previous.finished_total);
+    const finishedChange = percentChange(t, recap.finished.total, previous.finished_total);
     const dayDiff = recap.logged_days - previous.logged_days;
     const rows = [
       { label: t('recap.compare.titlesLogged'), now: recap.active_total, before: previous.active_total },
@@ -138,7 +139,7 @@ export function buildRecapSlides(
           <SlideHeading
             eyebrow={t('recap.compare.eyebrow', { year, previous: previous.year })}
             title={
-              finishedChange && finishedChange !== '±0%'
+              finishedChange && !finishedChange.startsWith('±')
                 ? richText(t('recap.compare.changeTitle', { previous: previous.year }), {
                     change: <Highlight>{finishedChange}</Highlight>,
                   })
@@ -155,7 +156,7 @@ export function buildRecapSlides(
           />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.5, md: 2 }, width: '100%' }}>
             {rows.map(({ label, now, before }, rowIndex) => {
-              const change = percentChange(now, before);
+              const change = percentChange(t, now, before);
               const top = Math.max(now, before, 1);
               const barDelay = rowIndex * 100 + 400;
               return (
@@ -188,7 +189,7 @@ export function buildRecapSlides(
                         px: 1,
                         py: 0.25,
                         borderRadius: 999,
-                        fontSize: '0.7rem',
+                        fontSize: '0.6875rem',
                         fontWeight: 800,
                         whiteSpace: 'nowrap',
                         color: palette.primaryContrast,
@@ -201,7 +202,7 @@ export function buildRecapSlides(
                   <Typography sx={{ fontWeight: 800, fontSize: { xs: '1.5rem', sm: '2.2rem' }, lineHeight: 1.15, color: palette.primary }}>
                     {count(now, rowIndex * 150)}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="textSecondary">
                     {t('recap.compare.before', { value: num(before), year: previous.year })}
                     {change && ` · ${change}`}
                   </Typography>
@@ -316,7 +317,7 @@ export function buildRecapSlides(
             })}
             subtitle={t('recap.months.subtitle', {
               titles: t('recap.n.title', { count: busiest.entries }),
-              logs: t('recap.n.logDat', { count: busiest.logs }),
+              logs: t('recap.n.log', { count: busiest.logs }),
             })}
           />
           <ColumnChart
@@ -658,7 +659,7 @@ export function buildRecapSlides(
             eyebrow={t('recap.ratings.eyebrow')}
             title={richText(t('recap.ratings.title'), { year: <Highlight>{year}</Highlight> })}
             subtitle={t('recap.ratings.subtitle', {
-              stars: oneDecimal(recap.average_rating / 2, locale),
+              rating: ratingLabel(recap.average_rating),
               finishes: t('recap.n.ratedFinish', { count: recap.rated_count }),
             })}
           />
@@ -705,7 +706,7 @@ export function buildRecapSlides(
 
   if (recap.tempo) {
     const { fastest, longest } = recap.tempo;
-    // Days up to two months, then months; dative for the German "In ... beendet".
+    // Days up to two months, then months; dative for the German "In ... abgeschlossen".
     const span = (days: number, dative = false) =>
       days < 60
         ? t(dative ? 'recap.n.dayDat' : 'recap.n.day', { count: days })
@@ -758,9 +759,7 @@ export function buildRecapSlides(
                   <Typography component="span" sx={{ fontWeight: 800 }}>
                     {num(unlocked.rarity_counts[rarity] ?? 0)}
                   </Typography>
-                  <Box component="span" sx={{ display: 'inline-flex', '& span': { fontSize: { xs: '0.7rem', md: '0.68rem' } } }}>
-                    <RarityLabel rarity={rarity} />
-                  </Box>
+                  <RarityLabel rarity={rarity} />
                 </Box>
               ) : null,
             )}
@@ -778,10 +777,8 @@ export function buildRecapSlides(
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {trackTitle(t, item, item.tier)}
                 </Typography>
-                <Box component="span" sx={{ '& span': { fontSize: { xs: '0.7rem', md: '0.68rem' } } }}>
-                  <RarityLabel rarity={item.rarity} />
-                </Box>
-                <Typography variant="caption" color="text.secondary">
+                <RarityLabel rarity={item.rarity} />
+                <Typography variant="caption" color="textSecondary">
                   {formatDay(item.unlocked_at, locale)}
                 </Typography>
               </Box>
@@ -811,7 +808,7 @@ export function buildRecapSlides(
           title={richText(t('recap.outro.title'), { year: <Highlight>{year}</Highlight> })}
           subtitle={t('recap.outro.subtitle', {
             titles: t('recap.n.title', { count: recap.active_total }),
-            days: t('recap.n.activeDay', { count: recap.logged_days }),
+            days: t('recap.n.activeDayDat', { count: recap.logged_days }),
             finished: recap.finished.total,
           })}
         />

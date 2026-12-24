@@ -1,4 +1,4 @@
-import { mediaApi } from './baseApi';
+import { LONG_TIMEOUT_MS, mediaApi } from './baseApi';
 import type {
   IgnoredGame,
   LinkedAccount,
@@ -34,6 +34,16 @@ export const integrationsEndpoints = mediaApi.injectEndpoints({
 
     updateSteamSettings: builder.mutation<LinkedAccount, SteamSettingsUpdate>({
       query: (body) => ({ url: '/integrations/steam/settings', method: 'PATCH', body }),
+      // Shows right away and goes back if saving fails.
+      async onQueryStarted({ api_key: apiKey, ...changes }, { dispatch, queryFulfilled }) {
+        const shown = dispatch(
+          integrationsEndpoints.util.updateQueryData('getLinkedAccounts', undefined, (accounts) => {
+            const steam = accounts.find((account) => account.provider === 'steam');
+            if (steam) Object.assign(steam, changes, apiKey !== undefined && { has_api_key: apiKey !== null });
+          }),
+        );
+        await queryFulfilled.catch(shown.undo);
+      },
       invalidatesTags: ['LinkedAccounts'],
     }),
 
@@ -48,6 +58,7 @@ export const integrationsEndpoints = mediaApi.injectEndpoints({
         url: '/integrations/steam/sync',
         method: 'POST',
         params: { utc_offset_minutes: utcOffsetMinutes() },
+        timeout: LONG_TIMEOUT_MS,
       }),
       invalidatesTags: (response) =>
         response && changedSomething(response.result)
@@ -60,6 +71,7 @@ export const integrationsEndpoints = mediaApi.injectEndpoints({
         url: '/integrations/steam/sync/apply',
         method: 'POST',
         body: { items, utc_offset_minutes: utcOffsetMinutes() },
+        timeout: LONG_TIMEOUT_MS,
       }),
       invalidatesTags: ['LinkedAccounts', 'SteamIgnored', ...LIBRARY_TAGS],
     }),

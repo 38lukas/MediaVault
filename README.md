@@ -23,7 +23,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the features of each version.
 | **Neon** | PostgreSQL database |
 | **Cloudflare R2** | Profile pictures |
 | **Cloudflare Workers** | Pings the backend every 10 minutes so Render doesn't put it to sleep |
-| **GitHub Actions** | Nightly database backup |
+| **GitHub Actions** | Tests on every push, nightly database backup, migrations |
 
 **Integrations**
 
@@ -108,8 +108,19 @@ After the first setup, `.\dev.ps1` in the repo root starts backend and frontend 
 Migrations are versioned with Alembic (`backend/migrations/versions/`) and do **not** run on
 API startup. A push to `main` that changes `backend/migrations/` applies them to the Neon
 database by itself: `.github/workflows/db-migrate.yml` makes a backup first, then migrates.
-Render deploys the same push at the same time, so a revision must work with the old and the
-new code. To run them by hand:
+
+New code reads new columns in every query, so it must not go live before the migration is done:
+
+* **Render waits (recommended).** Set **Settings → Auto-Deploy → After CI Checks Pass** on both
+  Render services once. Render then deploys a push only after all workflows of that commit are
+  green. If the tests, the backup or the migration fail, the old version keeps running. No new secret is needed.
+* **Render set to "On Commit".** Push the migration alone first. Push the code that uses it only
+  after **Database migration** is green.
+
+Either way the old code runs on the new schema for a few minutes. A revision may therefore add
+things, but only remove what the code that is live no longer reads.
+
+To run the migrations by hand:
 
 ```bash
 cd backend
@@ -126,14 +137,25 @@ python -m app.core.migrations   # same as: alembic upgrade head
 ## Backups
 
 `.github/workflows/db-backup.yml` backs up the Neon database every night at 02:17 UTC.
-Each run restores the dump into a throwaway Postgres, compares row counts with the live
-database, and stores the dump **encrypted** (AES-256) as a workflow artifact for 30 days.
+Each run stores the dump **encrypted** (AES-256) as a workflow artifact for 30 days, then
+restores it into a throwaway Postgres and compares row counts with the live database. If only
+that last step fails, the backup is stored but suspect: run the workflow again.
 Start it by hand under **Actions → Database backup → Run workflow**.
 
 It needs two repository secrets (**Settings → Secrets and variables → Actions**):
 
 * `DATABASE_URL`: the Neon connection string
 * `BACKUP_PASSPHRASE`: keep a copy in your password manager. Without it the backups can't be decrypted.
+  The repo is public, so anyone with a GitHub account can download the encrypted file: use a long random one.
+
+**Not covered**
+
+* Profile pictures (Cloudflare R2). After a restore, pictures uploaded since then or deleted meanwhile don't match.
+* The environment variables on Render and the GitHub secrets. Keep `AUTH_SECRET`, the API keys and
+  the passphrase in your password manager.
+* Quiet periods: GitHub switches scheduled workflows of a public repository off after **60 days
+  without a commit**, and artifacts are deleted after 30 days. Then there is no backup at all. Switch
+  it on again under **Actions → Database backup → Enable workflow**, or push a commit in time.
 
 **Restore**
 
@@ -151,6 +173,22 @@ It needs two repository secrets (**Settings → Secrets and variables → Action
 |---|---|---|
 | Frontend | Static Site | Publishes `frontend/out`. Set `NEXT_PUBLIC_API_URL` to the Web Service URL + `/api` (not the Static Site hostname). |
 | Backend | Web Service | Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set the backend variables from the root `.env`. |
+
+Set **Auto-Deploy** to **After CI Checks Pass** on both, see [Database Migrations](#database-migrations).
+
+The backend must run as one process: the limits on wrong passwords and sign-ups are kept in memory.
+They read the visitor's address from the `CF-Connecting-IP` header, which Cloudflare sets in front of Render.
+
+**Optional: site and API on one address.** Browsers then need no CORS permission requests at all.
+The code supports both ways; Render users report that such a rewrite can also be slower, so measure first:
+
+1. Render → Static Site → Redirects/Rewrites → add source `/api/*`, destination
+   `https://<web service>.onrender.com/api/*`, action **Rewrite**. This alone changes nothing for users.
+2. Open the site, press F12, log in and run this in the console a few times, once with `'/api/users/me'` and once
+   with `'https://<web service>.onrender.com/api/users/me'` (ignore the first run of each):
+   `t = performance.now(); await fetch('/api/users/me', { headers: { Authorization: 'Bearer ' + localStorage.mediavault_token } }); performance.now() - t`
+3. Only if `/api` is not slower: set `NEXT_PUBLIC_API_URL` of the static site to `/api` and redeploy it. Then check
+   saving an entry, deleting one and uploading an avatar. To go back, restore the old value and redeploy.
 
 **Keepalive worker:** the health URL and schedule are in `keepalive/wrangler.toml`. Deploy changes with:
 

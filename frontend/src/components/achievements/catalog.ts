@@ -141,12 +141,17 @@ export function latestUnlock(achievement: Achievement): string | null {
 
 // --- text --------------------------------------------------------------------------------
 
+// 1 stays a number, so that t() finds the singular text.
+function countParam(locale: string, value: number): string | number {
+  return value === 1 ? 1 : formatNumber(locale, value);
+}
+
 export function formatNumber(locale: string, value: number): string {
   return value.toLocaleString(locale);
 }
 
 export function formatAmount(t: TFunction, locale: string, kind: string, value: number): string {
-  return t(`achievementUnit.${kindUnit(kind)}`, { count: formatNumber(locale, value) });
+  return t(`achievementUnit.${kindUnit(kind)}`, { count: countParam(locale, value) });
 }
 
 // Name of one tier; falls back to the last named tier plus a roman numeral.
@@ -166,7 +171,7 @@ export function tierDescription(
 ): string {
   const key = `achievement.${achievement.kind}.desc`;
   if (!isTranslationKey(key)) return '';
-  return t(key, { count: formatNumber(locale, threshold), year: achievement.year ?? '' });
+  return t(key, { count: countParam(locale, threshold), year: achievement.year ?? '' });
 }
 
 function roman(value: number): string {

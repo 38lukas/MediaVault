@@ -1,4 +1,4 @@
-import { Container } from '@mui/material';
+import { Box, Container } from '@mui/material';
 import { SecretAchievements } from '@/components/achievements/SecretAchievements';
 import { AmbientBackground } from '@/components/ambient/AmbientBackground';
 import { AppHeader } from '@/components/layout/AppHeader';
@@ -26,7 +26,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           <MediaModal />
           <PlaytimeAutoSync />
           <SteamSyncDialog />
-          {children}
+          <Box component="main">{children}</Box>
         </Container>
       </SecretAchievements>
     </AuthGate>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { Unfold } from '@/components/common/Unfold';
@@ -57,7 +57,7 @@ export function CategorySection({
               <Typography sx={{ fontWeight: 900, fontSize: '1.05rem' }}>{year}</Typography>
               <Typography
                 variant="caption"
-                sx={{ fontWeight: 700, color: year === currentYear ? palette.primary : 'rgba(255,255,255,0.4)' }}
+                sx={{ fontWeight: 700, color: year === currentYear ? palette.primary : palette.textTertiary }}
               >
                 {year === currentYear ? t('achievements.seasonRunning') : t('achievements.seasonClosed')}
               </Typography>
@@ -76,10 +76,10 @@ export function CardGrid({ list }: { list: Achievement[] }) {
   // Knocking on locked secrets is an easter egg of its own.
   const unlockSecret = useUnlockSecret();
   const knocks = useRef(0);
-  const onKnock = () => {
+  const onKnock = useCallback(() => {
     knocks.current += 1;
     if (knocks.current === 7) unlockSecret('curious');
-  };
+  }, [unlockSecret]);
   return (
     <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))' }}>
       {list.map((achievement) => (

@@ -3,7 +3,7 @@ import type { Messages } from '../types';
 // Login / sign-up form.
 export const authMessages = {
   'auth.signIn': { en: 'Sign in', de: 'Anmelden' },
-  'auth.signingIn': { en: 'Signing in…', de: 'Anmelden…' },
+  'auth.signingIn': { en: 'Signing in…', de: 'Wird angemeldet…' },
   'auth.createAccount': { en: 'Create account', de: 'Konto erstellen' },
   'auth.creatingAccount': { en: 'Creating account…', de: 'Konto wird erstellt…' },
   'auth.username': { en: 'Username', de: 'Benutzername' },

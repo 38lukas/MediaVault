@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Alert, Box, Button, Typography } from '@mui/material';
-import { Loader } from '@/components/layout/Loader';
+import { Alert, Box, Button, Skeleton, Typography } from '@mui/material';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { RecapYearSelect } from '@/components/recap/RecapYearSelect';
 import { PlayCircleOutlineOutlinedIcon } from '@/lib/icons';
@@ -14,7 +13,7 @@ import { useT } from '@/i18n';
 import { latestRecapYear, runningYear } from '@/utils/recap';
 
 // Small number + label pill on the recap teaser card.
-function TeaserStat({ value, label }: { value: number; label: string }) {
+function TeaserStat({ value, label }: { value?: number; label: string }) {
   return (
     <Box
       sx={{
@@ -29,9 +28,9 @@ function TeaserStat({ value, label }: { value: number; label: string }) {
       }}
     >
       <Typography component="span" sx={{ fontWeight: 700, fontSize: '1.25rem', color: palette.primary }}>
-        {value}
+        {value ?? <Skeleton width="1.6em" />}
       </Typography>
-      <Typography component="span" variant="body2" color="text.secondary">
+      <Typography component="span" variant="body2" color="textSecondary">
         {label}
       </Typography>
     </Box>
@@ -43,7 +42,6 @@ export function YearRecapSection() {
   const t = useT();
   const [year, setYear] = useState(latestRecapYear);
   const { data, isFetching, isError, error } = useGetYearRecapQuery(year);
-  const recap = data?.year === year ? data : undefined;
 
   return (
     <Box>
@@ -79,21 +77,16 @@ export function YearRecapSection() {
             >
               {year}
             </Typography>
-            <Typography color="text.secondary" sx={{ mb: 2 }}>
+            <Typography color="textSecondary" sx={{ mb: 2 }}>
               {t('recap.teaser')}
             </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minHeight: 40, alignItems: 'center' }}>
-              {recap ? (
-                <>
-                  <TeaserStat value={recap.active_total} label={t('recap.titlesLogged')} />
-                  <TeaserStat value={recap.finished.total} label={t('recap.finished')} />
-                  <TeaserStat value={recap.logged_days} label={t('recap.activeDays')} />
-                </>
-              ) : (
-                isFetching && <Loader label={t('loading.recap')} size="inline" />
-              )}
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, opacity: data && isFetching ? 0.5 : 1, transition: 'opacity 150ms' }}>
+              {/* Another year keeps the old numbers, dimmed, until its own are there. */}
+              <TeaserStat value={data?.active_total} label={t('recap.titlesLogged')} />
+              <TeaserStat value={data?.finished.total} label={t('recap.finished')} />
+              <TeaserStat value={data?.logged_days} label={t('recap.activeDays')} />
             </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+            <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1.5 }}>
               {t('recap.unlocks', { year: runningYear(), next: runningYear() + 1 })}
             </Typography>
           </Box>

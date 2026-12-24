@@ -115,11 +115,12 @@ export function Avatar({ username, readOnly = false }: AvatarProps) {
         border: `var(--avatar-border, 1px solid ${palette.border})`,
       }}
     >
-      {imageSrc && (
+      {/* Not before the settings are there, or the icon would flash up first. */}
+      {settings && (
         <AvatarImage
           src={imageSrc}
           alt={username ? t('profile.avatarAlt', { name: username }) : t('profile.avatar')}
-          sx={{ width: '100%', height: '100%' }}
+          sx={{ width: '100%', height: '100%', border: 0 }}
         />
       )}
     </Box>

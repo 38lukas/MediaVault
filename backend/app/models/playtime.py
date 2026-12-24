@@ -1,9 +1,11 @@
 """External playtime: linked accounts (Steam, ...) and per-game playtime per source."""
 
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint, func, select
+from sqlalchemy.orm import column_property
 
 from app.core.database import Base
 from app.enums import PlaytimeProvider
+from app.models.media import MediaEntry
 
 # Same rules as migrations/versions/0008_playtime_sync.py and 0009_steam_sync_settings.py.
 _SOURCES = ", ".join(f"'{source.value}'" for source in PlaytimeProvider)
@@ -89,3 +91,12 @@ class PlaytimeSource(Base):
     last_played_at = Column(DateTime(timezone=True), nullable=True)
     ignored = Column(Boolean, nullable=False, default=False, server_default="false")  # Never sync this game.
     updated_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now(), onupdate=func.now())
+
+
+# Loaded with every entry in the same query: a sync keeps this entry's playtime up to date.
+MediaEntry.playtime_synced = column_property(
+    select(PlaytimeSource.id)
+    .where(PlaytimeSource.entry_id == MediaEntry.id, PlaytimeSource.ignored.is_(False))
+    .correlate_except(PlaytimeSource)
+    .exists()
+)

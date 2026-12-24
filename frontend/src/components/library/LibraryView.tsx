@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Box, Button, Stack } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { MediaGrid } from '@/components/media/MediaGrid';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadError } from '@/components/common/LoadError';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { LibraryToolbar } from '@/components/library/LibraryToolbar';
 import {
@@ -20,6 +22,7 @@ import {
   type LibrarySection,
 } from '@/utils/mediaGrouping';
 import { Unfold } from '@/components/common/Unfold';
+import { visuallyHidden } from '@/lib/theme';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { creditNames, EXACT_MATCH, fuzzyScores, normalizeSearchText } from '@/utils/fuzzySearch';
 import { matchesGenres } from '@/utils/genres';
@@ -27,8 +30,11 @@ import { CheckSalesButton } from './CheckSalesButton';
 import { countServices, streamingInfo } from '@/utils/streaming';
 import { useLocale, useT } from '@/i18n';
 import { sortMediaItems } from '@/utils/mediaSort';
+import { useTypeFilter } from './useTypeFilter';
+import { useStore } from 'react-redux';
+import type { RootState } from '@/redux/store';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { resetFilters } from '@/redux/slices/libraryUiSlice';
+import { resetFilters, setFolded, setScrollTop, setTypeFilter } from '@/redux/slices/libraryUiSlice';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import { useGetLibraryStreamingQuery, useGetMediaEntriesQuery, useGetUserSettingsQuery } from '@/redux/api';
 import {
@@ -73,7 +79,12 @@ export function LibraryView() {
   // Status sections that start expanded; everything if never configured.
   const expandedLabels: readonly string[] = settings?.library_loaded_statuses ?? UNIFIED_STATUS_FILTERS;
 
-  const typeFilter = useAppSelector((state) => state.libraryUi.typeFilter);
+  const chosenType = useAppSelector((state) => state.libraryUi.typeFilter);
+  const { typeFilter } = useTypeFilter();
+  // Chosen in a friend's library or before the type was switched off; its statuses must not linger either.
+  useEffect(() => {
+    if (typeFilter !== chosenType) dispatch(setTypeFilter(typeFilter));
+  }, [dispatch, typeFilter, chosenType]);
   const statusFilter = useAppSelector((state) => state.libraryUi.statusFilter);
   const ratingFilter = useAppSelector((state) => state.libraryUi.ratingFilter);
   const genreFilter = useAppSelector((state) => state.libraryUi.genreFilter);
@@ -130,7 +141,7 @@ export function LibraryView() {
 
   const searchScores = useMemo(() => {
     const query = normalizeSearchText(deferredSearchQuery);
-    if (!query) return null;
+    if (!deferredSearchQuery.trim()) return null;
     return fuzzyScores(filteredItems, deferredSearchQuery, (item, match) => {
       const score = Math.max(match(mediaDisplayTitle(item)), item.original_title ? match(item.original_title) : 0);
       // One or two letters would fit some name of nearly every entry.
@@ -223,24 +234,44 @@ export function LibraryView() {
     deferredGenreFilter.length > 0 ||
     deferredFavoritesOnly;
 
-  // The user's own expand/collapse clicks per section; sections without a click follow the default.
-  const [collapseOverrides, setCollapseOverrides] = useState<ReadonlyMap<string, boolean>>(
-    () => new Map()
-  );
+  const folded = useAppSelector((state) => state.libraryUi.folded);
 
   const isCollapsed = useCallback(
     (sectionId: string, statusKey: string | null) => {
-      const override = collapseOverrides.get(sectionId);
-      if (override !== undefined) return override;
+      if (sectionId in folded) return folded[sectionId];
       if (statusKey == null || showEverything) return false;
       return !expandedLabels.includes(unifiedStatusLabel(statusKey));
     },
-    [collapseOverrides, showEverything, expandedLabels]
+    [folded, showEverything, expandedLabels]
   );
 
   const toggleSection = useCallback((sectionId: string, collapsedNow: boolean) => {
-    setCollapseOverrides((current) => new Map(current).set(sectionId, !collapsedNow));
-  }, []);
+    dispatch(setFolded({ section: sectionId, folded: !collapsedNow }));
+  }, [dispatch]);
+
+  // Back to where the library was left. Unvisited covers keep their space, so the place exists right away.
+  const store = useStore<RootState>();
+  useLayoutEffect(() => {
+    const { username: owner, viewingAs: friend } = store.getState().auth;
+    let top = store.getState().libraryUi.scrollTop;
+    if (top > 0) window.scrollTo({ top, behavior: 'instant' });
+    const path = window.location.pathname;
+    // The back button already moves the page of the next address while this one is still shown.
+    const onScroll = () => {
+      if (window.location.pathname === path) top = window.scrollY;
+    };
+    const remember = () => {
+      const { username: ownerNow, viewingAs: friendNow } = store.getState().auth;
+      if (ownerNow === owner && friendNow === friend) store.dispatch(setScrollTop(top));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', remember);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('visibilitychange', remember);
+      remember();
+    };
+  }, [store]);
 
   const handleItemClick = useCallback(
     (item: MediaItem) => {
@@ -251,20 +282,14 @@ export function LibraryView() {
 
   return (
     <>
+      {/* The toolbar starts the page; screen readers still get its title. */}
+      <Box component="h1" sx={visuallyHidden}>
+        {t('nav.library')}
+      </Box>
       <LibraryToolbar items={items} genreItems={genreItems} streamingOptions={streamingOptions} matchCount={visibleItems.length} />
 
       {isError && (
-        <Alert
-          severity="error"
-          sx={{ mb: 2 }}
-          action={
-            <Button color="inherit" size="small" onClick={() => void refetch()}>
-              {t('common.retry')}
-            </Button>
-          }
-        >
-          {errorMessage}
-        </Alert>
+        <LoadError message={errorMessage} onRetry={refetch} sx={{ mb: 2 }} />
       )}
 
       <Box sx={{ position: 'relative', minHeight: isLoading ? 240 : undefined }}>
@@ -302,38 +327,29 @@ export function LibraryView() {
             }}
           >
             {visibleItems.length === 0 ? (
-              <Stack spacing={1} sx={{ alignItems: 'center', textAlign: 'center', py: 8, px: 2 }}>
-                <Typography variant="h6">
-                  {t(
-                    items.length > 0
-                      ? 'library.noMatchTitle'
-                      : viewingAs
-                        ? 'library.emptyFriend'
-                        : 'library.emptyTitle'
-                  )}
-                </Typography>
-                {items.length > 0 ? (
-                  <>
-                    <Typography sx={{ color: 'text.secondary' }}>{t('library.noMatchText')}</Typography>
-                    <Button variant="outlined" onClick={() => dispatch(resetFilters())} sx={{ mt: '16px !important' }}>
+              items.length > 0 ? (
+                <EmptyState
+                  title={t('library.noMatchTitle')}
+                  text={t('library.noMatchText')}
+                  action={
+                    <Button variant="outlined" onClick={() => dispatch(resetFilters())}>
                       {t('library.resetFilters')}
                     </Button>
-                  </>
-                ) : (
-                  !viewingAs && (
-                    <>
-                      <Typography sx={{ color: 'text.secondary' }}>{t('library.emptyText')}</Typography>
-                      <Button
-                        variant="contained"
-                        onClick={() => dispatch(openCreateMediaModal())}
-                        sx={{ mt: '16px !important' }}
-                      >
-                        {t('library.addMedia')}
-                      </Button>
-                    </>
-                  )
-                )}
-              </Stack>
+                  }
+                />
+              ) : viewingAs ? (
+                <EmptyState title={t('library.emptyFriend')} />
+              ) : (
+                <EmptyState
+                  title={t('library.emptyTitle')}
+                  text={t('library.emptyText')}
+                  action={
+                    <Button variant="contained" onClick={() => dispatch(openCreateMediaModal())}>
+                      {t('library.addMedia')}
+                    </Button>
+                  }
+                />
+              )
             ) : sections && sections.length > 0 ? (
               <Stack spacing={3}>
                 {sections.map((section) => {

@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, ButtonBase, List, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
+import { SideNavItem } from '@/components/common/SideNavItem';
 import { ChevronRightIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useT } from '@/i18n';
@@ -35,36 +36,17 @@ export function SettingsSidebar({ page, linkTo }: { page: SettingsPageId; linkTo
   return (
     <Box component="nav" aria-label={t('settings.title')} sx={{ width: { sm: 200, md: 232 }, flexShrink: 0 }}>
       <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-        {SETTINGS_AREAS.map((area) => {
-          const open = area === active;
-          const Icon = area.icon;
-          return (
-            <li key={area.id}>
-              <ListItemButton
-                {...linkTo(firstPageOf(area))}
-                aria-current={open ? 'true' : undefined}
-                sx={{
-                  ...focusSx,
-                  minHeight: 44,
-                  py: 0.5,
-                  pr: 1, // Room for the dot beside the longest name.
-                  borderRadius: 2,
-                  color: open ? 'text.primary' : 'text.secondary',
-                  '&[aria-current]': { backgroundColor: palette.selectedBg },
-                }}
-              >
-                <ListItemIcon sx={{ minWidth: 36, color: open ? palette.primary : 'inherit' }}>
-                  <Icon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t(`settings.page.${area.id}`)}
-                  slotProps={{ primary: { sx: { fontWeight: 600 } } }}
-                />
-                <DraftDot pages={pagesOf(area)} />
-              </ListItemButton>
-            </li>
-          );
-        })}
+        {SETTINGS_AREAS.map((area) => (
+          <li key={area.id}>
+            <SideNavItem
+              {...linkTo(firstPageOf(area))}
+              label={t(`settings.page.${area.id}`)}
+              icon={area.icon}
+              selected={area === active}
+              end={<DraftDot pages={pagesOf(area)} />}
+            />
+          </li>
+        ))}
       </List>
     </Box>
   );

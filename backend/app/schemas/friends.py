@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 class FriendAddRequest(BaseModel):
@@ -9,10 +9,21 @@ class FriendAddRequest(BaseModel):
 
 
 class FriendResponse(BaseModel):
+    """Somebody the user added. The avatar is missing while they cannot be opened."""
+
     username: str
     avatar_path: Optional[str] = None
+    # open: can be viewed. waiting: only after they add the user too. closed: lets nobody in.
+    access: Literal["open", "waiting", "closed"]
 
-    model_config = ConfigDict(from_attributes=True)
+
+class FollowerResponse(BaseModel):
+    """Somebody who added the user."""
+
+    username: str
+    avatar_path: Optional[str] = None
+    added_back: bool  # The user added them too.
+    can_see_me: bool  # Under the user's current privacy setting.
 
 
 class FriendEntryResponse(BaseModel):

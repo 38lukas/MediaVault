@@ -6,6 +6,7 @@ import { FilterPill } from '@/components/library/FilterPill';
 import { ExpandMoreIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { SURFACE_RADIUS } from '@/lib/theme';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 
 interface FilterPopoverProps {
   label: string;
@@ -21,6 +22,7 @@ export function FilterPopover({ label, count, width, children }: FilterPopoverPr
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const id = useId();
   const open = anchor !== null;
+  useCloseOnBack(open, () => setAnchor(null));
   return (
     <>
       <FilterPill
@@ -59,7 +61,7 @@ export function FilterPopover({ label, count, width, children }: FilterPopoverPr
               borderRadius: `${SURFACE_RADIUS}px`,
               backgroundColor: palette.surfaceElevated,
               border: `1px solid ${palette.border}`,
-              boxShadow: '0 18px 44px rgba(0, 0, 0, 0.5)',
+              boxShadow: palette.shadowFloating,
             },
           },
         }}

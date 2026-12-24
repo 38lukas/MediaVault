@@ -90,6 +90,7 @@ export { default as CasinoOutlinedIcon } from '@mui/icons-material/CasinoOutline
 export { default as CalendarMonthOutlinedIcon } from '@mui/icons-material/CalendarMonthOutlined';
 export { default as CalendarTodayOutlinedIcon } from '@mui/icons-material/CalendarTodayOutlined';
 export { default as CheckCircleOutlineOutlinedIcon } from '@mui/icons-material/CheckCircleOutlineOutlined';
+export { default as StarIcon } from '@mui/icons-material/Star';
 export { default as CheckIcon } from '@mui/icons-material/Check';
 export { default as ChevronLeftIcon } from '@mui/icons-material/ChevronLeft';
 export { default as ChevronRightIcon } from '@mui/icons-material/ChevronRight';

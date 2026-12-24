@@ -5,6 +5,7 @@ import type { Message, Messages } from './types';
 import { achievementsMessages } from './messages/achievements';
 import { authMessages } from './messages/auth';
 import { commonMessages } from './messages/common';
+import { errorMessages } from './messages/errors';
 import { friendsMessages } from './messages/friends';
 import { journalMessages } from './messages/journal';
 import { libraryMessages } from './messages/library';
@@ -16,6 +17,7 @@ import { privacyMessages } from './messages/privacy';
 import { profileMessages } from './messages/profile';
 import { recapMessages } from './messages/recap';
 import { settingsMessages } from './messages/settings';
+import { statsMessages } from './messages/stats';
 import { steamMessages } from './messages/steam';
 
 export * from './language';
@@ -24,6 +26,7 @@ const messages = {
   ...achievementsMessages,
   ...authMessages,
   ...commonMessages,
+  ...errorMessages,
   ...friendsMessages,
   ...journalMessages,
   ...libraryMessages,
@@ -35,6 +38,7 @@ const messages = {
   ...profileMessages,
   ...recapMessages,
   ...settingsMessages,
+  ...statsMessages,
   ...steamMessages,
 };
 

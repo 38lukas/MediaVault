@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Callable, Literal, Optional
+from typing import Any, Literal, Optional
 
 from sqlalchemy.orm import Session
 
@@ -126,8 +126,13 @@ def plan(
     settings: SyncSettings,
     now: Optional[datetime] = None,
     utc_offset: timedelta = timedelta(0),
+    lock: bool = False,
 ) -> list[Change]:
-    """Changes a sync would make for the user's entries, most recently played first. Writes nothing."""
+    """Changes a sync would make for the user's entries, most recently played first. Writes nothing.
+
+    @param lock: Hold the entries until the commit, for a plan that is applied right away: apply()
+        writes absolute values, so an edit in between would be lost.
+    """
     now = now or datetime.now(timezone.utc)
     oldest = datetime.min.replace(tzinfo=timezone.utc)
     games = sorted(games, key=lambda game: game.last_played_at or oldest, reverse=True)
@@ -137,7 +142,8 @@ def plan(
         .filter(models.PlaytimeSource.username == username, models.PlaytimeSource.source == source)
         .all()
     }
-    entries = db.query(models.MediaEntry).filter(models.MediaEntry.username == username).all()
+    query = db.query(models.MediaEntry).filter(models.MediaEntry.username == username)
+    entries = (query.order_by(models.MediaEntry.id).with_for_update() if lock else query).all()
     by_id = {entry.id: entry for entry in entries}
     by_external = {
         entry.external_id: entry
@@ -158,6 +164,9 @@ def plan(
         gained = max(0, game.minutes - (row.minutes if row is not None else 0))
         played_since_link = _played_since(game, linked_at)
         entry = by_id.get(row.entry_id) if row is not None and row.entry_id is not None else None
+
+        if entry is not None and entry.media_type not in _GAME_TYPES:
+            continue  # Changed to a movie, for example: playtime there would make the entry unreadable.
 
         first_match = False
         if entry is None and game.igdb_id is not None:
@@ -267,6 +276,15 @@ def _add_minutes(entry: models.MediaEntry, day: date, minutes: int) -> None:
     _add_day(entry, day)
 
 
+def new_game_ids(changes: list[Change], decisions: dict[str, Decision]) -> list[int]:
+    """IGDB ids of the games that apply() will add."""
+    return [
+        change.game.igdb_id
+        for change in changes
+        if change.kind == "new_game" and decisions.get(change.game.source_game_id) == "apply"
+    ]
+
+
 def apply(
     db: Session,
     username: str,
@@ -274,18 +292,12 @@ def apply(
     changes: list[Change],
     decisions: dict[str, Decision],
     *,
-    fetch_games: Callable[[list[int]], dict[int, dict[str, Any]]],
+    details_by_id: dict[int, dict[str, Any]],
 ) -> SyncResult:
     """Carry out planned changes. `decisions` maps source game ids to a decision; reviewable
-    changes without one are left untouched. `fetch_games` returns IGDB details by id (missing
-    ids count as not found). No commit."""
+    changes without one are left untouched. `details_by_id`: IGDB details for new_game_ids()
+    (missing ids count as not found); loaded before, so nothing waits while entries are locked. No commit."""
     result = SyncResult()
-    new_ids = [
-        change.game.igdb_id
-        for change in changes
-        if change.kind == "new_game" and decisions.get(change.game.source_game_id) == "apply"
-    ]
-    details_by_id = fetch_games(new_ids) if new_ids else {}
     for change in changes:
         game = change.game
         decision = "apply" if not change.needs_review else decisions.get(game.source_game_id)

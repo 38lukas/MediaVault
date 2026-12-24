@@ -43,10 +43,11 @@ FILLABLE_FIELDS: dict[MediaType, set[str]] = {
     MediaType.BOOK: {"poster_path", "authors", "first_publish_date", "genres", "publishers", "franchises"},
 }
 
+# At most 18 digits: Python refuses to read very long numbers, and one such entry would stop a whole refresh.
 _ID_PATTERNS: dict[str, re.Pattern[str]] = {
-    "igdb": re.compile(r"^igdb_(\d+)$"),
-    "movie": re.compile(r"^tmdb_movie_(\d+)$"),
-    "tv": re.compile(r"^tmdb_tv_(\d+)(?:_s(\d+))?$"),
+    "igdb": re.compile(r"^igdb_(\d{1,18})$"),
+    "movie": re.compile(r"^tmdb_movie_(\d{1,18})$"),
+    "tv": re.compile(r"^tmdb_tv_(\d{1,18})(?:_s(\d{1,18}))?$"),
     "book": re.compile(r"^openlibrary_(OL\d+W)$"),
 }
 
@@ -221,8 +222,10 @@ def _book_fields(book: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def fetch_details(entry: Any, media_type: MediaType) -> tuple[str, dict[str, Any], dict[str, Any], str]:
-    """Look the entry up by id (or by title when it has none).
+def fetch_details(
+    entry: Any, media_type: MediaType, language: tmdb.Language = "en"
+) -> tuple[str, dict[str, Any], dict[str, Any], str]:
+    """Look the entry up by id (or by title when it has none). The language counts for movies and shows only.
 
     Returns (matched_by, match summary, entry fields, external id). Raises LookupError when nothing matches.
     """
@@ -268,7 +271,7 @@ def fetch_details(entry: Any, media_type: MediaType) -> tuple[str, dict[str, Any
         if match is None:
             raise LookupError(f'No TMDB title found for "{title}"')
         tmdb_id = match["id"]
-    details = tmdb.fetch_title_by_id(tmdb_id, tmdb_type)
+    details = tmdb.fetch_title_by_id(tmdb_id, tmdb_type, language)
     if media_type == MediaType.MOVIE:
         date = _iso_date(details.get("release_date"))
         summary = {"name": details["name"], "year": date.year if date else None}
@@ -277,7 +280,7 @@ def fetch_details(entry: Any, media_type: MediaType) -> tuple[str, dict[str, Any
     season = None
     external_id = details["external_id"]
     if entry.season_number is not None:
-        season = tmdb.fetch_season(tmdb_id, entry.season_number)
+        season = tmdb.fetch_season(tmdb_id, entry.season_number, language)
         external_id = season["external_id"]
     date = _iso_date((season or {}).get("air_date") or details.get("first_air_date"))
     name = f'{details["name"]}: {season["name"]}' if season else details["name"]
@@ -295,7 +298,7 @@ def empty_fills(entry: Any, media_type: MediaType, fetched: dict[str, Any]) -> d
     }
 
 
-def preview_entry(entry: Any) -> dict[str, Any]:
+def preview_entry(entry: Any, language: tmdb.Language = "en") -> dict[str, Any]:
     """Fetch an entry's details and report what would be filled; never changes the entry."""
     result: dict[str, Any] = {
         "entry_id": entry.id,
@@ -311,7 +314,7 @@ def preview_entry(entry: Any) -> dict[str, Any]:
         result["error"] = f'Unsupported media type "{entry.media_type}"'
         return result
     try:
-        matched_by, summary, fetched, external_id = fetch_details(entry, media_type)
+        matched_by, summary, fetched, external_id = fetch_details(entry, media_type, language)
     except LookupError as error:
         result.update(status="no_match", error=str(error))
         return result

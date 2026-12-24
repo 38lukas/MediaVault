@@ -4,6 +4,8 @@ import type { Messages } from '../types';
 export const journalMessages = {
   // Monday first, comma separated.
   'calendar.weekdays': { en: 'Mo,Tu,We,Th,Fr,Sa,Su', de: 'Mo,Di,Mi,Do,Fr,Sa,So' },
+  'calendar.month': { en: 'Month', de: 'Monat' },
+  'calendar.year': { en: 'Year', de: 'Jahr' },
   'calendar.previousMonth': { en: 'Previous month', de: 'Vorheriger Monat' },
   'calendar.nextMonth': { en: 'Next month', de: 'Nächster Monat' },
   'calendar.startedMarker': { en: 'S', de: 'B' },
@@ -15,14 +17,20 @@ export const journalMessages = {
 
   'journal.title': { en: 'Journal', de: 'Tagebuch' },
   'journal.today': { en: 'Today', de: 'Heute' },
-  'journal.loadFailed': { en: 'Failed to fetch media entries', de: 'Einträge konnten nicht geladen werden' },
-  'journal.showAll': {
-    en: 'Show all {count} entries logged this day',
-    de: 'Alle {count} Einträge dieses Tages anzeigen',
-  },
+  'journal.loadFailed': { en: 'Failed to load the journal', de: 'Tagebuch konnte nicht geladen werden' },
+  'journal.showAll': { en: 'Show all {count} titles logged this day', de: 'Alle {count} Titel dieses Tages anzeigen' },
   'journal.noEntriesMonth': {
     en: 'No entries logged this month',
     de: 'Keine Einträge in diesem Monat',
+  },
+  'journal.empty': { en: 'Your journal is still empty', de: 'Dein Tagebuch ist noch leer' },
+  'journal.emptyHint': {
+    en: 'Log the days you played, watched or read something.',
+    de: 'Trage ein, an welchen Tagen du gespielt, geschaut oder gelesen hast.',
+  },
+  'journal.emptyHintClick': {
+    en: 'Click a day to log what you played, watched or read.',
+    de: 'Klicke auf einen Tag, um einzutragen, was du gespielt, geschaut oder gelesen hast.',
   },
   'journal.monthEntries': { en: '{count} entries logged in {month}', de: '{count} Einträge im {month}' },
   'journal.monthEntries_one': { en: '{count} entry logged in {month}', de: '{count} Eintrag im {month}' },
@@ -37,6 +45,7 @@ export const journalMessages = {
   'journal.log.search': { en: 'Search title', de: 'Titel suchen' },
   'journal.log.titles': { en: 'Titles', de: 'Titel' },
   'journal.log.noMatch': { en: 'No matching title in your library', de: 'Kein passender Titel in deiner Bibliothek' },
+  'journal.log.addTitle': { en: 'Add “{title}”', de: '„{title}“ hinzufügen' },
   'journal.log.logged': { en: 'Logged', de: 'Eingetragen' },
   'journal.log.alreadyLogged': {
     en: 'Already logged on this day',
@@ -44,6 +53,13 @@ export const journalMessages = {
   },
   'journal.log.change': { en: 'Choose another title', de: 'Anderen Titel wählen' },
   'journal.log.playtime': { en: 'Playtime (optional)', de: 'Spielzeit (optional)' },
+  'journal.log.countsToTotal': { en: 'Added to the total playtime.', de: 'Zählt zur Gesamtspielzeit dazu.' },
+  'journal.log.steamTotal': {
+    en: 'Steam keeps the total playtime of this game.',
+    de: 'Die Gesamtspielzeit kommt bei diesem Spiel von Steam.',
+  },
+  'journal.log.newStatus': { en: 'The status changes to “{status}”.', de: 'Der Status wechselt auf „{status}“.' },
+  'journal.log.statusNow': { en: 'Status: {status}', de: 'Status: {status}' },
   'journal.log.tooLong': { en: 'A day has 24 hours at most', de: 'Ein Tag hat höchstens 24 Stunden' },
   'journal.log.badDate': { en: 'This date cannot be logged', de: 'Dieses Datum geht nicht' },
   'journal.log.episodes': { en: 'Episodes', de: 'Folgen' },

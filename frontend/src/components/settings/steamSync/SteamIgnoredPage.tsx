@@ -2,7 +2,7 @@
 
 import { Button, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
-import { formatMinutes } from '@/components/steam/steamSyncUtils';
+import { formatDuration } from '@/utils/duration';
 import { ReplayIcon } from '@/lib/icons';
 import { useT } from '@/i18n';
 import { useGetSteamIgnoredQuery, useUnignoreSteamGameMutation } from '@/redux/api';
@@ -28,7 +28,7 @@ function IgnoredGames() {
         <SettingRow
           key={game.source_game_id}
           title={game.title ?? `Steam app ${game.source_game_id}`}
-          note={t('steam.ignored.onSteam', { time: formatMinutes(game.minutes) })}
+          note={t('steam.ignored.onSteam', { time: formatDuration(t, game.minutes) })}
           control={
             <Button
               size="small"

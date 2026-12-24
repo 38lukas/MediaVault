@@ -5,14 +5,13 @@ import {
   Alert,
   Button,
   Dialog,
-  IconButton,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Stack,
   TextField,
 } from '@mui/material';
-import { CloseIcon } from '@/lib/icons';
+import { DialogHeader } from '@/components/common/DialogHeader';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 
@@ -44,6 +43,9 @@ export function ListFormDialog({
 }) {
   const t = useT();
   const isMobile = useIsMobile();
+  useCloseOnBack(open, () => {
+    if (!pending) onClose();
+  });
   return (
     <Dialog
       open={open}
@@ -61,14 +63,7 @@ export function ListFormDialog({
         },
       }}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        {title}
-        {isMobile && (
-          <IconButton aria-label={t('common.cancel')} onClick={onClose} disabled={pending} edge="end">
-            <CloseIcon />
-          </IconButton>
-        )}
-      </DialogTitle>
+      <DialogHeader title={title} onClose={onClose} closeDisabled={pending} />
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField
@@ -94,7 +89,7 @@ export function ListFormDialog({
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
+      <DialogActions>
         <Button type="button" onClick={onClose} disabled={pending}>
           {t('common.cancel')}
         </Button>

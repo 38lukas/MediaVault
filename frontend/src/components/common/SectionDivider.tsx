@@ -11,6 +11,8 @@ import { getStatusColor } from '@/utils/mediaStatus';
 
 interface SectionDividerProps {
   label: string;
+  // The title of the page itself (once per page); everything else is a section of it.
+  level?: 'page' | 'section';
   rating?: number | null;
   // Count shown as a small chip right after the label (a number, or text like "3/10").
   count?: number | string;
@@ -26,6 +28,7 @@ interface SectionDividerProps {
 // With onLabelClick the whole row is a quiet button that folds its section (Unfold), with the arrow beside the label.
 export function SectionDivider({
   label,
+  level = 'section',
   rating,
   count,
   statusStyle = false,
@@ -41,79 +44,80 @@ export function SectionDivider({
   if (onLabelClick) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <ButtonBase
-          onClick={onLabelClick}
-          aria-expanded={!collapsed}
-          disableRipple
-          sx={{
-            display: 'flex',
-            flex: 1,
-            minWidth: 0,
-            justifyContent: 'flex-start',
-            gap: 1.25,
-            minHeight: 40,
-            borderRadius: 1.5,
-            fontFamily: 'inherit',
-            // Closed sections step back, open ones are a bit brighter.
-            color: collapsed ? 'text.secondary' : `color-mix(in srgb, ${palette.textOnDark} 84%, transparent)`,
-            transition: 'color 200ms',
-            '&:hover': { color: palette.textOnDark },
-            '&:hover .section-arrow, &.Mui-focusVisible .section-arrow': { backgroundColor: palette.selectedBg },
-            '&:active .section-arrow': { transform: 'scale(0.85)' },
-            '&.Mui-focusVisible': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 },
-          }}
-        >
-          {colors && (
-            <Box
-              aria-hidden
-              sx={{
-                width: 9,
-                height: 9,
-                flexShrink: 0,
-                borderRadius: '50%',
-                backgroundColor: colors.color,
-                opacity: collapsed ? 0.55 : 1,
-                boxShadow: `0 0 ${collapsed ? 0 : 10}px ${colors.color}`,
-                transition: 'opacity 200ms, box-shadow 200ms',
-              }}
-            />
-          )}
-          {rating != null && <StarRating value={rating} readOnly size="small" />}
-          <Typography component="span" noWrap sx={{ fontSize: '1rem', fontWeight: 600, minWidth: 0 }}>
-            {text}
-          </Typography>
-          {count != null && (
-            <Typography
-              component="span"
-              sx={{ fontSize: '0.875rem', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
-            >
-              {count}
-            </Typography>
-          )}
-          {/* Right beside the label, where the click happens. */}
-          <Box
-            className="section-arrow"
+        <Box component="h2" sx={{ flex: 1, minWidth: 0, m: 0, font: 'inherit' }}>
+          <ButtonBase
+            onClick={onLabelClick}
+            aria-expanded={!collapsed}
+            disableRipple
             sx={{
-              display: 'grid',
-              placeItems: 'center',
-              width: 26,
-              height: 26,
-              ml: -0.5,
-              flexShrink: 0,
-              borderRadius: '50%',
-              transition: 'background-color 150ms, transform 100ms',
+              display: 'flex',
+              width: '100%',
+              justifyContent: 'flex-start',
+              gap: 1.25,
+              minHeight: 40,
+              borderRadius: 1.5,
+              fontFamily: 'inherit',
+              // Closed sections step back, open ones are a bit brighter.
+              color: collapsed ? 'text.secondary' : `color-mix(in srgb, ${palette.textOnDark} 84%, transparent)`,
+              transition: 'color 200ms',
+              '&:hover': { color: palette.textOnDark },
+              '&:hover .section-arrow, &.Mui-focusVisible .section-arrow': { backgroundColor: palette.selectedBg },
+              '&:active .section-arrow': { transform: 'scale(0.85)' },
+              '&.Mui-focusVisible': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 },
             }}
           >
-            <ExpandMoreIcon
+            {colors && (
+              <Box
+                aria-hidden
+                sx={{
+                  width: 9,
+                  height: 9,
+                  flexShrink: 0,
+                  borderRadius: '50%',
+                  backgroundColor: colors.color,
+                  opacity: collapsed ? 0.55 : 1,
+                  boxShadow: `0 0 ${collapsed ? 0 : 10}px ${colors.color}`,
+                  transition: 'opacity 200ms, box-shadow 200ms',
+                }}
+              />
+            )}
+            {rating != null && <StarRating value={rating} readOnly size="small" />}
+            <Typography component="span" noWrap sx={{ fontSize: '1rem', fontWeight: 600, minWidth: 0 }}>
+              {text}
+            </Typography>
+            {count != null && (
+              <Typography
+                component="span"
+                sx={{ fontSize: '0.875rem', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
+              >
+                {count}
+              </Typography>
+            )}
+            {/* Right beside the label, where the click happens. */}
+            <Box
+              className="section-arrow"
               sx={{
-                fontSize: '1.25rem',
-                transform: collapsed ? 'rotate(-90deg)' : 'none',
-                transition: 'transform 260ms cubic-bezier(0.2, 0, 0, 1)',
+                display: 'grid',
+                placeItems: 'center',
+                width: 26,
+                height: 26,
+                ml: -0.5,
+                flexShrink: 0,
+                borderRadius: '50%',
+                transition: 'background-color 150ms, transform 100ms',
               }}
-            />
-          </Box>
-          <Box sx={{ flex: 1, height: '1px', backgroundColor: palette.borderSubtle }} />
-        </ButtonBase>
+            >
+              <ExpandMoreIcon
+                sx={{
+                  fontSize: '1.25rem',
+                  transform: collapsed ? 'rotate(-90deg)' : 'none',
+                  transition: 'transform 260ms cubic-bezier(0.2, 0, 0, 1)',
+                }}
+              />
+            </Box>
+            <Box sx={{ flex: 1, height: '1px', backgroundColor: palette.borderSubtle }} />
+          </ButtonBase>
+        </Box>
         {endAction}
       </Box>
     );
@@ -127,7 +131,7 @@ export function SectionDivider({
         aria-hidden
         sx={{
           width: 3,
-          height: '1.1em',
+          height: level === 'page' ? '1.375em' : '1.1em',
           borderRadius: 2,
           backgroundColor: colors?.color ?? palette.primary,
           flexShrink: 0,
@@ -135,11 +139,11 @@ export function SectionDivider({
       />
       {rating != null && <StarRating value={rating} readOnly size="small" />}
       <Typography
-        component="span"
+        component={level === 'page' ? 'h1' : 'h2'}
         variant="subtitle2"
         sx={{
           fontWeight: 700,
-          fontSize: '0.95rem',
+          fontSize: level === 'page' ? '1.25rem' : '0.95rem',
           letterSpacing: 0.3,
           whiteSpace: 'nowrap',
           minWidth: 0,

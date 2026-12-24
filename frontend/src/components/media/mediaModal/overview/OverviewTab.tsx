@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
-import { Box, IconButton, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Box, Button, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Select } from '@/components/common/Select';
 import { EditOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import {
-  MEDIA_TYPES,
   STATUSES_BY_TYPE,
   countsAsFinished,
   isGameType,
@@ -14,11 +14,13 @@ import {
 } from '@/types/media';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import type { TmdbMediaType } from '@/redux/api';
+import { useGetMediaEntriesQuery, type TmdbMediaType } from '@/redux/api';
 import {
   igdbGameLoaded,
   lookupSelectionChanged,
   lookupTitleChanged,
+  offeredMediaTypes,
+  openEditMediaModal,
   openLibraryBookLoaded,
   patchForm,
   setFetchError,
@@ -33,14 +35,18 @@ import {
   getCoverProvider,
   parseTmdbShowId,
   sanitizeIntegerInput,
+  skipToMinutes,
 } from '../constants';
 import { coverFetchErrorMessage } from '../coverFetchError';
 import { useT } from '@/i18n';
 import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
+import { Unfold } from '@/components/common/Unfold';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 import { ChipPicker } from './ChipPicker';
 import { COMPACT_HEIGHT, bareInputSx, compactFieldSx } from './compactField';
 import { isoToDisplay } from './dateDraft';
 import { DateRangeField } from './DateRangeField';
+import { EntryLists } from './EntryLists';
 import { FieldAction, fieldActionPaddingSx } from './FieldAction';
 import { RatingRow } from './RatingRow';
 import { Stepper } from './Stepper';
@@ -79,6 +85,25 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
   const openedForm = useAppSelector((state) => state.mediaModal.openedForm);
   const lookupSelected = useAppSelector((state) => state.mediaModal.lookupSelected);
   const readOnly = useAppSelector((state) => Boolean(state.auth.viewingAs));
+  const isNew = !item && !readOnly;
+  const { hidden_media_types: hiddenTypes, fill_end_date: fillEndDate } = useOwnSettings();
+  const offeredTypes = offeredMediaTypes(hiddenTypes);
+  // A new entry for a title that is already there.
+  const { duplicate } = useGetMediaEntriesQuery(undefined, {
+    skip: !isNew,
+    selectFromResult: ({ data }) => ({
+      duplicate: form.externalId ? data?.find((entry) => entry.external_id === form.externalId) : undefined,
+    }),
+  });
+  // A new entry starts in the title field; on touch devices that would open the keyboard over the form.
+  const titleRef = useRef<HTMLDivElement>(null);
+  const startsEmpty = isNew && form.title === '';
+  useEffect(() => {
+    if (startsEmpty && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      titleRef.current?.querySelector('input')?.focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId]);
   const isGame = isGameType(form.mediaType);
   const provider = getCoverProvider(form.mediaType);
   const searchKey = `${openId}:${form.mediaType}`;
@@ -231,7 +256,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
       label={t('modal.status')}
       options={readOnly ? [form.status] : STATUSES_BY_TYPE[form.mediaType]}
       value={form.status}
-      onChange={(status) => dispatch(setStatus(status))}
+      onChange={(status) => dispatch(setStatus(status, fillEndDate))}
       getSelectedColors={getStatusColor}
       getOptionLabel={(status) => statusLabel(t, status)}
       glow
@@ -240,11 +265,11 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
 
   return (
     <Stack spacing={2.25}>
-      {!item && !readOnly && (
+      {isNew && offeredTypes.length > 1 && (
         <ChipPicker
           label={t('modal.mediaType')}
           hideLabel
-          options={MEDIA_TYPES}
+          options={offeredTypes}
           value={form.mediaType}
           onChange={(type) => dispatch(setMediaType(type))}
           getSelectedColors={() => TYPE_SELECTED_COLORS}
@@ -252,28 +277,51 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
         />
       )}
 
-      {/* Phones: title and status flow around the small cover. */}
-      <Box sx={{ display: 'flow-root' }}>
-        {cover && <Box sx={{ float: 'left', mr: 1.75, mb: 1 }}>{cover}</Box>}
-        {!readOnly && (
-          <Box sx={{ display: 'flow-root', pt: 0.75, mt: -0.75, pb: 2 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-              <Box sx={{ flex: 1, minWidth: 0 }}>{titleField}</Box>
-              {isTv && (
-                <TmdbSeasonSelect
-                  key={`${searchKey}:${tmdbShowId ?? 'none'}`}
-                  showId={tmdbShowId}
-                  mediaType={form.mediaType as TmdbMediaType}
-                  onError={handleTmdbSearchError}
-                />
-              )}
-            </Stack>
-          </Box>
-        )}
-        {statusPicker}
-      </Box>
+      {/* Phones: title, season and rating beside the small cover, the status over the full width below. */}
+      {(cover || !readOnly) && (
+        <Box sx={{ display: 'flex', gap: 1.75 }}>
+          {cover}
+          <Stack
+            ref={titleRef}
+            spacing={1}
+            sx={{ flex: 1, minWidth: 0, pt: readOnly ? 0 : 0.75, mt: readOnly ? 0 : -0.75, ...(cover && { justifyContent: 'space-between' }) }}
+          >
+            {readOnly ? (
+              statusPicker
+            ) : (
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={cover ? 1.25 : 1}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>{titleField}</Box>
+                {isTv && (
+                  <TmdbSeasonSelect
+                    key={`${searchKey}:${tmdbShowId ?? 'none'}`}
+                    showId={tmdbShowId}
+                    mediaType={form.mediaType as TmdbMediaType}
+                    onError={handleTmdbSearchError}
+                  />
+                )}
+              </Stack>
+            )}
+            {cover && <RatingRow />}
+          </Stack>
+        </Box>
+      )}
 
-      {cover && <RatingRow />}
+      {isNew && (
+        <Unfold open={Boolean(duplicate)}>
+          {duplicate && (
+            <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="body2" color="textSecondary">
+                {t('modal.duplicate')}
+              </Typography>
+              <Button size="small" onClick={() => dispatch(openEditMediaModal(duplicate))}>
+                {t('modal.duplicateOpen')}
+              </Button>
+            </Box>
+          )}
+        </Unfold>
+      )}
+
+      {!(cover && readOnly) && statusPicker}
 
       {(showStart || showEnd) && (
         <FieldLabel
@@ -314,7 +362,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
               onInvalid={showOverview}
             />
             {lastLogged && (
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                 {t(isGame ? 'modal.lastPlayed' : form.mediaType === 'Book' ? 'modal.lastRead' : 'modal.lastWatched', {
                   date: isoToDisplay(lastLogged),
                 })}
@@ -322,7 +370,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
             )}
           </Box>
           {isStopped && !readOnly && form.finishedAt && (
-            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.8rem', mt: 1 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.8125rem', mt: 1 }}>
               {t('modal.endDropped', { date: isoToDisplay(form.finishedAt) })}
             </Typography>
           )}
@@ -333,7 +381,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
         <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: { xs: 1.5, sm: 2 }, rowGap: 2 }}>
           {showPlaytime && (
             <FieldLabel label={t('modal.playtime')}>
-              <Box sx={{ ...compactFieldSx, gap: 1, px: 1.375 }}>
+              <Box data-playtime sx={{ ...compactFieldSx, gap: 1, px: 1.375 }}>
                 {(
                   [
                     ['playtimeHours', 'details.hoursUnit'],
@@ -349,9 +397,10 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
                       aria-label={t(`modal.${field}`)}
                       placeholder="0"
                       value={form[field]}
-                      onChange={(e) =>
-                        dispatch(patchForm({ [field]: sanitizeIntegerInput(e.target.value).slice(0, 5) }))
-                      }
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        dispatch(patchForm({ [field]: sanitizeIntegerInput(e.target.value).slice(0, 5) }));
+                        if (field === 'playtimeHours') skipToMinutes(e.target);
+                      }}
                       sx={{ ...bareInputSx, width: `${Math.max(2, form[field].length) + 0.5}ch`, textAlign: 'right' }}
                     />
                     <Box component="span" sx={{ color: 'text.secondary' }}>
@@ -366,6 +415,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
             <FieldLabel label={t('modal.playedOn')} grow>
               <Select
                 size="small"
+                readOnly={readOnly}
                 value={form.platformPlayedOn}
                 displayEmpty
                 inputProps={{ 'aria-label': t('modal.playedOn') }}
@@ -373,6 +423,7 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
                 sx={{
                   '&&&&': { minHeight: 0, height: COMPACT_HEIGHT },
                   maxWidth: { xs: '100%', sm: 240 },
+                  ...(readOnly && { '& .MuiSelect-icon': { display: 'none' } }),
                   fontSize: '0.875rem',
                 }}
               >
@@ -422,7 +473,10 @@ export function OverviewTab({ cover }: { cover?: ReactNode }) {
         </Box>
       )}
 
-      <StreamingServices key={`streaming:${searchKey}`} />
+      <Stack spacing={0.5}>
+        <StreamingServices key={`streaming:${searchKey}`} />
+        {item && !readOnly && <EntryLists key={`lists:${openId}`} entryId={item.id} />}
+      </Stack>
       <NextSeasonButton />
     </Stack>
   );

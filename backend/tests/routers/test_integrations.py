@@ -207,3 +207,31 @@ def test_switching_journal_mode_to_all_forgets_seen_last_played(client, db):
     row.last_played_at = NOW
     client.patch("/api/integrations/steam/settings", json={"journal_mode": "all"}, headers=headers("alice"))
     assert row.last_played_at == NOW  # Only when it changes to "all".
+
+
+def test_an_edit_while_igdb_answers_is_kept(client, db, monkeypatch, fake_steam):
+    add_user(db, "alice")
+    link(db, require_review=False, add_games="all")
+    entry = add_entry(db, "alice", playtime=60)
+    add_row(db, entry_id=entry.id, minutes=60)
+    fake_steam.append(steam.OwnedGame("400", "Portal", 50, NOW))
+    monkeypatch.setattr(igdb, "game_ids_for_steam_apps", lambda app_ids: {"620": 1, "400": 2})
+
+    def slow_igdb(ids):
+        entry.playtime = 600  # Saved in another tab meanwhile.
+        return {2: {"name": "Portal", "external_id": "igdb_2"}}
+
+    monkeypatch.setattr(igdb, "fetch_games_by_ids", slow_igdb)
+    response = client.post("/api/integrations/steam/sync", headers=headers("alice"))
+    assert (response.json()["result"]["created"], entry.playtime) == (1, 630)
+
+
+@pytest.mark.parametrize("wrong", [
+    {"last_played_at": "2026-01-01T00:00:00"}, {"last_played_at": "9999-12-31T23:59:59Z"}, {"minutes": 2**31},
+])
+def test_review_items_out_of_range_are_rejected(client, db, wrong):
+    add_user(db, "alice")
+    link(db)
+    item = {"source_game_id": "620", "title": "Portal 2", "minutes": 9, "decision": "apply", **wrong}
+    response = client.post("/api/integrations/steam/sync/apply", json={"items": [item]}, headers=headers("alice"))
+    assert response.status_code == 422

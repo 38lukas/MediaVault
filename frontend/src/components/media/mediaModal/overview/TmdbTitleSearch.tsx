@@ -15,6 +15,9 @@ import {
   type TmdbSearchResult,
 } from '@/redux/api';
 import { useT } from '@/i18n';
+import { coverFetchErrorMessage } from '../coverFetchError';
+import { SearchFailed } from './SearchFailed';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 
 const SEARCH_DEBOUNCE_MS = 400;
 // Listbox padding is 8px on each end; a single-line option is 36px.
@@ -31,6 +34,7 @@ interface TmdbTitleSearchProps {
   onTitleChange: (title: string, hadSelection: boolean) => void;
   onSelectionChange: (result: TmdbSearchResult | null, loading: boolean) => void;
   onTitleLoaded: (result: TmdbLookup) => void;
+  // Loading the picked title failed; a failed search shows in the dropdown.
   onError: (error: unknown) => void;
   // Extra control shown inside the input on the right (e.g. the rename toggle).
   titleAction?: ReactNode;
@@ -61,11 +65,13 @@ export function TmdbTitleSearch({
   const t = useT();
   const [searchTitles] = useLazySearchTmdbTitlesQuery();
   const [fetchTitle, titleState] = useLazyFetchTmdbTitleQuery();
+  const { title_language: language } = useOwnSettings();
   const [results, setResults] = useState<TmdbSearchResult[]>([]);
   const [selected, setSelected] = useState<TmdbSearchResult | null>(null);
   // From the first keystroke on, so waiting never looks like "nothing found".
   const [isSearching, setIsSearching] = useState(false);
   const [searchedQuery, setSearchedQuery] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<unknown>(null);
   const searchRequestIdRef = useRef(0);
   const detailRequestIdRef = useRef(0);
   const detailRequestRef = useRef<ReturnType<typeof fetchTitle> | null>(null);
@@ -85,18 +91,19 @@ export function TmdbTitleSearch({
     let request: ReturnType<typeof searchTitles> | undefined;
     const timer = window.setTimeout(() => {
       setIsSearching(true);
-      request = searchTitles({ name: query, mediaType }, true);
+      request = searchTitles({ name: query, mediaType, language }, true);
       void request
         .unwrap()
         .then((matches) => {
           if (requestId !== searchRequestIdRef.current) return;
           setResults(matches);
           setSearchedQuery(query);
+          setSearchError(null);
         })
         .catch((error: unknown) => {
           if (requestId !== searchRequestIdRef.current || isAbortError(error)) return;
           setResults([]);
-          onError(error);
+          setSearchError(error);
         })
         .finally(() => {
           if (requestId === searchRequestIdRef.current) setIsSearching(false);
@@ -108,7 +115,16 @@ export function TmdbTitleSearch({
       searchRequestIdRef.current += 1;
       request?.abort();
     };
-  }, [open, title, mediaType, selected, skipSearchForTitle, searchTitles, onError]);
+  }, [open, title, mediaType, language, selected, skipSearchForTitle, searchTitles]);
+
+  // Details that arrive after the field is gone must not end up in whatever is open by then.
+  useEffect(
+    () => () => {
+      detailRequestIdRef.current += 1;
+      detailRequestRef.current?.abort();
+    },
+    [],
+  );
 
   const handleSelect = async (result: TmdbSearchResult | null) => {
     if (!result) return;
@@ -119,7 +135,7 @@ export function TmdbTitleSearch({
     setResults([]);
     onSelectionChange(result, true);
 
-    const request = fetchTitle({ id: result.id, mediaType });
+    const request = fetchTitle({ id: result.id, mediaType, language });
     detailRequestRef.current = request;
     try {
       const details = await request.unwrap();
@@ -153,7 +169,9 @@ export function TmdbTitleSearch({
       loading={isSearching}
       loadingText={t('modal.search.searching')}
       noOptionsText={
-        title.trim() !== searchedQuery
+        searchError ? (
+          <SearchFailed text={coverFetchErrorMessage(searchError, 'TMDB', t)} />
+        ) : title.trim() !== searchedQuery
           ? t('modal.search.typeToSearch')
           : mediaType === 'Movie'
             ? t('modal.search.noMovies')
@@ -167,6 +185,7 @@ export function TmdbTitleSearch({
         detailRequestRef.current?.abort();
         detailRequestRef.current = null;
         setSelected(null);
+        setSearchError(null);
         const query = value.trim().toLowerCase();
         const willSearch = query !== '' && query !== skipSearchForTitle?.trim().toLowerCase();
         // Earlier results stay visible until the new ones arrive.

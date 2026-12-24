@@ -1,4 +1,4 @@
-import { mediaApi } from './baseApi';
+import { LONG_TIMEOUT_MS, mediaApi } from './baseApi';
 import type { NotificationList, NotificationSettings } from '@/types/notifications';
 
 // Releases, new seasons and Steam sales of library titles, and which of them the user wants to hear about.
@@ -32,7 +32,7 @@ export const notificationsEndpoints = mediaApi.injectEndpoints({
     }),
 
     checkSales: builder.mutation<{ count: number }, void>({
-      query: () => ({ url: '/notifications/check-sales', method: 'POST' }),
+      query: () => ({ url: '/notifications/check-sales', method: 'POST', timeout: LONG_TIMEOUT_MS }),
       invalidatesTags: ['Notifications'],
     }),
 
@@ -44,12 +44,14 @@ export const notificationsEndpoints = mediaApi.injectEndpoints({
       query: (body) => ({ url: '/notifications/settings', method: 'PATCH', body }),
       // Changed sale settings make the server search again.
       invalidatesTags: ['Notifications'],
-      async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        await queryFulfilled.then(
-          ({ data }) =>
-            dispatch(notificationsEndpoints.util.updateQueryData('getNotificationSettings', undefined, () => data)),
-          () => undefined,
+      // Shows right away and goes back if saving fails.
+      async onQueryStarted(changes, { dispatch, queryFulfilled }) {
+        const shown = dispatch(
+          notificationsEndpoints.util.updateQueryData('getNotificationSettings', undefined, (settings) => {
+            Object.assign(settings, changes);
+          }),
         );
+        await queryFulfilled.catch(shown.undo);
       },
     }),
   }),

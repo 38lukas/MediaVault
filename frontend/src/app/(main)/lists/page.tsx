@@ -1,6 +1,16 @@
-import { ListsPage } from '@/components/lists/ListsPage';
+'use client';
 
-// Named collections of library media.
+import { Suspense } from 'react';
+import { Loader } from '@/components/layout/Loader';
+import { ListsPage } from '@/components/lists/ListsPage';
+import { useT } from '@/i18n';
+
+// Named collections of library media; the open list comes from ?list= (static export needs Suspense).
 export default function ListsRoute() {
-  return <ListsPage />;
+  const t = useT();
+  return (
+    <Suspense fallback={<Loader label={t('loading.lists')} />}>
+      <ListsPage />
+    </Suspense>
+  );
 }

@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useLocale, useT } from '@/i18n';
 import { palette } from '@/lib/palette';
+import { panelSx } from '@/lib/theme';
 import { type Achievement } from '@/types/profile';
 import { AchievementBadge } from '../AchievementBadge';
 import {
@@ -25,7 +26,7 @@ export function Highlights({ achievements }: { achievements: Achievement[] }) {
     .map((a) => ({ a, state: trackState(a) }))
     .filter(({ a, state }) => state.revealed && state.next && a.value > 0 && state.ratio < 1)
     .sort((x, y) => y.state.ratio - x.state.ratio)
-    .slice(0, 4);
+    .slice(0, 6);
   const recent = achievements
     .flatMap((a) => a.tiers.map((tier, index) => ({ a, tier, index })))
     .filter(({ a, tier }) => tier.unlocked && tier.unlocked_at && trackState(a).revealed)
@@ -39,8 +40,8 @@ export function Highlights({ achievements }: { achievements: Achievement[] }) {
       {almost.length > 0 && (
         <Panel title={t('achievements.almostThere')} help={<AlmostHelp />}>
           <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' } }}>
-            {almost.map(({ a, state }) => (
-              <Box key={a.id} sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minWidth: 0 }}>
+            {almost.map(({ a, state }, index) => (
+              <Box key={a.id} sx={{ display: index < 4 ? 'flex' : { xs: 'none', sm: 'flex' }, gap: 1.5, alignItems: 'center', minWidth: 0 }}>
                 <DarkTooltip title={<TrackTooltipBody achievement={a} />}>
                   <Box sx={{ display: 'inline-flex' }}>
                     <AchievementBadge
@@ -57,11 +58,11 @@ export function Highlights({ achievements }: { achievements: Achievement[] }) {
                     <Typography variant="body2" noWrap sx={{ fontWeight: 800 }}>
                       {trackTitle(t, a, state.nextIndex)}
                     </Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: 'rgba(255,255,255,0.6)' }}>
-                      {Math.floor(state.ratio * 100)}%
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: palette.textTertiary }}>
+                      {t('common.percent', { value: Math.floor(state.ratio * 100) })}
                     </Typography>
                   </Box>
-                  <Typography variant="caption" noWrap component="p" sx={{ color: 'rgba(255,255,255,0.5)', mb: 0.5 }}>
+                  <Typography variant="caption" noWrap component="p" sx={{ color: palette.textTertiary, mb: 0.5 }}>
                     {tierDescription(t, locale, a, state.next?.threshold ?? 0)}
                   </Typography>
                   <ProgressBar ratio={state.ratio} rarity={state.next?.rarity ?? null} height={4} />
@@ -81,7 +82,7 @@ export function Highlights({ achievements }: { achievements: Achievement[] }) {
                   {trackTitle(t, a, index)}
                 </Typography>
                 <RarityLabel rarity={tier.rarity} />
-                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', whiteSpace: 'nowrap', minWidth: { xs: 0, sm: 84 }, textAlign: 'right' }}>
+                <Typography variant="caption" sx={{ color: palette.textTertiary, whiteSpace: 'nowrap', minWidth: { xs: 0, sm: 84 }, textAlign: 'right' }}>
                   {formatDay(locale, tier.unlocked_at ?? '')}
                 </Typography>
               </Box>
@@ -98,9 +99,7 @@ export function Panel({ title, help, children }: { title: string; help?: ReactNo
     <Box
       sx={{
         p: 2,
-        borderRadius: 2,
-        border: `1px solid ${palette.border}`,
-        backgroundColor: palette.surface,
+        ...panelSx,
         minWidth: 0,
       }}
     >
@@ -111,7 +110,7 @@ export function Panel({ title, help, children }: { title: string; help?: ReactNo
           display: 'flex',
           alignItems: 'center',
           gap: 0.75,
-          color: 'rgba(255,255,255,0.55)',
+          color: palette.textTertiary,
           letterSpacing: 1.4,
           lineHeight: 1.4,
           mb: 1.5,

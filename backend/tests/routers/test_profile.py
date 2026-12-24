@@ -187,3 +187,35 @@ def test_unlock_unknown_secret_is_404(client, db):
     add_user(db, "alice")
     assert client.post("/api/profile/secrets/free_xp", headers=ALICE).status_code == 404
     assert client.post("/api/profile/secrets/konami").status_code == 401
+
+
+# --- /profile/all-stats -----------------------------------------------------------
+
+
+def test_library_stats_use_own_entries_and_the_type_filter(client, db):
+    add_user(db, "alice")
+    add_user(db, "bob")
+    add_entry(db, "alice", status="Finished", rating=8)
+    add_entry(db, "alice", title="Up", media_type="Movie", status="Watchlist", external_id="tmdb_movie_1")
+    add_entry(db, "bob", status="Finished", rating=3)
+    db.add(models.GamePrice(igdb_id=1, cents=1999, checked_at=datetime(2020, 1, 1, tzinfo=timezone.utc)))
+    db.add(models.MediaList(username="alice", name="Best"))
+    db.add(models.MediaListItem(list_id=1, entry_id=1, position=0))
+
+    def load(media_type):
+        response = client.get("/api/profile/all-stats", params={"type": media_type}, headers=ALICE)
+        body = response.json()
+        return body, {f["key"]: f.get("value") for part in body["sections"] for f in part["figures"]}
+
+    body, figures = load("All")
+    assert (figures["titles"], figures["rating_average"], figures["lists"], figures["level"]) == (2, 8.0, 1, 1)
+    # Stored prices are shown however old they are; looking up new ones is the library value's job.
+    tables = {item["key"]: item["rows"] for part in body["sections"] for item in part["tables"]}
+    assert tables["priciest"] == [{"name": "Some Game", "entry_id": 1, "values": [1999.0]}]
+    assert body["show_library_value"] is True
+
+    body, figures = load("Movie")
+    assert (figures["titles"], figures["listed_titles"]) == (1, 0)
+    assert "level" not in figures and "lists" not in figures and body["show_library_value"] is False
+    assert load("Book")[0] == {"sections": [], "show_library_value": False}
+    assert client.get("/api/profile/all-stats?type=Song", headers=ALICE).status_code == 422

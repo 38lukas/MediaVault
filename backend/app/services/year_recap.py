@@ -261,8 +261,8 @@ def year_covers(active: list[tuple[models.MediaEntry, set[date]]], limit: int = 
 DayValues = list[tuple[models.MediaEntry, dict[date, int]]]
 
 
-def day_values(values: object, year: int) -> dict[date, int]:
-    """Per-day journal values ("YYYY-MM-DD" -> amount) in the year; bad keys and non-positive values are skipped."""
+def day_values(values: object, year: int | None = None) -> dict[date, int]:
+    """Per-day journal values ("YYYY-MM-DD" -> amount), of one year or all; bad keys and non-positive values are skipped."""
     result: dict[date, int] = {}
     if not isinstance(values, dict):
         return result
@@ -273,7 +273,7 @@ def day_values(values: object, year: int) -> dict[date, int]:
             continue
         if isinstance(amount, bool) or not isinstance(amount, (int, float)):
             continue
-        if day.year == year and int(amount) > 0:
+        if (year is None or day.year == year) and int(amount) > 0:
             result[day] = int(amount)
     return result
 

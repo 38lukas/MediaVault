@@ -40,6 +40,11 @@ def get_current_user(
     return user
 
 
+def require_login(_: models.User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    """Login check for routes that only ask an outside service; frees the connection for that time."""
+    db.rollback()
+
+
 def get_current_username(user: models.User = Depends(get_current_user)) -> str:
     """Username of the logged-in user; every router filters its queries by this."""
     return user.username

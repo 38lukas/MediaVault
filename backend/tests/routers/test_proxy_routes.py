@@ -4,6 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.dependencies import require_login
 from app.main import app
 from app.services.external import igdb, openlibrary, tmdb
 
@@ -27,6 +28,20 @@ ERRORS = [
     (ValueError("bad input"), 400),
     (httpx.ConnectError("down"), 502),
 ]
+
+
+@pytest.fixture(autouse=True)
+def logged_in():
+    app.dependency_overrides[require_login] = lambda: None
+    yield
+    app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("module, func, url", ROUTES)
+def test_needs_a_login(monkeypatch, module, func, url):
+    app.dependency_overrides.clear()
+    monkeypatch.setattr(module, func, raiser(AssertionError("must not be called")))
+    assert client.get(url).status_code == 401
 
 
 def raiser(error):

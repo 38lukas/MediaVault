@@ -45,11 +45,13 @@ export const DayCell = forwardRef<
     rowEnd: boolean;
     logs: DayLog[];
     onOpen: (item: MediaItem) => void;
+    // The list with all titles of the day opened or closed.
+    onListChange: (open: boolean) => void;
     // Missing when nothing can be logged here (future day, friend view).
     onLog?: (cell: HTMLElement) => void;
   }
 >(function DayCell(
-  { date, inMonth, isFuture, isToday, column, rowEnd, logs, onOpen, onLog, ...props },
+  { date, inMonth, isFuture, isToday, column, rowEnd, logs, onOpen, onListChange, onLog, ...props },
   ref,
 ) {
   const t = useT();
@@ -60,6 +62,10 @@ export const DayCell = forwardRef<
   const hasMore = logs.length > MAX_VISIBLE_COVERS;
   // The "+N more" button the popover is anchored to; null = closed.
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
+  const showList = (anchor: HTMLElement | null) => {
+    setMoreAnchor(anchor);
+    onListChange(anchor != null);
+  };
   const moreOpen = moreAnchor != null;
   const isEmpty = logs.length === 0;
   return (
@@ -73,7 +79,7 @@ export const DayCell = forwardRef<
         if (logs.length === 0 || !event.currentTarget.contains(event.target as Node)) return;
         if (!window.matchMedia(TOUCH_CELL_QUERY).matches) return;
         if (logs.length === 1) onOpen(logs[0].item);
-        else setMoreAnchor(event.currentTarget);
+        else showList(event.currentTarget);
       }}
       sx={{
         [`@media ${TOUCH_CELL_QUERY}`]: {
@@ -178,8 +184,7 @@ export const DayCell = forwardRef<
                 onClick={(event) => {
                   event.stopPropagation();
                   if (showMore) {
-                    const button = event.currentTarget;
-                    setMoreAnchor((open) => (open ? null : button));
+                    showList(moreOpen ? null : event.currentTarget);
                     return;
                   }
                   onOpen(log.item);
@@ -253,7 +258,7 @@ export const DayCell = forwardRef<
                     )}
                     {log.rewatch && (
                       <Box component="span" title={replayLabel(t, log.item.media_type)} sx={cellMarkerSx}>
-                        <ReplayIcon sx={{ fontSize: { xs: '0.75rem', md: '0.7rem' } }} />
+                        <ReplayIcon sx={{ fontSize: { xs: '0.75rem', md: '0.6875rem' } }} />
                       </Box>
                     )}
                   </Box>
@@ -284,7 +289,7 @@ export const DayCell = forwardRef<
         date={date}
         logs={logs}
         anchorEl={moreAnchor}
-        onClose={() => setMoreAnchor(null)}
+        onClose={() => showList(null)}
         onOpen={onOpen}
       />
     </Box>

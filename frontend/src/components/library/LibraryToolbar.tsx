@@ -34,11 +34,15 @@ import { FilterPill } from '@/components/library/FilterPill';
 import { FilterPopover } from '@/components/library/FilterPopover';
 import { GenrePicker } from '@/components/library/GenrePicker';
 import { RandomPickDialog } from '@/components/library/RandomPickDialog';
-import { useLocale, useT } from '@/i18n';
+import { useTypeFilter } from '@/components/library/useTypeFilter';
+import { useT } from '@/i18n';
 import { sortFieldLabel, statusLabel, typeFilterLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
-import { CONTROL_HEIGHT, CONTROL_RADIUS, OUTLINED_IDLE, OUTLINED_SELECTED } from '@/lib/theme';
+import { CONTROL_HEIGHT, CONTROL_RADIUS, OUTLINED_IDLE, OUTLINED_SELECTED, panelSx } from '@/lib/theme';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { useOwnSettings } from '@/lib/useOwnSettings';
+import { useRatingFormat } from '@/lib/useRatingFormat';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import {
@@ -57,7 +61,6 @@ import {
 import {
   RATING_FILTER_UNRATED,
   SORT_FIELDS,
-  TYPE_FILTERS,
   statusesForTypeFilter,
   type MediaItem,
   type RatingFilter,
@@ -90,13 +93,15 @@ interface LibraryToolbarProps {
 export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount }: LibraryToolbarProps) {
   const dispatch = useAppDispatch();
   const t = useT();
-  const locale = useLocale();
   const isMobile = useIsMobile();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useCloseOnBack(drawerOpen && isMobile, () => setDrawerOpen(false));
+  const { types, typeFilter } = useTypeFilter();
+  const ownServices = useOwnSettings().streaming_services ?? [];
+  const [allServices, setAllServices] = useState(false);
   const {
-    typeFilter,
     statusFilter,
     ratingFilter,
     genreFilter,
@@ -111,24 +116,22 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
   const activeFilterCount =
     statusFilter.length + ratingFilter.length + genreFilter.length + streamingFilter.length + (favoritesOnly ? 1 : 0);
 
-  const starsText = (rating: number) => (rating / 2).toLocaleString(locale);
+  const ratingFormat = useRatingFormat();
   const ratingName = (rating: RatingFilter) =>
-    rating === RATING_FILTER_UNRATED
-      ? t('rating.unrated')
-      : t('rating.stars', { stars: starsText(rating), count: rating / 2 });
+    rating === RATING_FILTER_UNRATED ? t('rating.unrated') : ratingFormat.label(rating);
   const ratingContent = (rating: RatingFilter) =>
     rating === RATING_FILTER_UNRATED ? (
       t('rating.unrated')
     ) : (
       <>
-        {starsText(rating)}
+        {ratingFormat.number(rating)}
         <Box component="span" sx={{ color: palette.primary }}>
           ★
         </Box>
       </>
     );
 
-  const typePills = TYPE_FILTERS.map((type) => {
+  const typePills = types.map((type) => {
     const Icon = TYPE_FILTER_ICONS[type];
     return (
       <FilterPill
@@ -187,9 +190,16 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
     />
   );
 
+  // The user's own services first; the others wait behind "n more".
+  const own = streamingOptions.filter(
+    ({ service }) => ownServices.includes(service.name) || streamingFilter.includes(service.id),
+  );
+  const shownServices = allServices || own.length === 0 ? streamingOptions : own;
+  const hiddenServices = streamingOptions.length - shownServices.length;
+
   const streamingPills = (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-      {streamingOptions.map(({ service, count }) => (
+      {shownServices.map(({ service, count }) => (
         <FilterPill
           key={service.id}
           selected={streamingFilter.includes(service.id)}
@@ -204,6 +214,11 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
           </Box>
         </FilterPill>
       ))}
+      {hiddenServices > 0 && (
+        <FilterPill onClick={() => setAllServices(true)} sx={{ borderColor: 'transparent' }}>
+          + {t('library.streamingMore', { count: hiddenServices })}
+        </FilterPill>
+      )}
     </Box>
   );
   // Games and books have no services, so the filter disappears with them.
@@ -358,9 +373,7 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
       sx={{
         mb: 3,
         p: 2,
-        borderRadius: 2,
-        border: `1px solid ${palette.border}`,
-        backgroundColor: palette.surface,
+        ...panelSx,
         display: 'flex',
         flexDirection: 'column',
         gap: 1.75,

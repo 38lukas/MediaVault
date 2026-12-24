@@ -2,13 +2,16 @@
 
 import { useEffect, useRef } from 'react';
 import { Box, useMediaQuery, type SxProps, type Theme } from '@mui/material';
+import { PersonOutlinedIcon } from '@/lib/icons';
+import { palette } from '@/lib/palette';
 
 // Shrinking to about the shown size keeps small icons smooth.
 const ICON_MAX_PX = 96;
 const STILL_MAX_PX = 512;
 
 interface AvatarImageProps {
-  src: string;
+  // Without a picture a person icon takes its place.
+  src: string | null | undefined;
   alt?: string;
   // Show only the first frame of an animated picture. Reduced motion always does.
   still?: boolean;
@@ -22,7 +25,7 @@ export function AvatarImage({ src, alt = '', still = false, sx }: AvatarImagePro
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (!frozen) return;
+    if (!frozen || !src) return;
     const image = new Image();
     // Drawing works without CORS headers from the bucket; only reading the pixels back would not.
     image.onload = () => {
@@ -40,6 +43,28 @@ export function AvatarImage({ src, alt = '', still = false, sx }: AvatarImagePro
       image.onload = null;
     };
   }, [src, frozen, still]);
+
+  if (!src) {
+    return (
+      <Box
+        {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
+        sx={[
+          {
+            display: 'grid',
+            placeItems: 'center',
+            flexShrink: 0,
+            boxSizing: 'border-box',
+            border: `1px solid ${palette.border}`,
+            backgroundColor: palette.surfaceElevated,
+            color: palette.primary,
+          },
+          ...(Array.isArray(sx) ? sx : [sx]),
+        ]}
+      >
+        <PersonOutlinedIcon sx={{ width: '50%', height: '50%' }} />
+      </Box>
+    );
+  }
 
   const imageSx = [
     { objectFit: 'cover', display: 'block', flexShrink: 0 },

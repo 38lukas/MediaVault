@@ -94,7 +94,7 @@ export function SlideHeading({ eyebrow, title, subtitle }: { eyebrow: string; ti
         {title}
       </Typography>
       {subtitle && (
-        <Typography color="text.secondary" sx={{ mt: { xs: 0.5, md: 1 }, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: { xs: 1.35, md: 1.5 } }}>
+        <Typography color="textSecondary" sx={{ mt: { xs: 0.5, md: 1 }, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: { xs: 1.35, md: 1.5 } }}>
           {subtitle}
         </Typography>
       )}
@@ -124,7 +124,7 @@ export function BigStat({ value, label }: { value: ReactNode; label: string }) {
       >
         {value}
       </Typography>
-      <Typography color="text.secondary" sx={{ mt: 0.75, fontSize: { xs: '0.85rem', md: '1rem' } }}>
+      <Typography color="textSecondary" sx={{ mt: 0.75, fontSize: { xs: '0.875rem', md: '1rem' } }}>
         {label}
       </Typography>
     </Box>
@@ -162,13 +162,15 @@ export function FactCard({ caption, children, start = 1 }: { caption: string; ch
         ...staggerSiblings(start),
       }}
     >
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 0.25 }}>
         {caption}
       </Typography>
-      <Typography sx={{ fontWeight: 700, fontSize: { xs: '0.9rem', md: '1rem' }, lineHeight: { xs: 1.35, md: 1.5 } }}>{children}</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: { xs: 1.35, md: 1.5 } }}>{children}</Typography>
     </Box>
   );
 }
+
+const LABELS_HEIGHT = 44; // value and label of a column with their gaps
 
 // Vertical bars with labels; the highest bar is drawn in the primary color. On entry the bars
 // grow left to right (done after at most 1.1 s), then the highest one pulses once.
@@ -198,7 +200,7 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
           >
             <Typography
               variant="caption"
-              sx={{ color: top ? palette.primary : 'text.secondary', fontWeight: 600, ...riseAt(delay + 250) }}
+              sx={{ color: top ? palette.primary : 'text.secondary', fontWeight: 600, lineHeight: '20px', ...riseAt(delay + 250) }}
             >
               {bar.value > 0 ? bar.value : ''}
             </Typography>
@@ -206,7 +208,8 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
               sx={{
                 width: '100%',
                 maxWidth: 36,
-                height: `${max === 0 ? 0 : (bar.value / max) * 100}%`,
+                // Share of the room between value and label; the value sits right on top of the bar.
+                flex: `0 1 calc((100% - ${LABELS_HEIGHT}px) * ${max === 0 ? 0 : bar.value / max})`,
                 minHeight: 3,
                 borderRadius: '4px 4px 1px 1px',
                 backgroundColor: top ? palette.primary : bar.value > 0 ? 'rgba(255,255,255,0.28)' : palette.borderMuted,
@@ -215,7 +218,7 @@ export function ColumnChart({ bars }: { bars: { label: string; value: number; ti
                 ...NO_MOTION,
               }}
             />
-            <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>
+            <Typography variant="caption" color="textSecondary" sx={{ lineHeight: '16px' }}>
               {bar.label}
             </Typography>
           </Box>
@@ -269,7 +272,7 @@ export function YearTimeline({ from, to, marker }: { from: number; to: number; m
   if (from >= to) return null;
   const position = Math.min(1, Math.max(0, (marker - from) / (to - from))) * 100;
   return (
-    <Box sx={{ width: '100%', maxWidth: 520, px: 3, mb: { xs: 2, md: 4 } }}>
+    <Box sx={{ width: '100%', maxWidth: 520, px: 3, mb: { xs: 2, md: 3 } }}>
       <Box sx={{ position: 'relative', height: 44 }}>
         <Box
           sx={{
@@ -328,7 +331,7 @@ export function RankList({ group, start = 1 }: { group: RecapCountGroup; start?:
               <Typography variant="body2" noWrap sx={{ fontWeight: index === 0 ? 700 : 500 }}>
                 {index + 1}. {item.name}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {item.count}
               </Typography>
             </Box>
@@ -363,16 +366,17 @@ export function TypeCards({
   start?: number;
 }) {
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.25, md: 2 } }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1.25, md: 1.75 } }}>
       {rows.map(({ key, icon, value, label, highlight }, index) => {
         const Icon = TYPE_FILTER_ICONS[icon];
         return (
           <Box
             key={key}
             sx={{
-              width: { xs: 'calc(50% - 5px)', sm: 150 },
+              // All six types fit in one row on a wide stage.
+              width: { xs: 'calc(50% - 5px)', sm: 136 },
               boxSizing: 'border-box',
-              px: 2,
+              px: { xs: 2, sm: 1 },
               py: { xs: 1.25, md: 2.25 },
               borderRadius: 2,
               textAlign: 'center',

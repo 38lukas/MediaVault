@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { Box, Tooltip, Typography } from '@mui/material';
 import StarIcon from '@mui/icons-material/Star';
 import { StarRating } from '@/components/common/StarRating';
-import { useLocale, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { ratingWord } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { useAppDispatch } from '@/redux/hooks';
 import { showOnlyRating, showOnlyUnrated } from '@/redux/slices/libraryUiSlice';
 import type { RatingBucket } from '@/types/profile';
+import { useRatingFormat } from '@/lib/useRatingFormat';
 import { averageStars, toStars } from '@/utils/rating';
 
 interface RatingDistributionChartProps {
@@ -49,7 +50,7 @@ function RatingBar({
           sx: {
             backgroundColor: palette.surfaceElevated,
             border: `1px solid ${palette.border}`,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+            boxShadow: palette.shadowFloating,
             maxWidth: 'none',
           },
         },
@@ -100,7 +101,7 @@ function RatingBar({
           sx={{
             width: '70%',
             maxWidth: 72,
-            height: `${Math.max(heightPct, count > 0 ? 6 : 2)}%`,
+            height: `${heightPct}%`,
             minHeight: count > 0 ? 6 : 2,
             borderRadius: '3px 3px 1px 1px',
             backgroundColor: count > 0 ? barColor : palette.borderStrong,
@@ -122,7 +123,6 @@ export function RatingDistributionChart({
 }: RatingDistributionChartProps) {
   const t = useT();
   const dispatch = useAppDispatch();
-  const locale = useLocale();
   const router = useRouter();
   const [showUnrated, setShowUnrated] = useState(false);
 
@@ -141,7 +141,8 @@ export function RatingDistributionChart({
   const hasUnrated = unratedCount > 0;
 
   const average = averageStars(distribution);
-  const averageText = average?.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const ratingFormat = useRatingFormat();
+  const averageText = average == null ? undefined : ratingFormat.number(average * 2, { least: 1 });
 
   const maxCount = Math.max(ratedMax, showUnrated ? unratedCount : 0);
 
@@ -212,7 +213,7 @@ export function RatingDistributionChart({
         {!hasRated && !showUnrated && (
           <Typography
             variant="body2"
-            color="text.secondary"
+            color="textSecondary"
             sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}
           >
             {t('ratingChart.empty')}
@@ -223,7 +224,7 @@ export function RatingDistributionChart({
             count={unratedCount}
             maxCount={maxCount}
             clickable={unratedCount > 0}
-            ariaLabel={t('ratingChart.openUnrated')}
+            ariaLabel={t('ratingChart.openUnrated', { count: unratedCount })}
             tooltip={
               <Typography variant="caption" sx={{ color: palette.textOnDark, lineHeight: 1.2 }}>
                 {unratedCount} · {t('rating.unrated')}
@@ -236,7 +237,7 @@ export function RatingDistributionChart({
 
         {distribution.map((bucket) => {
           const stars = toStars(bucket.rating) ?? 0;
-          const label = ratingWord(t, stars) ?? t('rating.stars', { stars, count: stars });
+          const label = ratingWord(t, stars) ?? ratingFormat.label(bucket.rating);
 
           return (
             <RatingBar
@@ -244,7 +245,7 @@ export function RatingDistributionChart({
               count={bucket.count}
               maxCount={maxCount}
               clickable={bucket.count > 0}
-              ariaLabel={t('ratingChart.openRating', { stars })}
+              ariaLabel={t('ratingChart.openRating', { count: bucket.count, rating: ratingFormat.label(bucket.rating) })}
               tooltip={
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, py: 0.25, px: 0.5 }}>
                   <StarRating value={bucket.rating} readOnly size="small" />

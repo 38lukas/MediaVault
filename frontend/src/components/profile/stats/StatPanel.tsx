@@ -60,7 +60,7 @@ export function StatPanel({ total, totalLabel, parts }: StatPanelProps) {
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: { xs: 'flex-start', sm: 'space-between' },
-            columnGap: { xs: 1.5, sm: 0.5 },
+            columnGap: { xs: 1, sm: 0.5 },
             rowGap: 0.5,
             mt: 0.75,
           }}

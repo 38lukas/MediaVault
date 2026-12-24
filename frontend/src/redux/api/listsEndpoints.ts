@@ -43,16 +43,17 @@ export const listsEndpoints = mediaApi.injectEndpoints({
     updateMediaList: builder.mutation<MediaList, { id: number; body: MediaListWrite }>({
       query: ({ id, body }) => ({ url: `/lists/${id}`, method: 'PUT', body }),
       invalidatesTags: ['MediaLists'],
-      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ id, body }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          listsApi().util.updateQueryData('getMediaLists', undefined, (draft) => {
+            const list = draft.find((entry) => entry.id === id);
+            if (list) Object.assign(list, body);
+          }),
+        );
         try {
-          const { data } = await queryFulfilled;
-          dispatch(
-            listsApi().util.updateQueryData('getMediaLists', undefined, (draft) => {
-              replaceList(draft, data);
-            }),
-          );
+          await queryFulfilled;
         } catch {
-          // Leave the previous list in the cache when the save fails.
+          patch.undo();
         }
       },
     }),

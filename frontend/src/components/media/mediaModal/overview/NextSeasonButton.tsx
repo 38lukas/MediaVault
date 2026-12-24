@@ -20,6 +20,7 @@ import {
 import type { MediaItem } from '@/types/media';
 import { toDateKey } from '@/utils/calendar';
 import { parseTmdbShowId } from '../constants';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 
 interface NextSeason {
   item: MediaItem;
@@ -60,6 +61,7 @@ function StartSeason({ item, mediaType, showId, season }: NextSeason) {
   const t = useT();
   const [fetchShow] = useLazyFetchTmdbTitleQuery();
   const [fetchSeason] = useLazyFetchTmdbSeasonQuery();
+  const { title_language: language } = useOwnSettings();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(false);
@@ -78,8 +80,8 @@ function StartSeason({ item, mediaType, showId, season }: NextSeason) {
     setError(null);
     try {
       const [showData, seasonData] = await Promise.all([
-        fetchShow({ id: showId, mediaType }, true).unwrap(),
-        fetchSeason({ showId, seasonNumber: season }, true).unwrap(),
+        fetchShow({ id: showId, mediaType, language }, true).unwrap(),
+        fetchSeason({ showId, seasonNumber: season, language }, true).unwrap(),
       ]);
       if (!mounted.current) return;
       dispatch(openCreateMediaModal());

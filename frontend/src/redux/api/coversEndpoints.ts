@@ -1,4 +1,5 @@
 import { mediaApi } from './baseApi';
+import type { TitleLanguage } from '@/types/media';
 import type {
   IgdbGameLookup,
   IgdbGameSearchResult,
@@ -34,23 +35,29 @@ export const coversEndpoints = mediaApi.injectEndpoints({
 
     searchTmdbTitles: builder.query<
       TmdbSearchResult[],
-      { name: string; mediaType: TmdbMediaType }
+      { name: string; mediaType: TmdbMediaType; language: TitleLanguage }
     >({
-      query: ({ name, mediaType }) => ({
+      query: ({ name, mediaType, language }) => ({
         url: '/tmdb/search',
-        params: { name, media_type: mediaType },
+        params: { name, media_type: mediaType, language },
       }),
     }),
 
-    fetchTmdbTitle: builder.query<TmdbLookup, { id: number; mediaType: TmdbMediaType }>({
-      query: ({ id, mediaType }) => ({
+    fetchTmdbTitle: builder.query<TmdbLookup, { id: number; mediaType: TmdbMediaType; language: TitleLanguage }>({
+      query: ({ id, mediaType, language }) => ({
         url: `/tmdb/titles/${id}`,
-        params: { media_type: mediaType },
+        params: { media_type: mediaType, language },
       }),
     }),
 
-    fetchTmdbSeason: builder.query<TmdbSeasonLookup, { showId: number; seasonNumber: number }>({
-      query: ({ showId, seasonNumber }) => `/tmdb/titles/${showId}/seasons/${seasonNumber}`,
+    fetchTmdbSeason: builder.query<
+      TmdbSeasonLookup,
+      { showId: number; seasonNumber: number; language: TitleLanguage }
+    >({
+      query: ({ showId, seasonNumber, language }) => ({
+        url: `/tmdb/titles/${showId}/seasons/${seasonNumber}`,
+        params: { language },
+      }),
     }),
 
     fetchOpenLibraryCover: builder.query<OpenLibraryBookLookup, string>({

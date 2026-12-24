@@ -10,19 +10,23 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   FormControlLabel,
   Stack,
   Typography,
 } from '@mui/material';
 import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { CasinoOutlinedIcon, ImageOutlinedIcon } from '@/lib/icons';
+import { DialogHeader } from '@/components/common/DialogHeader';
+import { EmptyState } from '@/components/common/EmptyState';
 import { FilterPill } from '@/components/library/FilterPill';
 import { GenrePicker } from '@/components/library/GenrePicker';
+import { useTypeFilter } from '@/components/library/useTypeFilter';
 import { useT } from '@/i18n';
 import { mediaTypeLabel, statusLabel, typeFilterLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
-import { mediaDisplayTitle, TYPE_FILTERS, type MediaItem, type TypeFilter } from '@/types/media';
+import { panelSx } from '@/lib/theme';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
+import { mediaDisplayTitle, type MediaItem, type TypeFilter } from '@/types/media';
 import { genreKeys, genreLabel, type GenreKey, type GenreMode } from '@/utils/genres';
 import { pickCandidates, pickRandom, plannedEntries } from '@/utils/randomPick';
 
@@ -49,6 +53,8 @@ export function RandomPickDialog({
   onOpenItem,
 }: RandomPickDialogProps) {
   const t = useT();
+  useCloseOnBack(open, onClose);
+  const { types } = useTypeFilter();
   const [typeFilter, setTypeFilter] = useState<TypeFilter>(initialTypeFilter);
   const [genres, setGenres] = useState<GenreKey[]>(initialGenres);
   const [genreMode, setGenreMode] = useState<GenreMode>(initialGenreMode);
@@ -76,14 +82,11 @@ export function RandomPickDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <CasinoOutlinedIcon sx={{ color: palette.primary }} />
-        {t('library.pickForMe')}
-      </DialogTitle>
+      <DialogHeader title={t('library.pickForMe')} icon={CasinoOutlinedIcon} onClose={onClose} />
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {TYPE_FILTERS.map((type) => (
+            {types.map((type) => (
               <FilterPill
                 key={type}
                 selected={typeFilter === type}
@@ -122,9 +125,7 @@ export function RandomPickDialog({
                 display: 'flex',
                 gap: 2,
                 p: 1.5,
-                borderRadius: 2,
-                border: `1px solid ${palette.border}`,
-                backgroundColor: palette.surface,
+                ...panelSx,
               }}
             >
               <Box
@@ -169,12 +170,12 @@ export function RandomPickDialog({
               </Stack>
             </Box>
           ) : candidates.length === 0 ? (
-            <Typography sx={{ color: 'text.secondary', textAlign: 'center', py: 3 }}>{t('picker.empty')}</Typography>
+            <EmptyState small title={t('picker.empty')} />
           ) : null}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ flexWrap: 'wrap', gap: 1, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
-        <Button color="inherit" onClick={onClose}>
+      <DialogActions>
+        <Button onClick={onClose}>
           {t('picker.close')}
         </Button>
         {picked && (

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { CloseIcon, EditOutlinedIcon } from '@/lib/icons';
+import { DialogHeader } from '@/components/common/DialogHeader';
+import { EditOutlinedIcon } from '@/lib/icons';
 import {
   Box,
   Button,
@@ -9,12 +10,11 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  IconButton,
   Stack,
   TextField,
 } from '@mui/material';
 import { palette } from '@/lib/palette';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 import { useLazyFetchIgdbGameQuery } from '@/redux/api';
@@ -48,6 +48,11 @@ export function FavoriteCoverEditor({
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [draft, setDraft] = useState({ externalId: "", posterUrl: "" });
+
+  const close = () => {
+    if (!applying) setOpen(false);
+  };
+  useCloseOnBack(open, close);
 
   const handleOpen = () => {
     setDraft({ externalId, posterUrl });
@@ -152,22 +157,12 @@ export function FavoriteCoverEditor({
 
       <Dialog
         open={open}
-        onClose={applying ? undefined : () => setOpen(false)}
+        onClose={close}
         fullWidth
         maxWidth="xs"
         fullScreen={isMobile}
       >
-        <DialogTitle sx={{ pr: { xs: 8, sm: 3 } }}>
-          {t("cover.title")}
-          <IconButton
-            aria-label={t("common.close")}
-            onClick={() => setOpen(false)}
-            disabled={applying}
-            sx={{ display: { xs: "inline-flex", sm: "none" }, position: "absolute", right: 8, top: 8, width: 44, height: 44 }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
+        <DialogHeader title={t("cover.title")} onClose={close} closeDisabled={applying} />
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
@@ -199,8 +194,8 @@ export function FavoriteCoverEditor({
             />
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2, flexWrap: "wrap", gap: 1 }}>
-          <Button onClick={() => setOpen(false)} disabled={applying}>
+        <DialogActions>
+          <Button onClick={close} disabled={applying}>
             {t("common.cancel")}
           </Button>
           <Button

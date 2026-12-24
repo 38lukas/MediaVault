@@ -215,7 +215,11 @@ export type FuzzyMatcher = (target: string) => number;
 // An empty query matches everything with the same score.
 function createFuzzyMatcher(query: string, allowTypos: boolean): FuzzyMatcher {
   const queries = spellings(query).filter(Boolean).map(prepareQuery);
-  if (queries.length === 0) return () => 100;
+  // Only symbols or emoji were typed, or nothing at all.
+  if (queries.length === 0) {
+    const raw = query.trim().toLowerCase();
+    return (target) => (target.toLowerCase().includes(raw) ? 100 : 0);
+  }
 
   return (target) => {
     let best = 0;
@@ -257,7 +261,7 @@ export function fuzzyScores<T>(
 
 // Filters items by fuzzy title match, best matches first (stable for equal scores).
 export function fuzzyFilter<T>(items: readonly T[], query: string, getText: (item: T) => string): T[] {
-  if (!normalizeSearchText(query)) return [...items];
+  if (!query.trim()) return [...items];
   return [...fuzzyScores(items, query, (item, match) => match(getText(item)))]
     .sort((a, b) => b[1] - a[1])
     .map(([item]) => item);

@@ -101,6 +101,13 @@ def library_value(db: Session, username: str) -> dict[str, int]:
     return {"cents": sum(priced), "priced": len(priced), "games": len({external_id for _, external_id, _ in owned})}
 
 
+def stored_prices(db: Session, username: str) -> dict[int, int]:
+    """Regular price per entry id as last looked up, without asking Steam for new ones."""
+    owned = {game_id: entry_id for entry_id, _, game_id in _owned_games(db, username) if game_id}
+    rows = db.query(models.GamePrice).filter(models.GamePrice.igdb_id.in_(owned)).all() if owned else []
+    return {owned[row.igdb_id]: row.cents for row in rows if row.cents}
+
+
 def unpriced_games(db: Session, username: str) -> tuple[list[dict[str, Any]], bool]:
     """Entries the library value leaves out and why, and whether every game could be looked up."""
     owned = _owned_games(db, username)

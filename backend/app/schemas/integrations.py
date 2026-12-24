@@ -1,11 +1,12 @@
 """Schemas for linked playtime accounts (Steam), their sync settings and playtime sync."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.models.playtime import MIN_MINUTES_MAX
+from app.schemas.media import DB_INT_MAX
 
 MAX_APPLY_ITEMS = 500
 AddGamesMode = Literal["off", "new", "all"]  # See LinkedAccount.add_games.
@@ -57,9 +58,11 @@ class SyncGameSnapshot(BaseModel):
 
     source_game_id: str = Field(min_length=1, max_length=32)
     title: str = Field(max_length=300)
-    minutes: int = Field(ge=0)
-    last_played_at: Optional[datetime] = None
-    igdb_id: Optional[int] = Field(default=None, ge=1)
+    minutes: int = Field(ge=0, le=DB_INT_MAX)
+    last_played_at: Optional[AwareDatetime] = Field(
+        default=None, ge=datetime(1970, 1, 1, tzinfo=timezone.utc), lt=datetime(9999, 1, 1, tzinfo=timezone.utc)
+    )
+    igdb_id: Optional[int] = Field(default=None, ge=1, le=DB_INT_MAX)
 
 
 class SyncChangeResponse(SyncGameSnapshot):

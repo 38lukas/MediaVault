@@ -5,9 +5,12 @@ import { Container } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { useT } from '@/i18n';
 import { AppPreloader } from '../layout/AppPreloader';
+import { FriendViewWatcher } from '../layout/FriendViewWatcher';
+import { LibraryMemory } from '../library/LibraryMemory';
 import { LoginForm } from './LoginForm';
+import { useStartPage } from '@/lib/useStartPage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { AUTH_STORAGE_KEY, AUTH_TOKEN_STORAGE_KEY, hydrateAuth } from '@/redux/slices/authSlice';
+import { AUTH_STORAGE_KEY, AUTH_TOKEN_STORAGE_KEY, VIEWING_STORAGE_KEY, hydrateAuth } from '@/redux/slices/authSlice';
 
 // Restores auth from localStorage, then shows login or children.
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -17,11 +20,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const hydrated = useAppSelector((state) => state.auth.hydrated);
 
+  const openingStartPage = useStartPage(username != null, viewingAs);
+
   useEffect(() => {
     const storedUsername = localStorage.getItem(AUTH_STORAGE_KEY);
     const storedToken = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
     if (storedUsername && storedToken) {
-      dispatch(hydrateAuth({ username: storedUsername, token: storedToken }));
+      dispatch(hydrateAuth({ username: storedUsername, token: storedToken, viewingAs: sessionStorage.getItem(VIEWING_STORAGE_KEY) }));
     } else {
       // Sessions from before login tokens only stored a username: log in again.
       localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -34,9 +39,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (username) {
     return (
-      <AppPreloader username={username} viewingAs={viewingAs}>
-        {children}
-      </AppPreloader>
+      <>
+        <LibraryMemory username={username} />
+        <FriendViewWatcher />
+        <AppPreloader username={username} viewingAs={viewingAs} hold={openingStartPage}>
+          {children}
+        </AppPreloader>
+      </>
     );
   }
 

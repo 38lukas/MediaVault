@@ -1,6 +1,7 @@
 'use client';
 
-import { InputBase, MenuItem, Select } from '@mui/material';
+import { InputBase, MenuItem } from '@mui/material';
+import { Select } from '@/components/common/Select';
 import { ExpandMoreIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 
@@ -35,12 +36,13 @@ export function PillSelect<T extends string | number>({
       IconComponent={ExpandMoreIcon}
       inputProps={{ 'aria-label': ariaLabel }}
       sx={{
-        height: 30,
+        height: { xs: 36, sm: 30 },
+        // The taller target must not push the page down.
+        my: { xs: -0.25, sm: 0 },
         borderRadius: 999,
         border: `1px solid ${palette.borderStrong}`,
         backgroundColor: palette.cardBg,
         color: palette.textOnDark,
-        fontSize: { xs: '1rem', sm: '0.8125rem' }, // 16px on phones avoids iOS focus zoom
         fontWeight: 600,
         transition: 'border-color 150ms, color 150ms, background-color 150ms',
         '&:hover, &.Mui-focused': {
@@ -51,6 +53,9 @@ export function PillSelect<T extends string | number>({
         '& .MuiSelect-select': {
           display: 'flex',
           alignItems: 'center',
+          height: '100%',
+          boxSizing: 'border-box',
+          fontSize: '0.8125rem', // also on phones: this is no input, so iOS does not zoom in
           py: 0,
           pl: 1.5,
           pr: '30px !important',

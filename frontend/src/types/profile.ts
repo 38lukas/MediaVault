@@ -122,7 +122,7 @@ export interface ProfileStats {
   unrated_count: number;
   recent_activity: MediaItem[];
   achievements: Achievement[];
-  achievement_summary: AchievementSummary;
+  achievement_summary: AchievementSummary | null; // Null when a friend hides achievements.
   favorites: FavoriteGroup[];
   highlights: ProfileHighlights;
   // Entry count per stored status; merged into library groups with unifiedStatusLabel.
@@ -166,6 +166,55 @@ export type ProfileBackgroundId = (typeof PROFILE_BACKGROUNDS)[number];
 export const AVATAR_FRAMES = ['none', 'forest', 'aurora', 'city', 'ocean', 'ice'] as const;
 
 export type AvatarFrameId = (typeof AVATAR_FRAMES)[number];
+
+// Statistics page (GET /profile/all-stats?type=), mirrors backend LibraryStatsResponse. Empty fields are left out.
+export type StatUnit =
+  | 'count' | 'decimal' | 'percent' | 'minutes' | 'days' | 'months' | 'years' | 'year' | 'date' | 'stars'
+  | 'stars_exact' | 'cents';
+
+export type StatNames =
+  | 'entry' | 'text' | 'type' | 'status' | 'year' | 'decade' | 'month' | 'year_month' | 'weekday' | 'rating'
+  | 'gap' | 'rarity' | 'xp';
+
+export interface StatFigure {
+  key: string;
+  unit: StatUnit;
+  value?: number; // Missing for a plain date.
+  name?: string; // What the number belongs to.
+  entry_id?: number; // Set when name is a title of the library.
+  start?: string;
+  end?: string;
+  // Set when the number covers only part of the titles.
+  covered?: number;
+  total?: number;
+}
+
+export interface StatRow {
+  name: string;
+  entry_id?: number;
+  values: (number | null)[]; // One per column.
+}
+
+export interface StatTable {
+  key: string;
+  names: StatNames;
+  columns: { key: string; unit: StatUnit }[];
+  rows: StatRow[];
+  size: number; // Rows before the list was cut.
+  covered?: number;
+  total?: number;
+}
+
+export interface StatSection {
+  id: string;
+  figures: StatFigure[];
+  tables: StatTable[];
+}
+
+export interface LibraryStats {
+  sections: StatSection[];
+  show_library_value: boolean;
+}
 
 // Yearly recap (GET /profile/recap?year=), mirrors backend YearRecapResponse.
 export interface RecapCount {

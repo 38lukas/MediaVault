@@ -2,29 +2,35 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Box,
   Button,
-  MenuItem,
-  Select,
   Snackbar,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { MonthSwitcher, type MonthView } from '@/components/common/MonthSwitcher';
+import { LoadError } from '@/components/common/LoadError';
 import { SectionDivider } from '@/components/common/SectionDivider';
-import { AddIcon, ArrowBackIcon, ArrowForwardIcon } from '@/lib/icons';
+import { AddIcon, CalendarTodayOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useLocale, useT } from '@/i18n';
-import { monthNames, weekdayNames } from '@/i18n/labels';
-import { mediaDisplayTitle, type MediaItem } from '@/types/media';
+import { monthNames, statusLabel, weekdayNames } from '@/i18n/labels';
+import { STATUSES_BY_TYPE, mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { buildMonthGrid, toDateKey } from '@/utils/calendar';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery, useUpdateMediaEntryMutation } from '@/redux/api';
-import { openEditMediaModal, setMediaModalTab } from '@/redux/slices/mediaModalSlice';
+import {
+  openCreateMediaModal,
+  openEditMediaModal,
+  patchForm,
+  setMediaModalTab,
+} from '@/redux/slices/mediaModalSlice';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { useUrlParam } from '@/lib/useUrlParam';
 import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
 import { DayAgenda } from './DayAgenda';
 import { DayTooltip, DayCell } from './DayCell';
@@ -32,13 +38,14 @@ import { logsByDate } from './dayLogs';
 import { LogDayDialog } from './LogDayDialog';
 import { dayAmount, isLogged, withoutDay } from './logEntry';
 
-const YEARS_BACK = 10;
-
-// Solid, so the moving background does not show through.
-const selectSx = { backgroundColor: palette.surfaceElevated } as const;
-
-// Calm toolbar buttons next to the month and year fields.
-const quietButtonSx = { minWidth: 40, px: 1, color: 'text.secondary', flexShrink: 0 } as const;
+// "2026-10" in the address; anything else, or a month still to come, falls back to the current month.
+function parseMonth(value: string | null, today: Date): MonthView {
+  const match = value?.match(/^((?:19|20)\d\d)-(0[1-9]|1[0-2])$/);
+  const view = match && { year: Number(match[1]), month: Number(match[2]) - 1 };
+  return view && new Date(view.year, view.month, 1) <= today
+    ? view
+    : { year: today.getFullYear(), month: today.getMonth() };
+}
 
 // The local calendar day; also moves on when the page stays open past midnight.
 function useTodayKey(): string {
@@ -65,10 +72,9 @@ export function JournalPage() {
   });
   const todayKey = useTodayKey();
   const today = new Date(`${todayKey}T00:00:00`);
-  const [view, setView] = useState(() => ({
-    year: today.getFullYear(),
-    month: today.getMonth(),
-  }));
+  const [monthParam, setMonthParam] = useUrlParam('month');
+  const view = parseMonth(monthParam, today);
+  const showMonth = (monthKey: string) => setMonthParam(monthKey === todayKey.slice(0, 7) ? null : monthKey);
 
   const byDate = useMemo(() => logsByDate(items), [items]);
   const monthPrefix = `${view.year}-${String(view.month + 1).padStart(2, '0')}`;
@@ -82,26 +88,18 @@ export function JournalPage() {
   const agendaDays = isMobile
     ? [...byDate.entries()].filter(([key]) => key.startsWith(monthPrefix)).sort((a, b) => (a[0] < b[0] ? 1 : -1))
     : [];
-  const isCurrentMonth = view.year === today.getFullYear() && view.month === today.getMonth();
-  const firstYear = Math.min(view.year, today.getFullYear() - YEARS_BACK);
-  const years = Array.from(
-    { length: today.getFullYear() - firstYear + 1 },
-    (_, i) => firstYear + i,
-  );
-
-  const shiftMonth = (delta: number) => {
-    const date = new Date(view.year, view.month + delta, 1);
-    setView({ year: date.getFullYear(), month: date.getMonth() });
-  };
+  const isEmpty = isSuccess && byDate.size === 0;
 
   const canLog = isSuccess && !viewingAs;
   // id remounts the dialog, so every opening starts fresh even while the last one fades out.
+  // Day whose list of all titles is open; its tooltip would cover the list.
+  const [listDay, setListDay] = useState<string | null>(null);
   const [logging, setLogging] = useState<{ id: number; key: string; anchor: HTMLElement } | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const openerRef = useRef<HTMLElement | null>(null);
   const [undoEntry, undoState] = useUpdateMediaEntryMutation();
   // undo: the entry as saved with the new day; missing once there is nothing left to undo.
-  const [notice, setNotice] = useState<{ text: string; undo?: { saved: MediaItem; key: string } } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; undo?: { saved: MediaItem; before: MediaItem; key: string } } | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
 
   const openLog = (key: string, anchor: HTMLElement) => {
@@ -115,24 +113,40 @@ export function JournalPage() {
     setNoticeOpen(true);
   };
 
-  const handleLogged = (saved: MediaItem, key: string) => {
+  const handleLogged = (saved: MediaItem, before: MediaItem) => {
+    if (!logging) return;
+    const { key } = logging;
     setLogOpen(false);
-    if (isMobile) {
-      const [year, month] = key.split('-').map(Number);
-      setView({ year, month: month - 1 });
-    }
+    if (isMobile) showMonth(key.slice(0, 7));
     const date = new Date(`${key}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+    const done = t('journal.log.done', { title: mediaDisplayTitle(saved), date });
+    const newStatus = t('journal.log.statusNow', { status: statusLabel(t, saved.status) });
     showNotice({
-      text: t('journal.log.done', { title: mediaDisplayTitle(saved), date }),
-      undo: { saved, key },
+      text: saved.status === before.status ? done : `${done}. ${newStatus}`,
+      undo: { saved, before, key },
+    });
+  };
+
+  const addTitle = (title: string) => {
+    if (!logging) return;
+    const { key } = logging;
+    setLogOpen(false);
+    dispatch(openCreateMediaModal());
+    dispatch((_, getState) => {
+      const { mediaType } = getState().mediaModal.form;
+      dispatch(patchForm({ title, status: STATUSES_BY_TYPE[mediaType][0], playedDates: [key] }));
     });
   };
 
   const handleUndo = async () => {
     if (!notice?.undo || undoState.isLoading) return;
-    const { saved, key } = notice.undo;
+    const { saved, before, key } = notice.undo;
     const removeDay = (entry: MediaItem) =>
-      undoEntry({ id: entry.id, body: withoutDay(entry, key), expectedUpdatedAt: entry.updated_at }).unwrap();
+      undoEntry({
+        id: entry.id,
+        body: withoutDay(entry, saved, before, key),
+        expectedUpdatedAt: entry.updated_at,
+      }).unwrap();
     try {
       try {
         await removeDay(saved);
@@ -165,76 +179,17 @@ export function JournalPage() {
 
   return (
     <>
-      <SectionDivider label={t('journal.title')} />
+      <SectionDivider level="page" label={t('journal.title')} />
       <Stack spacing={2}>
         {isError && (
-          <Alert severity="error">{getApiErrorMessage(error, t('journal.loadFailed'), t)}</Alert>
+          <LoadError message={getApiErrorMessage(error, t('journal.loadFailed'), t)} onRetry={refetch} />
         )}
 
-        <Stack
-          direction="row"
-          useFlexGap
-          sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
+        <MonthSwitcher
+          view={view}
+          today={today}
+          onChange={({ year, month }) => showMonth(`${year}-${String(month + 1).padStart(2, '0')}`)}
         >
-          <Select
-            size="small"
-            value={view.month}
-            onChange={(e) => setView((prev) => ({ ...prev, month: Number(e.target.value) }))}
-            sx={{ ...selectSx, minWidth: { xs: 0, sm: 160 }, flex: { xs: '1 1 120px', sm: '0 0 auto' } }}
-          >
-            {MONTHS.map((name, month) => (
-              <MenuItem
-                key={name}
-                value={month}
-                disabled={view.year === today.getFullYear() && month > today.getMonth()}
-              >
-                {name}
-              </MenuItem>
-            ))}
-          </Select>
-          <Select
-            size="small"
-            value={view.year}
-            onChange={(e) => {
-              const year = Number(e.target.value);
-              const maxMonth = year === today.getFullYear() ? today.getMonth() : 11;
-              setView((prev) => ({ year, month: Math.min(prev.month, maxMonth) }));
-            }}
-            sx={{ ...selectSx, minWidth: { xs: 0, sm: 110 }, flex: { xs: '0 0 92px', sm: '0 0 auto' } }}
-          >
-            {years.map((year) => (
-              <MenuItem key={year} value={year}>
-                {year}
-              </MenuItem>
-            ))}
-          </Select>
-          <Stack direction="row" spacing={0.5}>
-            <Button
-              variant="outlined"
-              aria-label={t('calendar.previousMonth')}
-              onClick={() => shiftMonth(-1)}
-              sx={quietButtonSx}
-            >
-              <ArrowBackIcon fontSize="small" />
-            </Button>
-            <Button
-              variant="outlined"
-              aria-label={t('calendar.nextMonth')}
-              onClick={() => shiftMonth(1)}
-              disabled={isCurrentMonth}
-              sx={quietButtonSx}
-            >
-              <ArrowForwardIcon fontSize="small" />
-            </Button>
-          </Stack>
-          <Button
-            variant="outlined"
-            onClick={() => setView({ year: today.getFullYear(), month: today.getMonth() })}
-            disabled={isCurrentMonth}
-            sx={{ ...quietButtonSx, px: 2 }}
-          >
-            {t('journal.today')}
-          </Button>
           {isMobile && canLog && (
             <Button
               variant="contained"
@@ -246,7 +201,7 @@ export function JournalPage() {
               {t('journal.log.day')}
             </Button>
           )}
-        </Stack>
+        </MonthSwitcher>
 
         <Box sx={{ position: 'relative', minHeight: isLoading ? 480 : undefined }}>
           {isLoading && (
@@ -266,7 +221,18 @@ export function JournalPage() {
 
           {isMobile && (
             <Box sx={{ opacity: isLoading ? 0.4 : 1 }}>
-              <DayAgenda days={agendaDays} onOpen={openEntry} />
+              {agendaDays.length > 0 ? (
+                <DayAgenda days={agendaDays} onOpen={openEntry} />
+              ) : (
+                isSuccess && (
+                  <EmptyState
+                    small={!isEmpty}
+                    icon={CalendarTodayOutlinedIcon}
+                    title={t(isEmpty ? 'journal.empty' : 'journal.noEntriesMonth')}
+                    text={isEmpty && canLog && t('journal.emptyHint')}
+                  />
+                )
+              )}
             </Box>
           )}
           <Box
@@ -286,7 +252,7 @@ export function JournalPage() {
                 sx={{
                   py: 1,
                   textAlign: 'center',
-                  fontSize: '0.85rem',
+                  fontSize: '0.875rem',
                   fontWeight: 600,
                   color: 'text.secondary',
                   backgroundColor: palette.surfaceElevated,
@@ -310,6 +276,7 @@ export function JournalPage() {
                   rowEnd={i >= 35}
                   logs={logs}
                   onOpen={openEntry}
+                  onListChange={(open) => setListDay(open ? key : null)}
                   onLog={canLog && key <= todayKey ? (anchor) => openLog(key, anchor) : undefined}
                 />
               );
@@ -320,13 +287,13 @@ export function JournalPage() {
                   placement="top"
                   enterDelay={200}
                   // Always wrapped: a first entry must not remount the cell and lose its focus.
-                  title={logs.length > 0 ? <DayTooltip logs={logs} /> : ''}
+                  title={logs.length > 0 && listDay !== key ? <DayTooltip logs={logs} /> : ''}
                   slotProps={{
                     tooltip: {
                       sx: {
                         backgroundColor: palette.surfaceElevated,
                         border: `1px solid ${palette.border}`,
-                        boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                        boxShadow: palette.shadowFloating,
                         maxWidth: 280,
                       },
                     },
@@ -349,11 +316,19 @@ export function JournalPage() {
           </Box>
         </Box>
 
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {t('journal.monthEntries', { count: thisMonthLogs, month: MONTHS[view.month] })}
-          {' · '}
-          {t('journal.monthDays', { count: thisMonthDays })}
-        </Typography>
+        {!(isMobile && agendaDays.length === 0) && (
+          <Typography variant="body2" color="textSecondary">
+            {isEmpty ? (
+              [t('journal.empty'), canLog && t('journal.emptyHintClick')].filter(Boolean).join('. ')
+            ) : (
+              <>
+                {t('journal.monthEntries', { count: thisMonthLogs, month: MONTHS[view.month] })}
+                {' · '}
+                {t('journal.monthDays', { count: thisMonthDays })}
+              </>
+            )}
+          </Typography>
+        )}
       </Stack>
 
       {logging && canLog && (
@@ -367,6 +342,7 @@ export function JournalPage() {
           onDateChange={(key) => setLogging({ ...logging, key })}
           onReload={() => refetch().unwrap()}
           onLogged={handleLogged}
+          onAddTitle={addTitle}
           onClose={() => setLogOpen(false)}
           onExited={() => setLogging(null)}
         />

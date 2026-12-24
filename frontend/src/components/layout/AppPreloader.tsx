@@ -9,16 +9,19 @@ import { useAppPreload } from './useAppPreload';
 export function AppPreloader({
   username,
   viewingAs,
+  hold,
   children,
 }: {
   username: string;
   viewingAs: string | null;
+  // Keeps the loading screen although everything is loaded.
+  hold: boolean;
   children: ReactNode;
 }) {
   const t = useT();
   const { ready, progress, step } = useAppPreload(username, viewingAs);
 
-  if (!ready) {
+  if (!ready || hold) {
     return (
       <Loader
         size="screen"

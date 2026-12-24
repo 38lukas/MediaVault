@@ -6,7 +6,7 @@ from app import models
 from tests.fakes import add_entry, add_user, headers
 
 ALICE = headers("alice")
-READ_PATHS = ["settings", "entries", "lists", "profile/stats", "profile/library-value"]
+READ_PATHS = ["settings", "entries", "lists", "profile/stats", "profile/all-stats", "profile/library-value"]
 
 
 def setup(db):
@@ -112,3 +112,24 @@ def test_friend_recap_leaves_out_secrets_the_viewer_has_not_found(client, db):
     assert {t["id"] for t in own["rarest"]} == {"konami", "mirror"}
     db.rows(models.User)[1].profile_hidden_sections = ["achievements"]
     assert client.get(path, headers=ALICE).json()["achievements"] is None
+
+
+def test_friend_statistics_leave_out_notes_and_hidden_sections(client, db):
+    setup(db)
+    add_entry(db, "bob", title="Rated", external_id="igdb_9", status="Finished", rating=9, notes="private")
+    path = "/api/friends/bob/profile/all-stats"
+
+    def figures(url, who):
+        body = client.get(url, headers=who).json()
+        return body, {f["key"]: f.get("value") for part in body["sections"] for f in part["figures"]}
+
+    body, seen = figures(path, ALICE)
+    assert (seen["titles"], seen["rating_average"]) == (2, 9.0)
+    assert "notes" not in seen and "private" not in str(body) and body["show_library_value"] is True
+    assert figures("/api/profile/all-stats", headers("bob"))[1]["notes"] == 1
+
+    db.rows(models.User)[1].profile_hidden_sections = ["rating", "achievements", "avatar"]
+    body, seen = figures(path, ALICE)
+    assert not {"rating_average", "level", "joined"} & seen.keys() and body["show_library_value"] is False
+    # The owner still sees everything.
+    assert {"rating_average", "level", "joined"} <= figures("/api/profile/all-stats", headers("bob"))[1].keys()

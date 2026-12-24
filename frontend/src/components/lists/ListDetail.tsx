@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from 'react';
 import {
   Alert,
   Autocomplete,
@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import {
+  AddIcon,
   CheckIcon,
   CloseIcon,
   DeleteOutlinedIcon,
@@ -23,26 +24,30 @@ import {
   KeyboardArrowUpIcon,
   SearchIcon,
 } from '@/lib/icons';
+import { EmptyState } from '@/components/common/EmptyState';
 import { StarRating } from '@/components/common/StarRating';
+import { StatusLabel } from '@/components/common/StatusLabel';
+import { EntrySummary } from '@/components/journal/EntrySummary';
 import { MediaCard } from '@/components/media/MediaCard';
 import { MediaCover } from '@/components/media/MediaCover';
 import { palette } from '@/lib/palette';
+import { visuallyHidden } from '@/lib/theme';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   useAddMediaListItemMutation,
   useRemoveMediaListItemMutation,
   useReorderMediaListMutation,
-  useUpdateMediaListMutation,
 } from '@/redux/api';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
-import type { MediaList, MediaListItem } from '@/types/lists';
+import type { MediaList, MediaListItem, MediaListWrite } from '@/types/lists';
 import { mediaDisplayTitle, type MediaItem } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
 import { useT } from '@/i18n';
-import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
-import { getStatusColor } from '@/utils/mediaStatus';
+import { mediaTypeLabel } from '@/i18n/labels';
 import { titleCount } from './titleCount';
+
+const MAX_RESULTS = 50;
 
 export const VIEW_COLS = { xs: 6, sm: 4, md: 3, lg: 2.4, xl: 2 } as const;
 
@@ -55,12 +60,14 @@ export function moveItem(items: MediaListItem[], from: number, to: number): Medi
   return next;
 }
 
+// One list; the parent mounts it anew for every list.
 export function ListDetail({
   list,
   library,
   libraryLoading,
   libraryError,
   readOnly,
+  onSave,
   onDelete,
 }: {
   list: MediaList;
@@ -68,6 +75,7 @@ export function ListDetail({
   libraryLoading: boolean;
   libraryError: string | null;
   readOnly: boolean;
+  onSave: (body: MediaListWrite) => void;
   onDelete: () => void;
 }) {
   const dispatch = useAppDispatch();
@@ -75,33 +83,17 @@ export function ListDetail({
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(list.name);
   const [draftDescription, setDraftDescription] = useState(list.description ?? '');
-  const [metaError, setMetaError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [queryListId, setQueryListId] = useState(list.id);
   const [override, setOverride] = useState<MediaListItem[] | null>(null);
-  const [overrideListId, setOverrideListId] = useState(list.id);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [addItem, addState] = useAddMediaListItemMutation();
   const [removeItem, removeState] = useRemoveMediaListItemMutation();
   const [reorder, reorderState] = useReorderMediaListMutation();
-  const [updateList, updateState] = useUpdateMediaListMutation();
-
-  if (queryListId !== list.id) {
-    setQueryListId(list.id);
-    setQuery('');
-    setActionError(null);
-    setDragIndex(null);
-    setOverIndex(null);
-    setEditing(false);
-    setDraftName(list.name);
-    setDraftDescription(list.description ?? '');
-    setMetaError(null);
-  }
-  if (override && overrideListId !== list.id) {
-    setOverride(null);
-  }
+  // What just changed, for screen readers.
+  const [announcement, setAnnouncement] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const serverKey = list.items.map((item) => item.id).join(',');
   const overrideKey = override?.map((item) => item.id).join(',') ?? null;
@@ -116,11 +108,9 @@ export function ListDetail({
       : list.items;
 
   const inList = new Set(list.items.map((item) => item.entry.id));
-  const available = library.filter((item) => !inList.has(item.id));
   const busy = addState.isLoading || removeState.isLoading || reorderState.isLoading;
 
   const applyOrder = (next: MediaListItem[]) => {
-    setOverrideListId(list.id);
     setOverride(next);
     setActionError(null);
     void reorder({ listId: list.id, itemIds: next.map((item) => item.id) })
@@ -136,57 +126,53 @@ export function ListDetail({
   const startEditing = () => {
     setDraftName(list.name);
     setDraftDescription(list.description ?? '');
-    setMetaError(null);
     setEditing(true);
   };
 
-  const finishEditing = () => {
+  // Name and description are saved like the titles: at once, here when their field is left.
+  const saveMeta = () => {
     const name = draftName.trim();
     const description = draftDescription.trim() || null;
-    if (!name) {
-      setMetaError(t('lists.nameRequired'));
-      return;
-    }
-    const unchanged = name === list.name && description === (list.description ?? null);
-    if (unchanged) {
-      setMetaError(null);
-      setEditing(false);
-      return;
-    }
-    void updateList({ id: list.id, body: { name, description } })
-      .unwrap()
-      .then(() => {
-        setMetaError(null);
-        setEditing(false);
-      })
-      .catch((error: unknown) => {
-        setMetaError(getApiErrorMessage(error, t('lists.updateFailed'), t));
-      });
+    if (!editingEnabled || !name) return;
+    if (name !== list.name || description !== (list.description ?? null)) onSave({ name, description });
   };
+
+  // Leaving with the back button does not blur the field.
+  const saveOnLeave = useEffectEvent(saveMeta);
+  useEffect(() => () => saveOnLeave(), []);
 
   const move = (from: number, to: number) => {
     if (!editingEnabled || busy) return;
     const next = moveItem(items, from, to);
     if (!next) return;
     applyOrder(next);
+    setAnnouncement(
+      t('lists.movedTo', { title: mediaDisplayTitle(next[to].entry), position: to + 1, count: next.length }),
+    );
   };
 
-  const add = (entryId: number) => {
+  const add = (entry: MediaItem) => {
     if (!editingEnabled || addState.isLoading) return;
     setActionError(null);
-    void addItem({ listId: list.id, entryId })
+    // The next title can be typed right away, or picked from the same results.
+    searchRef.current?.select();
+    void addItem({ listId: list.id, entryId: entry.id })
       .unwrap()
-      .then(() => setQuery(''))
+      .then(() => setAnnouncement(t('lists.added', { title: mediaDisplayTitle(entry) })))
       .catch((error: unknown) => {
         setActionError(getApiErrorMessage(error, t('lists.addFailed'), t));
       });
   };
 
-  const remove = (itemId: number) => {
+  const remove = (item: MediaListItem, event: MouseEvent<HTMLElement>) => {
     if (!editingEnabled || removeState.isLoading) return;
     setActionError(null);
-    void removeItem({ listId: list.id, itemId })
+    // The button disappears with its row; keep the focus at this place of the list.
+    const row = event.currentTarget.closest('[role="listitem"]');
+    ((row?.nextElementSibling ?? row?.previousElementSibling) as HTMLElement | null)?.focus();
+    void removeItem({ listId: list.id, itemId: item.id })
       .unwrap()
+      .then(() => setAnnouncement(t('lists.removed', { title: mediaDisplayTitle(item.entry) })))
       .catch((error: unknown) => {
         setActionError(getApiErrorMessage(error, t('lists.removeFailed'), t));
       });
@@ -210,7 +196,6 @@ export function ListDetail({
               startIcon={<DeleteOutlinedIcon />}
               sx={{ minHeight: 40 }}
               onClick={onDelete}
-              disabled={updateState.isLoading}
             >
               {t('common.delete')}
             </Button>
@@ -218,19 +203,23 @@ export function ListDetail({
               variant="contained"
               startIcon={<CheckIcon />}
               sx={{ minHeight: 40 }}
-              onClick={finishEditing}
-              disabled={updateState.isLoading}
+              onClick={() => {
+                saveMeta();
+                setEditing(false);
+              }}
+              disabled={!draftName.trim()}
             >
-              {updateState.isLoading ? t('common.saving') : t('lists.done')}
+              {t('lists.done')}
             </Button>
           </Box>
           <TextField
             label={t('lists.name')}
             value={draftName}
             onChange={(event) => setDraftName(event.target.value)}
+            onBlur={saveMeta}
             required
             fullWidth
-            disabled={updateState.isLoading}
+            error={!draftName.trim()}
             slotProps={{ htmlInput: { maxLength: 120 } }}
           />
           <TextField
@@ -240,7 +229,7 @@ export function ListDetail({
             fullWidth
             multiline
             minRows={2}
-            disabled={updateState.isLoading}
+            onBlur={saveMeta}
             slotProps={{ htmlInput: { maxLength: 1000 } }}
           />
         </Stack>
@@ -256,11 +245,12 @@ export function ListDetail({
         >
           <Box sx={{ minWidth: 0, flex: { xs: '1 1 100%', sm: '1 1 auto' } }}>
             <Typography
-              variant="h4"
+              component="h2"
+              variant="h5"
               sx={{
                 fontWeight: 700,
                 lineHeight: 1.2,
-                fontSize: { xs: '1.5rem', sm: '2.125rem' },
+                fontSize: '1.5rem',
                 overflowWrap: 'anywhere',
               }}
             >
@@ -268,15 +258,17 @@ export function ListDetail({
             </Typography>
             {list.description && (
               <Typography
-                color="text.secondary"
+                color="textSecondary"
                 sx={{ mt: 1.25, whiteSpace: 'pre-wrap', maxWidth: '68ch', lineHeight: 1.6 }}
               >
                 {list.description}
               </Typography>
             )}
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
-              {titleCount(t, items.length)}
-            </Typography>
+            {items.length > 0 && (
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 1.25 }}>
+                {titleCount(t, items.length)}
+              </Typography>
+            )}
           </Box>
           {!readOnly && (
             <Button
@@ -293,76 +285,61 @@ export function ListDetail({
 
       {editingEnabled && (
         <Autocomplete
-          options={available}
+          options={library}
           value={null}
           inputValue={query}
           onInputChange={(_event, value, reason) => {
-            if (reason === 'reset') return;
-            setQuery(value);
+            if (reason === 'input' || reason === 'clear') setQuery(value);
           }}
           onChange={(_event, item) => {
-            if (item) add(item.id);
+            if (item) add(item);
+          }}
+          onKeyDown={(event) => {
+            // Holding Enter must not add one title after the other.
+            if (event.key === 'Enter' && event.repeat) event.defaultMuiPrevented = true;
           }}
           getOptionKey={(item) => item.id}
           getOptionLabel={(item) => mediaDisplayTitle(item)}
-          filterOptions={(options, state) => fuzzyFilter(options, state.inputValue, mediaDisplayTitle)}
+          getOptionDisabled={(item) => inList.has(item.id)}
+          filterOptions={(options, state) =>
+            fuzzyFilter(options, state.inputValue, mediaDisplayTitle).slice(0, MAX_RESULTS)
+          }
           isOptionEqualToValue={(option, value) => option.id === value.id}
-          disabled={addState.isLoading}
           autoHighlight
-          blurOnSelect
+          disableCloseOnSelect
           clearOnBlur={false}
           noOptionsText={
-            libraryLoading
-              ? t('lists.loadingLibrary')
-              : library.length === 0
-                ? t('lists.libraryEmpty')
-                : available.length === 0
-                  ? t('lists.allInList')
-                  : t('lists.noMatches')
+            libraryLoading ? (
+              t('lists.loadingLibrary')
+            ) : (
+              <EmptyState small title={t(library.length === 0 ? 'lists.libraryEmpty' : 'lists.noMatches')} />
+            )
           }
           slotProps={{ listbox: { sx: { maxHeight: 320 } } }}
           renderOption={(props, option) => {
             const { key, ...optionProps } = props;
             return (
-              <Box
-                component="li"
-                key={key}
-                {...optionProps}
-                sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minHeight: 56 }}
-              >
-                <Box
-                  sx={{
-                    width: 32,
-                    height: 48,
-                    borderRadius: 0.75,
-                    overflow: 'hidden',
-                    flexShrink: 0,
-                    backgroundColor: palette.paper,
-                  }}
-                >
-                  <MediaCover
-                    src={option.poster_path}
-                    title={mediaDisplayTitle(option)}
-                    mediaType={option.media_type}
-                    decorative
-                  />
-                </Box>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 600 }}>
-                    {mediaDisplayTitle(option)}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {mediaTypeLabel(t, option.media_type)} · {statusLabel(t, option.status)}
-                  </Typography>
-                </Box>
+              <Box component="li" key={key} {...optionProps} sx={{ display: 'flex', gap: 1.5, minHeight: 56 }}>
+                <EntrySummary item={option} coverWidth={32} />
+                {inList.has(option.id) && (
+                  <Box
+                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0, fontSize: '0.75rem' }}
+                  >
+                    <CheckIcon sx={{ fontSize: '1rem', color: palette.primary }} />
+                    {t('lists.inList')}
+                  </Box>
+                )}
               </Box>
             );
           }}
           renderInput={(params) => (
             <TextField
               {...params}
+              inputRef={searchRef}
+              // An empty list is opened to fill it.
+              autoFocus={list.items.length === 0}
               size="small"
-              placeholder={t('lists.searchToAdd')}
+              placeholder={t('lists.addTitles')}
               slotProps={{
                 ...params.slotProps,
                 input: {
@@ -382,7 +359,6 @@ export function ListDetail({
         />
       )}
 
-      {metaError && <Alert severity="error">{metaError}</Alert>}
       {libraryError && editingEnabled && <Alert severity="error">{libraryError}</Alert>}
       {actionError && (
         <Alert severity="error" onClose={() => setActionError(null)}>
@@ -390,25 +366,37 @@ export function ListDetail({
         </Alert>
       )}
 
+      <Box role="status" sx={visuallyHidden}>
+        {announcement}
+      </Box>
+
       {items.length === 0 && (
-        <Typography color="text.secondary">
-          {editingEnabled
-            ? t('lists.emptyEditable')
-            : t('lists.emptyReadOnly')}
-        </Typography>
+        <EmptyState
+          small
+          title={t('lists.emptyList')}
+          text={editingEnabled && t('lists.emptyEditable')}
+          action={
+            !readOnly &&
+            !editing && (
+              <Button variant="contained" startIcon={<AddIcon />} onClick={startEditing}>
+                {t('lists.addTitles')}
+              </Button>
+            )
+          }
+        />
       )}
 
       {items.length > 0 && editingEnabled && (
         <Stack spacing={1} role="list" aria-label={t('lists.entriesAria', { name: list.name })}>
           {items.map((item, index) => {
             const title = mediaDisplayTitle(item.entry);
-            const statusStyle = getStatusColor(item.entry.status);
             const dragging = dragIndex === index;
             const dropTarget = overIndex === index && dragIndex !== null && dragIndex !== index;
             return (
               <Box
                 key={item.id}
                 role="listitem"
+                tabIndex={-1}
                 onClick={() => dispatch(openEditMediaModal(item.entry))}
                 onDragOver={(event) => {
                   event.preventDefault();
@@ -434,6 +422,7 @@ export function ListDetail({
                   cursor: 'pointer',
                   border: `1px solid ${dropTarget ? palette.primary : palette.border}`,
                   backgroundColor: dragging ? palette.selectedBg : palette.surfaceElevated,
+                  '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 },
                 }}
               >
                 <Box
@@ -461,7 +450,7 @@ export function ListDetail({
 
                 <Typography
                   variant="body2"
-                  color="text.secondary"
+                  color="textSecondary"
                   sx={{ width: { xs: 20, sm: 24 }, textAlign: 'right', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}
                 >
                   {index + 1}
@@ -499,12 +488,9 @@ export function ListDetail({
                     {title}
                   </Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', columnGap: 1, flexWrap: 'wrap', mt: 0.25, minWidth: 0 }}>
-                    <Typography variant="caption" color="text.secondary" noWrap>
+                    <Typography variant="caption" color="textSecondary" noWrap sx={{ display: 'flex', gap: 1 }}>
                       {mediaTypeLabel(t, item.entry.media_type)}
-                      {' · '}
-                      <Box component="span" sx={{ color: statusStyle.color }}>
-                        {statusLabel(t, item.entry.status)}
-                      </Box>
+                      <StatusLabel status={item.entry.status} />
                     </Typography>
                     {item.entry.rating != null && (
                       <StarRating value={item.entry.rating} readOnly size="small" />
@@ -519,13 +505,15 @@ export function ListDetail({
                     flexBasis: { xs: '100%', sm: 'auto' },
                     justifyContent: 'flex-end',
                     '& .MuiIconButton-root': { minWidth: 40, minHeight: 40 },
+                    '& [aria-disabled="true"]': { opacity: 0.35, pointerEvents: 'none' },
                   }}
                   onClick={(event) => event.stopPropagation()}
                 >
                   <IconButton
                     size="small"
                     aria-label={t('lists.moveUpAria', { title })}
-                    disabled={busy || index === 0}
+                    // Not `disabled`: that would drop the keyboard focus after every step.
+                    aria-disabled={index === 0}
                     onClick={() => move(index, index - 1)}
                   >
                     <KeyboardArrowUpIcon fontSize="small" />
@@ -533,7 +521,7 @@ export function ListDetail({
                   <IconButton
                     size="small"
                     aria-label={t('lists.moveDownAria', { title })}
-                    disabled={busy || index === items.length - 1}
+                    aria-disabled={index === items.length - 1}
                     onClick={() => move(index, index + 1)}
                   >
                     <KeyboardArrowDownIcon fontSize="small" />
@@ -541,8 +529,7 @@ export function ListDetail({
                   <IconButton
                     size="small"
                     aria-label={t('lists.removeAria', { title })}
-                    disabled={removeState.isLoading}
-                    onClick={() => remove(item.id)}
+                    onClick={(event) => remove(item, event)}
                   >
                     <CloseIcon fontSize="small" />
                   </IconButton>

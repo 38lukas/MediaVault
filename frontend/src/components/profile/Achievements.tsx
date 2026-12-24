@@ -71,7 +71,7 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
           >
             <Typography variant="caption" sx={{ fontWeight: 800, lineHeight: 1.2, color: RARITY_STYLE[rarity].ink }}>
               {t('achievements.level', { level: summary.level })}
-              <Box component="span" sx={{ color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>
+              <Box component="span" sx={{ color: palette.textTertiary, fontWeight: 600 }}>
                 {' · '}
                 {rankName(t, summary.level)}
               </Box>
@@ -124,7 +124,7 @@ export function Achievements({ achievements, summary }: AchievementsProps) {
                 sx={{
                   display: 'grid',
                   justifyItems: 'center',
-                  color: 'rgba(255,255,255,0.8)',
+                  color: palette.textSecondary,
                   transition: 'color 0.15s ease',
                 }}
               >

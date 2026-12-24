@@ -17,6 +17,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { Loader } from '@/components/layout/Loader';
 import {
@@ -110,6 +111,8 @@ export function LibraryCheckDialog({ open, onClose }: { open: boolean; onClose: 
     onClose();
     resetToScan();
   };
+
+  useCloseOnBack(open, handleClose);
 
   const handleFetch = async () => {
     const chosen = items.filter((item) => selected.has(item.id));
@@ -313,7 +316,7 @@ export function LibraryCheckDialog({ open, onClose }: { open: boolean; onClose: 
           {ready.map((preview) => {
             const item = fetchedItems.get(preview.entry_id);
             if (!item) return null;
-            const fields = Object.keys(preview.fills);
+            const fields = Object.entries(preview.fills).flatMap(([name, value]) => (value == null ? [] : [name]));
             if (preview.external_id) fields.push('external_id');
             const byName = preview.matched_by === 'name';
             const matchName = preview.match

@@ -1,8 +1,8 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { keyframes } from '@emotion/react';
-import { Box, Tooltip, Typography } from '@mui/material';
+import { Box, ButtonBase, Tooltip, Typography, type TooltipProps } from '@mui/material';
 import { isTranslationKey, useLocale, useT } from '@/i18n';
 import { InfoOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
@@ -17,12 +17,8 @@ import {
   trackState,
 } from './catalog';
 
-const rainbowText = keyframes({
-  '0%, 100%': { color: '#ff7ad9' },
-  '25%': { color: '#7a5cff' },
-  '50%': { color: '#3de0ff' },
-  '75%': { color: '#ffe14a' },
-});
+// Pink, violet, cyan, yellow. A filter, because an animated text color is repainted every frame.
+const rainbowText = keyframes({ from: { filter: 'hue-rotate(0deg)' }, to: { filter: 'hue-rotate(-360deg)' } });
 
 export function formatDay(locale: string, day: string): string {
   return new Date(`${day}T00:00:00`).toLocaleDateString(locale, {
@@ -48,12 +44,15 @@ export function RarityLabel({ rarity }: { rarity: AchievementRarity }) {
     <Typography
       component="span"
       sx={{
-        fontSize: { xs: '0.7rem', md: '0.68rem' },
+        fontSize: '0.6875rem',
         fontWeight: 800,
         letterSpacing: 0.8,
         textTransform: 'uppercase',
         color: RARITY_STYLE[rarity].ink,
         ...(rarity === 'Mythic' && {
+          display: 'inline-block',
+          color: '#ff7ad9',
+          willChange: 'filter',
           animation: `${rainbowText} 4s linear infinite`,
           '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         }),
@@ -117,7 +116,7 @@ export function TrackProgress({ achievement }: { achievement: Achievement }) {
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.4, gap: 1 }}>
-        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.7rem' }}>
+        <Typography variant="caption" sx={{ color: palette.textTertiary, fontSize: '0.6875rem' }}>
           {state.next
             ? t('achievements.next', { name: tierName(t, achievement.kind, state.nextIndex) })
             : t('achievements.starHint', {
@@ -126,7 +125,7 @@ export function TrackProgress({ achievement }: { achievement: Achievement }) {
         </Typography>
         <Typography
           variant="caption"
-          sx={{ color: 'rgba(255,255,255,0.85)', fontWeight: 700, fontSize: '0.7rem', whiteSpace: 'nowrap' }}
+          sx={{ color: 'rgba(255,255,255,0.85)', fontWeight: 700, fontSize: '0.6875rem', whiteSpace: 'nowrap' }}
         >
           {formatAmount(t, locale, achievement.kind, achievement.value)} /{' '}
           {formatAmount(t, locale, achievement.kind, target)}
@@ -150,7 +149,7 @@ export function TrackTooltipBody({ achievement }: { achievement: Achievement }) 
         <Typography variant="body2" sx={{ fontWeight: 700, color: palette.textOnDark }}>
           {t('achievements.secretTitle')}
         </Typography>
-        <Typography variant="caption" sx={{ display: 'block', color: 'rgba(255,255,255,0.7)' }}>
+        <Typography variant="caption" sx={{ display: 'block', color: palette.textSecondary }}>
           {isTranslationKey(hintKey) ? t('achievements.hint', { hint: t(hintKey) }) : t('achievements.secretHint')}
         </Typography>
         {state.current && (
@@ -173,10 +172,10 @@ export function TrackTooltipBody({ achievement }: { achievement: Achievement }) 
           </Typography>
           <RarityLabel rarity={shown.rarity} />
         </Box>
-        <Typography variant="caption" sx={{ display: 'block', color: 'rgba(255,255,255,0.72)', lineHeight: 1.35 }}>
+        <Typography variant="caption" sx={{ display: 'block', color: palette.textSecondary, lineHeight: 1.35 }}>
           {tierDescription(t, locale, achievement, shown.threshold)}
         </Typography>
-        <Typography variant="caption" sx={{ display: 'block', color: 'rgba(255,255,255,0.45)', mt: 0.25 }}>
+        <Typography variant="caption" sx={{ display: 'block', color: palette.textTertiary, mt: 0.25 }}>
           {state.current
             ? state.current.unlocked_at
               ? t('achievements.unlockedOn', { date: formatDay(locale, state.current.unlocked_at) })
@@ -196,9 +195,14 @@ export function TrackTooltipBody({ achievement }: { achievement: Achievement }) 
   );
 }
 
-export function DarkTooltip({ title, children }: { title: ReactNode; children: ReactElement }) {
+export function DarkTooltip({
+  title,
+  children,
+  ...props
+}: { title: ReactNode; children: ReactElement } & Pick<TooltipProps, 'open' | 'onOpen' | 'onClose' | 'leaveTouchDelay' | 'describeChild'>) {
   return (
     <Tooltip
+      {...props}
       arrow
       placement="top"
       enterDelay={60}
@@ -209,7 +213,7 @@ export function DarkTooltip({ title, children }: { title: ReactNode; children: R
             backgroundColor: 'rgba(22,22,26,0.97)',
             backdropFilter: 'blur(6px)',
             border: `1px solid ${palette.borderStrong}`,
-            boxShadow: '0 12px 32px rgba(0,0,0,0.55)',
+            boxShadow: palette.shadowFloating,
             borderRadius: 2,
           },
         },
@@ -269,10 +273,10 @@ export function TierPips({ achievement }: { achievement: Achievement }) {
                 </Typography>
                 <RarityLabel rarity={tier.rarity} />
               </Box>
-              <Typography variant="caption" sx={{ display: 'block', color: 'rgba(255,255,255,0.7)' }}>
+              <Typography variant="caption" sx={{ display: 'block', color: palette.textSecondary }}>
                 {tierDescription(t, locale, achievement, tier.threshold)}
               </Typography>
-              <Typography variant="caption" sx={{ display: 'block', color: 'rgba(255,255,255,0.45)' }}>
+              <Typography variant="caption" sx={{ display: 'block', color: palette.textTertiary }}>
                 {tier.unlocked
                   ? tier.unlocked_at
                     ? t('achievements.unlockedOn', { date: formatDay(locale, tier.unlocked_at) })
@@ -309,25 +313,37 @@ export function TierPips({ achievement }: { achievement: Achievement }) {
   );
 }
 
-// Small "i" that shows a help card (HelpTooltips.tsx) on hover or keyboard focus.
+// Small "i" that shows a help card (HelpTooltips.tsx) on hover, focus or tap.
 export function InfoHint({ content, label, size = 15 }: { content: ReactNode; label: string; size?: number }) {
+  const [open, setOpen] = useState(false);
   return (
-    <DarkTooltip title={content}>
-      <Box
-        component="span"
-        tabIndex={0}
+    <DarkTooltip
+      title={content}
+      describeChild
+      open={open}
+      onOpen={() => setOpen(true)}
+      onClose={() => setOpen(false)}
+      leaveTouchDelay={6000}
+    >
+      <ButtonBase
         aria-label={label}
+        disableRipple
+        // A short tap does not count as hovering.
+        onClick={() => setOpen(true)}
         sx={{
-          display: 'inline-flex',
+          // Finger-sized without taking more room.
+          p: 1.125,
+          m: -1.125,
           verticalAlign: 'middle',
-          color: 'rgba(255,255,255,0.4)',
+          color: palette.textTertiary,
           cursor: 'help',
           borderRadius: '50%',
-          '&:hover, &:focus-visible': { color: palette.primary, outline: 'none' },
+          '&:hover': { color: palette.primary },
+          '&.Mui-focusVisible': { color: palette.primary, outline: `2px solid ${palette.primary}`, outlineOffset: -6 },
         }}
       >
         <InfoOutlinedIcon sx={{ fontSize: size }} />
-      </Box>
+      </ButtonBase>
     </DarkTooltip>
   );
 }

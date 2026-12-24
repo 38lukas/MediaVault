@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useUrlParam } from '@/lib/useUrlParam';
 import { keyframes } from '@emotion/react';
 import { Alert, Box, IconButton, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { buildRecapSlides } from '@/components/recap/slides/RecapSlides';
+import { useRatingFormat } from '@/lib/useRatingFormat';
 import { Confetti } from '@/components/recap/Confetti';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { RecapYearSelect } from '@/components/recap/RecapYearSelect';
@@ -66,6 +67,7 @@ function inHorizontalScroller(target: EventTarget | null, boundary: Element): bo
 // Landscape phones/small tablets: short viewport, no bottom nav (sm+), so the page may scroll a little.
 const LANDSCAPE = '@media (max-height: 500px) and (min-width: 600px) and (max-width: 899.95px)';
 const GAP_ABOVE_NAV = 8;
+const EDGE_PX = 16; // Less than this out of view needs no hint and no pause.
 
 // Previous / next buttons beside the slide (sm+); on phones they sit in the counter row under it.
 const arrowSx = {
@@ -94,20 +96,22 @@ const rowArrowSx = {
 // Year recap slideshow, story style: segmented progress bars with autoplay, tap left / right
 // (or arrows / keyboard) to move, press and hold to pause.
 export function YearRecap() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const [yearParam, setYearParam] = useUrlParam('year');
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const t = useT();
   const language = useLanguage();
-  const year = parseRecapYear(searchParams.get('year'));
+  const { label: ratingLabel } = useRatingFormat();
+  const year = parseRecapYear(yearParam);
   const { data, isFetching, isError, error } = useGetYearRecapQuery(year, { skip: !username });
   const recap = data?.year === year ? data : undefined;
 
   // The slide index belongs to one year; switching years starts again at the first slide.
-  const [position, setPosition] = useState({ year, index: 0, direction: 1 });
+  // `reading`: the user scrolled inside this slide, so it stays until they move on.
+  const [position, setPosition] = useState({ year, index: 0, direction: 1, reading: false });
   const index = position.year === year ? position.index : 0;
   const direction = position.year === year ? position.direction : 1;
+  const reading = position.year === year && position.reading;
 
   // Autoplay: off with reduced motion; paused by the button / Space, while holding, or in a hidden tab.
   const [autoplay] = useState(() => !prefersReducedMotion());
@@ -117,6 +121,8 @@ export function YearRecap() {
   const pressStart = useRef(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ above: false, below: false });
 
   const slides = useMemo(
     () =>
@@ -125,27 +131,33 @@ export function YearRecap() {
           buildRecapSlides(
             recap,
             viewingAs ?? '',
-            { onRestart: () => setPosition({ year, index: 0, direction: -1 }) },
-            { t, language },
+            { onRestart: () => setPosition({ year, index: 0, direction: -1, reading: false }) },
+            { t, language, ratingLabel },
           )
         : [],
-    [recap, viewingAs, year, t, language],
+    [recap, viewingAs, year, t, language, ratingLabel],
   );
   const current = Math.min(index, Math.max(slides.length - 1, 0));
   const slide = slides[current];
-  const running = autoplay && !paused && !holding && !tabHidden;
+  const stopped = paused || reading;
+  const running = autoplay && !stopped && !holding && !tabHidden;
 
   const goTo = (next: number) => {
     if (next < 0 || next >= slides.length || next === current) return;
-    setPosition({ year, index: next, direction: next > current ? 1 : -1 });
+    setPosition({ year, index: next, direction: next > current ? 1 : -1, reading: false });
   };
+
+  const togglePause = useCallback(() => {
+    setPaused(!stopped);
+    setPosition((prev) => ({ ...prev, reading: false }));
+  }, [stopped]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target) || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === ' ' && !isNoTapTarget(event.target)) {
         event.preventDefault();
-        setPaused((value) => !value);
+        togglePause();
         return;
       }
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -154,12 +166,12 @@ export function YearRecap() {
         // Clamp like the rendered slide, in case a refetch left fewer slides.
         const at = Math.min(prev.year === year ? prev.index : 0, Math.max(slides.length - 1, 0));
         const next = at + step;
-        return next >= 0 && next < slides.length ? { year, index: next, direction: step } : prev;
+        return next >= 0 && next < slides.length ? { year, index: next, direction: step, reading: false } : prev;
       });
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [slides.length, year]);
+  }, [slides.length, togglePause, year]);
 
   // The slide area fills the screen under the page header: remember where it starts (CSS reads --recap-top).
   const hasSlide = slide != null;
@@ -172,6 +184,34 @@ export function YearRecap() {
     observer.observe(document.body);
     return () => observer.disconnect();
   }, [hasSlide]);
+
+  // Every slide starts at its top. The edges fade while there is more to scroll to.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    const update = () => {
+      const above = el.scrollTop > EDGE_PX;
+      const below = el.scrollHeight - el.clientHeight - el.scrollTop > EDGE_PX;
+      setEdges((prev) => (prev.above === above && prev.below === below ? prev : { above, below }));
+    };
+    const onScroll = () => {
+      update();
+      if (el.scrollTop <= EDGE_PX) return;
+      setPosition((prev) => {
+        const known = prev.year === year;
+        return known && prev.reading ? prev : { year, index: current, direction: known ? prev.direction : 1, reading: true };
+      });
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      observer.disconnect();
+    };
+  }, [hasSlide, year, current]);
 
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.visibilityState === 'hidden');
@@ -207,6 +247,7 @@ export function YearRecap() {
   return (
     <>
       <SectionDivider
+        level="page"
         label={t('recap.title')}
         startAction={
           <IconButton component={Link} href="/" size="small" aria-label={t('recap.backToProfile')} sx={{ p: { xs: 1.25, md: 0.5 }, m: { xs: -0.75, md: 0 } }}>
@@ -217,7 +258,7 @@ export function YearRecap() {
           <RecapYearSelect
             year={year}
             years={data?.available_years}
-            onChange={(next) => router.replace(`/recap?year=${next}`)}
+            onChange={(next) => setYearParam(String(next))}
           />
         }
       />
@@ -229,12 +270,12 @@ export function YearRecap() {
         <Box
           ref={stage}
           sx={{
-            // Phones: fill the screen between the header and the bottom nav; the slide takes the leftover height.
+            // Same height for every slide: the screen under the header (phones: down to the bottom nav).
             display: 'flex',
             flexDirection: 'column',
             height: {
               xs: `max(240px, calc(100dvh - var(--recap-top, 200px) - ${MOBILE_NAV_HEIGHT}px - env(safe-area-inset-bottom) - ${GAP_ABOVE_NAV}px))`,
-              sm: 'auto',
+              sm: 'clamp(440px, calc(100dvh - var(--recap-top, 152px) - 32px), 800px)',
             },
             // The page keeps room for the nav plus 24px: cancel what the gap above the nav does not use.
             mb: { xs: `${GAP_ABOVE_NAV - 24}px`, sm: 0 },
@@ -249,8 +290,7 @@ export function YearRecap() {
               position: 'relative',
               display: 'flex',
               flexDirection: 'column',
-              flex: { xs: 1, sm: 'none' },
-              [LANDSCAPE]: { flex: 1 },
+              flex: 1,
               minHeight: 0,
               borderRadius: 3,
               border: `1px solid ${palette.border}`,
@@ -331,12 +371,12 @@ export function YearRecap() {
               {autoplay && (
                 <IconButton
                   size="small"
-                  aria-label={paused ? t('recap.play') : t('recap.pause')}
-                  aria-pressed={paused}
-                  onClick={() => setPaused((value) => !value)}
+                  aria-label={stopped ? t('recap.play') : t('recap.pause')}
+                  aria-pressed={stopped}
+                  onClick={togglePause}
                   sx={{ ml: 0.5, p: { xs: 1, sm: 0.25 }, color: palette.textOnDark }}
                 >
-                  {paused ? <PlayArrowIcon fontSize="small" /> : <PauseIcon fontSize="small" />}
+                  {stopped ? <PlayArrowIcon fontSize="small" /> : <PauseIcon fontSize="small" />}
                 </IconButton>
               )}
             </Box>
@@ -360,6 +400,7 @@ export function YearRecap() {
 
             {/* Tap / hold surface; text selection and the long-press menu would fight the hold. */}
             <Box
+              ref={scroller}
               onPointerDown={(event) => {
                 if (isNoTapTarget(event.target) || event.button !== 0) return;
                 pressStart.current = Date.now();
@@ -378,16 +419,15 @@ export function YearRecap() {
                 zIndex: 1,
                 userSelect: 'none',
                 WebkitTouchCallout: 'none',
-                // Phones: the slide fills the leftover height; longer content scrolls inside it.
-                flex: { xs: 1, sm: 'none' },
+                // The slide fills the stage; longer content scrolls inside it.
+                flex: 1,
                 minHeight: 0,
-                overflowY: { xs: 'auto', sm: 'visible' },
+                overflowY: 'auto',
+                maskImage: `linear-gradient(transparent ${edges.above ? 24 : 0}px, #000 ${edges.above ? 48 : 0}px, #000 calc(100% - ${edges.below ? 72 : 0}px), transparent)`,
                 overscrollBehaviorY: 'contain',
                 // Horizontal swipes belong to the slideshow, not to the browser's swipe-back / pull gestures.
                 touchAction: 'pan-y',
                 overscrollBehaviorX: 'none',
-                // Landscape: fit the slide in the short viewport; content scrolls inside.
-                [LANDSCAPE]: { flex: 1, overflowY: 'auto' },
               }}
             >
               <Box
@@ -400,20 +440,16 @@ export function YearRecap() {
                   label: slide.label,
                 })}
                 sx={{
-                  minHeight: { xs: '100%', sm: 520, md: 560 },
+                  minHeight: '100%',
                   boxSizing: 'border-box',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: { xs: 'safe center', sm: 'center' },
+                  justifyContent: 'safe center',
                   px: { xs: 2, sm: 7, md: 12 },
-                  pt: { xs: 4, md: 7 },
-                  pb: { xs: 1.5, md: 7 },
-                  [LANDSCAPE]: {
-                    minHeight: '100%',
-                    pt: 3,
-                    pb: 2,
-                  },
+                  pt: { xs: 4, md: 5 },
+                  pb: { xs: 1.5, sm: 2 },
+                  [LANDSCAPE]: { pt: 3, pb: 2 },
                   maxWidth: 1100,
                   mx: 'auto',
                   animation: `${direction > 0 ? slideInFromRight : slideInFromLeft} 0.35s ease`,
@@ -435,7 +471,7 @@ export function YearRecap() {
             >
               <ChevronLeftIcon />
             </IconButton>
-            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', fontSize: { xs: '0.875rem', sm: '0.75rem' }, minWidth: { xs: 56, sm: 0 } }}>
+            <Typography variant="caption" color="textSecondary" sx={{ textAlign: 'center', fontSize: { xs: '0.875rem', sm: '0.75rem' }, minWidth: { xs: 56, sm: 0 } }}>
               {current + 1} / {slides.length}
               <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}> · {t('recap.navHint')}</Box>
             </Typography>

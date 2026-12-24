@@ -1,3 +1,5 @@
+import type { TFunction } from '@/i18n';
+
 // A year's recap unlocks on 1 January of the next year (the backend enforces it, German time).
 
 // The running year, whose recap is still locked.
@@ -16,12 +18,12 @@ export function parseRecapYear(value: string | null): number {
   return Number.isInteger(year) && year >= 1900 && year < runningYear() ? year : latestRecapYear();
 }
 
-// "+40%" / "−12%" change from the previous value; null when there is nothing to compare with.
-export function percentChange(current: number, previous: number): string | null {
+// "+40%" / "−12%" ("+40 %" in German) change from the previous value; null when there is nothing to compare with.
+export function percentChange(t: TFunction, current: number, previous: number): string | null {
   if (previous <= 0) return null;
   const change = Math.round(((current - previous) / previous) * 100);
-  if (change === 0) return '±0%';
-  return change > 0 ? `+${change}%` : `−${Math.abs(change)}%`;
+  const sign = change === 0 ? '±' : change > 0 ? '+' : '−';
+  return t('common.percent', { value: `${sign}${Math.abs(change)}` });
 }
 
 // True when the user asked the OS for less motion (no count-ups, confetti or autoplay).

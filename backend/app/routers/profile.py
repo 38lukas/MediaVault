@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import date, datetime, timezone
+from typing import Literal, get_args
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.exc import IntegrityError
@@ -11,10 +12,12 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_username
 from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app import models, schemas
-from app.schemas.user import AvatarFrame, ProfileBackground, known_or_none
-from app.services import achievements, game_prices, profile_stats, year_recap
+from app.schemas.user import AvatarFrame, ProfileBackground, ProfileSection, known_or_none
+from app.services import achievements, game_prices, library_stats, privacy, profile_stats, year_recap
 
 router = APIRouter(prefix="/profile", tags=["profile"])
+
+StatsTypeFilter = Literal["All", "Game/DLC", "Movie", "Series", "Anime", "Book"]  # Like the library's type filter.
 
 
 @router.get("/stats", response_model=schemas.ProfileStatsResponse)
@@ -24,6 +27,16 @@ def get_profile_stats(
 ):
     """Aggregate finished counts, rating histogram, and recently active entries."""
     return build_profile_stats(db, username)
+
+
+@router.get("/all-stats", response_model=schemas.LibraryStatsResponse, response_model_exclude_none=True)
+def get_library_stats(
+    media_type: StatsTypeFilter = Query(default="All", alias="type"),
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Every number of the statistics page, for all titles or one media type."""
+    return build_library_stats(db, username, media_type)
 
 
 @router.get("/library-value", response_model=schemas.LibraryValueResponse)
@@ -55,9 +68,8 @@ def build_year_recap(
 
     A year stays locked (403) until 1 January of the following year. include_friends adds
     the friends slide data; only the owner's own recap sets it, so friend view never shows
-    a third person's activity. viewer is the logged-in user in friend view: the achievements
-    slide then leaves out secrets the viewer has not found, and everything if the friend hid
-    their achievements.
+    a third person's activity. viewer is the logged-in user in friend view: what the friend hid
+    is then left out, and so are secrets the viewer has not found.
     """
     today = year_recap.reveal_today()
     year = year or today.year - 1
@@ -73,32 +85,26 @@ def build_year_recap(
     )
     friend_entries = _recap_friend_entries(db, username) if include_friends else None
     earned = achievements.evaluate(
-        _achievement_context(db, username, entries, datetime.now(timezone.utc).date())
+        _achievement_context(db, username, entries, year_recap.reveal_today())
     )
-    if viewer is not None:
-        owner = db.query(models.User).filter(models.User.username == username).first()
-        if owner is not None and "achievements" in (owner.profile_hidden_sections or []):
-            earned = []
-        else:
-            found = unlocked_secret_ids(db, viewer)
-            earned = [a for a in earned if not a.secret or a.id in found]
-    return year_recap.build_recap(entries, year, today, friend_entries, earned)
+    if viewer is None:
+        return year_recap.build_recap(entries, year, today, friend_entries, earned)
+    hidden = privacy.hidden_parts(db.query(models.User).filter(models.User.username == username).one())
+    if "achievements" in hidden:
+        earned = []
+    else:
+        found = unlocked_secret_ids(db, viewer)
+        earned = [a for a in earned if not a.secret or a.id in found]
+    recap = year_recap.build_recap(entries, year, today, friend_entries, earned)
+    privacy.blank_recap(recap, hidden)
+    return recap
 
 
 def _recap_friend_entries(db: Session, username: str) -> dict[str, list[models.MediaEntry]]:
-    """Entries of the friends the user added, skipping friends who hid their year recap."""
-    names = [
-        friendship.friend_username
-        for friendship in db.query(models.Friendship)
-        .filter(models.Friendship.owner_username == username)
-        .all()
-    ]
-    if not names:
-        return {}
+    """Entries of the friends who let the user see them, skipping those who hid their journal or year recap."""
     visible = [
-        user.username
-        for user in db.query(models.User).filter(models.User.username.in_(names)).all()
-        if "replay" not in (user.profile_hidden_sections or [])  # Stored section id predates the "recap" name.
+        name for name, user in privacy.visible_friends(db, username).items()
+        if "replay" not in privacy.hidden_parts(user)  # Stored section id predates the "recap" name.
     ]
     if not visible:
         return {}
@@ -111,21 +117,25 @@ def _recap_friend_entries(db: Session, username: str) -> dict[str, list[models.M
 def unlocked_secret_ids(db: Session, username: str) -> set[str]:
     """Ids of the secret achievements this user has unlocked."""
     entries = db.query(models.MediaEntry).filter(models.MediaEntry.username == username).all()
-    today = datetime.now(timezone.utc).date()
+    today = year_recap.reveal_today()  # UTC would end the day an hour late.
     earned = achievements.evaluate(_achievement_context(db, username, entries, today))
     return {a.id for a in earned if a.secret and any(tier.unlocked for tier in a.tiers)}
 
 
-def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsResponse:
-    """Profile stats for one user (the logged-in user, or a friend in friend view)."""
+def build_profile_stats(db: Session, username: str, friend_view: bool = False) -> schemas.ProfileStatsResponse:
+    """Profile stats for one user. friend_view leaves out everything they hid from others."""
+    owner = db.query(models.User).filter(models.User.username == username).one()
+    hidden = privacy.hidden_parts(owner) if friend_view else set()
     # get all entries for the current user
     entries = (
         db.query(models.MediaEntry)
         .filter(models.MediaEntry.username == username)
         .all()
     )
+    entries = privacy.shown_entries(entries, hidden)
 
-    finished_year = datetime.now(timezone.utc).year
+    today = year_recap.reveal_today()  # UTC would end the day an hour late.
+    finished_year = today.year
     finished = profile_stats.finished_counts(entries)
     finished_this_year = profile_stats.finished_counts(entries, year=finished_year)
 
@@ -149,13 +159,13 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
     ]
     active_entries.sort(key=lambda pair: (pair[0], pair[1].id), reverse=True)
 
-    owner = db.query(models.User).filter(models.User.username == username).first()
-    hidden_sections = list(owner.profile_hidden_sections or []) if owner else []
-    today = datetime.now(timezone.utc).date()
+    hidden_sections = owner.profile_hidden_sections or []
+    if friend_view:
+        hidden_sections = sorted(hidden & set(get_args(ProfileSection)))
     context = _achievement_context(db, username, entries, today)
-    earned = achievements.evaluate(context)
+    earned = privacy.shown_achievements(achievements.evaluate(context), hidden)
 
-    return schemas.ProfileStatsResponse(
+    stats = schemas.ProfileStatsResponse(
         finished=finished,
         finished_this_year=finished_this_year,
         finished_year=finished_year,
@@ -166,13 +176,50 @@ def build_profile_stats(db: Session, username: str) -> schemas.ProfileStatsRespo
         achievements=earned,
         achievement_summary=achievements.summarize(earned, context),
         favorites=_favorite_groups(db, username),
-        highlights=profile_stats.profile_highlights(
-            entries, owner.joined_date if owner else None, today
-        ),
+        highlights=profile_stats.profile_highlights(entries, owner.joined_date, today),
         status_counts=dict(Counter(entry.status for entry in entries)),
         hidden_sections=hidden_sections,
-        profile_background=known_or_none(owner.profile_background, ProfileBackground) if owner else None,
-        profile_avatar_frame=known_or_none(owner.profile_avatar_frame, AvatarFrame) if owner else None,
+        profile_background=known_or_none(owner.profile_background, ProfileBackground),
+        profile_avatar_frame=known_or_none(owner.profile_avatar_frame, AvatarFrame),
+    )
+    privacy.blank_profile(stats, hidden)
+    return stats
+
+
+def build_library_stats(
+    db: Session, username: str, media_type: str, friend_view: bool = False
+) -> schemas.LibraryStatsResponse:
+    """Statistics page of one user. friend_view leaves out private notes and everything they hid."""
+    owner = db.query(models.User).filter(models.User.username == username).one()
+    hidden = privacy.hidden_parts(owner) if friend_view else set()
+    entries = db.query(models.MediaEntry).filter(models.MediaEntry.username == username).all()
+    entries = privacy.shown_entries(entries, hidden)
+    today = year_recap.reveal_today()  # UTC would end the day an hour late.
+    lists = {
+        row.id: library_stats.ListSize(row.name, [])
+        for row in db.query(models.MediaList).filter(models.MediaList.username == username).all()
+    }
+    if lists:
+        for item in db.query(models.MediaListItem).filter(models.MediaListItem.list_id.in_(lists)).all():
+            lists[item.list_id].entry_ids.append(item.entry_id)
+    games = media_type in ("All", "Game/DLC")
+    extras = library_stats.Extras(
+        lists=list(lists.values()),
+        prices=game_prices.stored_prices(db, username) if games else None,
+    )
+    if media_type == "All":
+        context = _achievement_context(db, username, entries, today)
+        extras.joined = library_stats.to_day(owner.joined_date)
+        earned = privacy.shown_achievements(achievements.evaluate(context), hidden)
+        extras.achievements = achievements.summarize(earned, context)
+        extras.showcase = (
+            db.query(models.ProfileFavorite).filter(models.ProfileFavorite.username == username).count()
+        )
+    sections = library_stats.build(library_stats.of_type(entries, media_type), extras, today)
+    if friend_view:
+        sections = library_stats.for_friend(sections, hidden)
+    return schemas.LibraryStatsResponse(
+        sections=sections, show_library_value=games and bool(sections) and "library_value" not in hidden
     )
 
 

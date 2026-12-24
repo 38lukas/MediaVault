@@ -154,3 +154,66 @@ def test_delete_account_removes_only_the_own_data(client, db, monkeypatch):
     assert [u.username for u in db.rows(models.User)] == [e.username for e in db.rows(models.MediaEntry)] == ["bob"]
     assert removed == ["https://cdn/alice.png"]
     assert client.get("/api/users/me", headers=headers(alice)).status_code == 401
+
+
+def test_rename_may_change_only_the_case(client, db):
+    user = add_user(db, "alice")
+    add_user(db, "Bob")
+    assert client.patch("/api/users/me/account", json={"new_username": "bob"}, headers=ALICE).status_code == 409
+    assert client.patch("/api/users/me/account", json={"new_username": ".."}, headers=ALICE).status_code == 400
+    assert client.patch("/api/users/me/account", json={"new_username": "Alice"}, headers=ALICE).status_code == 200
+    assert user.username == "Alice"
+
+
+def test_password_checks_while_logged_in_are_limited_together(client, db):
+    user = add_user(db, "alice", password="old-password")
+    codes = [change_password(client, user, "wrong", "new-password").status_code for _ in range(5)]
+    codes += [client.post("/api/users/me/delete", json={"password": "wrong"}, headers=headers(user)).status_code for _ in range(6)]
+    assert codes == [401] * 5 + [403] * 5 + [429]
+    assert change_password(client, user, "old-password", "new-password").status_code == 429
+    assert len(db.rows(models.User)) == 1
+
+
+def test_new_settings_start_like_before_and_are_validated(client, db):
+    add_user(db, "alice")
+    patch = lambda body: client.patch("/api/users/me/settings", json=body, headers=ALICE)  # noqa: E731
+    body = client.get("/api/users/me", headers=ALICE).json()
+    defaults = {
+        "hidden_from_others": None, "hidden_media_types": None, "fill_end_date": True, "streaming_services": None,
+        "new_entry_status": "active", "title_language": "en", "rating_display": "stars",
+    }
+    assert {name: body[name] for name in defaults} == defaults
+    changed = {
+        "visible_to": "nobody", "hidden_from_others": ["journal"], "hidden_media_types": ["Book"], "fill_end_date": False,
+        "streaming_services": ["Netflix"], "new_entry_status": "planned", "title_language": "de", "rating_display": "points",
+    }
+    assert patch(changed).status_code == 200
+    body = client.get("/api/users/me/settings", headers=ALICE).json()  # Same as /users/me.
+    assert {name: body[name] for name in changed} == changed
+    every_type = ["Game/DLC", "Movie", "Series", "Anime", "Book"]
+    for bad in ({"visible_to": "all"}, {"hidden_media_types": every_type}, {"streaming_services": [" "]},
+                {"rating_display": "smileys"}, {"hidden_from_others": ["notes"]}, {"title_language": "fr"}):
+        assert patch(bad).status_code == 422, bad
+
+
+def test_unknown_stored_settings_never_break_reading_them(client, db):
+    unknown = dict.fromkeys(("default_sort_field", "default_type_filter", "visible_to", "new_entry_status",
+                             "title_language", "rating_display"), "retired")
+    lists = {name: ["retired", known] for name, known in (
+        ("library_loaded_statuses", "Active"), ("profile_hidden_sections", "rating"),
+        ("hidden_from_others", "lists"), ("hidden_media_types", "Book"))}
+    add_user(db, "alice", default_card_size=9, **unknown, **lists)
+    body = client.get("/api/users/me", headers=ALICE).json()
+    assert (body["default_card_size"], body["default_sort_field"], body["title_language"]) == (2, "status", "en")
+    assert body["visible_to"] == "nobody"  # The closed one, like the check itself.
+    assert {name: body[name] for name in lists} == {name: [known] for name, (_, known) in lists.items()}
+
+
+def test_remove_avatar_deletes_the_file(client, db, monkeypatch):
+    removed = []
+    monkeypatch.setattr(users_router, "delete_avatar_file", removed.append)
+    user = add_user(db, "alice", avatar_path="https://cdn/avatars/old.png")
+    response = client.delete("/api/users/me/avatar", headers=ALICE)
+    assert (response.status_code, response.json()["avatar_path"], user.avatar_path) == (200, None, None)
+    assert client.delete("/api/users/me/avatar", headers=ALICE).status_code == 200
+    assert removed == ["https://cdn/avatars/old.png", None]

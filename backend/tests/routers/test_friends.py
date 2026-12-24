@@ -15,8 +15,8 @@ def test_list_friends_sorted_with_avatars(client, db):
     befriend(db, "bob", "alice")  # bob's list, not alice's
     response = client.get("/api/friends", headers=headers("alice"))
     assert response.json() == [
-        {"username": "bob", "avatar_path": None},
-        {"username": "zoe", "avatar_path": "https://cdn/zoe.png"},
+        {"username": "bob", "avatar_path": None, "access": "open"},
+        {"username": "zoe", "avatar_path": "https://cdn/zoe.png", "access": "open"},
     ]
 
 

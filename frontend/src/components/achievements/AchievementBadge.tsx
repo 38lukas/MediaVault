@@ -3,6 +3,8 @@
 import { forwardRef, type ElementType, type ReactNode } from 'react';
 import { keyframes } from '@emotion/react';
 import { Box, type BoxProps } from '@mui/material';
+import { useForkRef } from '@mui/material/utils';
+import { motionGuardSx, useOnScreen } from '@/components/profile/backgrounds/shared';
 import { QuestionMarkRoundedIcon } from '@/lib/icons';
 import type { AchievementRarity } from '@/types/profile';
 import { RARITY_STYLE } from './catalog';
@@ -12,10 +14,8 @@ export const HEX_CLIP = 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75
 const HEX_PATH = 'M50 3.5 L90.3 26.75 L90.3 73.25 L50 96.5 L9.7 73.25 L9.7 26.75 Z';
 
 const spin = keyframes({ to: { transform: 'rotate(360deg)' } });
-const hue = keyframes({
-  from: { filter: 'hue-rotate(0deg) drop-shadow(0 0 6px rgba(255,140,240,0.9))' },
-  to: { filter: 'hue-rotate(360deg) drop-shadow(0 0 6px rgba(255,140,240,0.9))' },
-});
+// Only the rotation: together with a drop-shadow the browser would have to repaint every frame.
+const hue = keyframes({ from: { filter: 'hue-rotate(0deg)' }, to: { filter: 'hue-rotate(360deg)' } });
 const sheen = keyframes({
   '0%': { transform: 'translateX(-140%) rotate(20deg)' },
   '45%, 100%': { transform: 'translateX(140%) rotate(20deg)' },
@@ -30,24 +30,7 @@ const float = keyframes({
   '100%': { opacity: 0, transform: 'translateY(-22px) scale(1)' },
 });
 
-// Pulsing glow per rarity that has one.
-const GLOW = Object.fromEntries(
-  Object.entries(RARITY_STYLE).flatMap(([rarity, { glow }]) =>
-    glow
-      ? [
-          [
-            rarity,
-            keyframes({
-              '0%, 100%': { filter: `drop-shadow(0 0 3px ${glow}) drop-shadow(0 0 0 ${glow})` },
-              '50%': { filter: `drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 18px ${glow})` },
-            }),
-          ],
-        ]
-      : [],
-  ),
-) as Partial<Record<AchievementRarity, ReturnType<typeof keyframes>>>;
-
-const STILL = { '@media (prefers-reduced-motion: reduce)': { animation: 'none' } };
+const pulse = keyframes({ '0%, 100%': { opacity: 0 }, '50%': { opacity: 1 } });
 
 const SPARKLES = [
   { top: '-6%', left: '12%', size: 0.13, delay: '0s' },
@@ -62,6 +45,15 @@ const PARTICLES = [
   { left: '74%', delay: '0.5s', color: '#ffe14a' },
   { left: '34%', delay: '1.7s', color: '#7a5cff' },
 ];
+
+// Glow around the medallion, on its own layer behind it.
+function Glow({ filter, animation }: { filter: string; animation?: string }) {
+  return (
+    <Box aria-hidden sx={{ position: 'absolute', inset: 0, filter, ...(animation && { animation, opacity: 0, willChange: 'opacity' }) }}>
+      <Box sx={{ position: 'absolute', inset: 0, clipPath: HEX_CLIP, backgroundColor: '#000' }} />
+    </Box>
+  );
+}
 
 export interface AchievementBadgeProps extends Omit<BoxProps, 'children'> {
   rarity: AchievementRarity | null; // null = locked
@@ -93,7 +85,11 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
   ref,
 ) {
   const style = rarity ? RARITY_STYLE[rarity] : null;
-  const motion = animated && size >= 36;
+  const glow = animated && size >= 36 ? style?.glow : undefined;
+  // Only the rarities with a glow move.
+  const motion = Boolean(glow);
+  const { ref: ownRef, onScreen } = useOnScreen<HTMLDivElement>(motion);
+  const rootRef = useForkRef(ref, ownRef);
   const rimWidth = Math.max(2, Math.round(size * 0.075));
   const Emblem = secret ? QuestionMarkRoundedIcon : Icon;
   const mythic = rarity === 'Mythic';
@@ -102,7 +98,7 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
 
   return (
     <Box
-      ref={ref}
+      ref={rootRef}
       {...props}
       sx={[
         {
@@ -110,16 +106,22 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
           width: size,
           height: size,
           flexShrink: 0,
-          ...(rarity &&
-            GLOW[rarity] &&
-            motion && {
-              animation: `${GLOW[rarity]} ${mythic ? 2.2 : 3}s ease-in-out infinite`,
-              ...STILL,
-            }),
+          ...motionGuardSx(onScreen),
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
+      {glow && (
+        <>
+          <Glow filter={`drop-shadow(0 0 3px ${glow})`} />
+          {/* The strong glow is painted once and only fades, which costs next to nothing. */}
+          <Glow
+            filter={`drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 18px ${glow})`}
+            animation={`${pulse} ${mythic ? 2.2 : 3}s ease-in-out infinite`}
+          />
+        </>
+      )}
+
       {/* Rim */}
       <Box
         sx={{
@@ -142,7 +144,6 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
               inset: '-40%',
               background: RARITY_STYLE.Mythic.rim,
               animation: motion ? `${spin} 4s linear infinite` : undefined,
-              ...STILL,
             }}
           />
         )}
@@ -161,18 +162,23 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
         >
           {children ??
             (Emblem && size >= 28 ? (
-              <Emblem
+              <Box
+                component="span"
                 sx={{
-                  fontSize: Math.round(size * 0.46),
-                  color: style ? style.ink : 'rgba(255,255,255,0.2)',
-                  filter: style ? `drop-shadow(0 1px 0 rgba(0,0,0,0.6))` : undefined,
-                  ...(mythic &&
-                    motion && {
-                      animation: `${hue} 5s linear infinite`,
-                      ...STILL,
-                    }),
+                  display: 'flex',
+                  filter: !style
+                    ? undefined
+                    : `drop-shadow(${mythic && motion ? '0 0 6px rgba(255,140,240,0.9)' : '0 1px 0 rgba(0,0,0,0.6)'})`,
                 }}
-              />
+              >
+                <Emblem
+                  sx={{
+                    fontSize: Math.round(size * 0.46),
+                    color: style ? style.ink : 'rgba(255,255,255,0.2)',
+                    ...(mythic && motion && { animation: `${hue} 5s linear infinite`, willChange: 'filter' }),
+                  }}
+                />
+              </Box>
             ) : null)}
           {shiny && motion && (
             <Box
@@ -185,7 +191,6 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
                 background:
                   'linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)',
                 animation: `${sheen} ${mythic ? 2.6 : 3.6}s ease-in-out infinite`,
-                ...STILL,
               }}
             />
           )}
@@ -206,7 +211,6 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
                   boxShadow: `0 0 6px ${particle.color}`,
                   animation: `${float} 2.4s ease-out infinite`,
                   animationDelay: particle.delay,
-                  ...STILL,
                 }}
               />
             ))}
@@ -255,7 +259,6 @@ export const AchievementBadge = forwardRef<HTMLDivElement, AchievementBadgeProps
               clipPath: 'polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%)',
               animation: `${twinkle} 2s ease-in-out infinite`,
               animationDelay: sparkle.delay,
-              ...STILL,
             }}
           />
         ))}

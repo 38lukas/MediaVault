@@ -1,7 +1,10 @@
 'use client';
 
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import Link from 'next/link';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
+import { LoadError } from '@/components/common/LoadError';
+import { EmptyState } from '@/components/common/EmptyState';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { Achievements } from '@/components/profile/Achievements';
 import { FavoriteMedia } from '@/components/profile/favorites/FavoriteMedia';
@@ -14,12 +17,13 @@ import { RatingDistributionChart } from '@/components/profile/stats/RatingDistri
 import { RecentActivity } from '@/components/profile/activity/RecentActivity';
 import { StatusStats } from '@/components/profile/stats/StatusStats';
 import { YearRecapSection } from '@/components/profile/YearRecapSection';
+import { ArrowRightAltIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetProfileStatsQuery } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
-import type { ProfileSectionId } from '@/types/profile';
+import { PROFILE_SECTIONS, type ProfileSectionId } from '@/types/profile';
 
 // Home/profile page with stats, avatar, and recent activity
 export default function ProfilePage() {
@@ -27,7 +31,7 @@ export default function ProfilePage() {
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
   const displayName = viewingAs ?? username;
-  const { data, isLoading, isError, error } = useGetProfileStatsQuery(undefined, {
+  const { data, isLoading, isError, error, refetch } = useGetProfileStatsQuery(undefined, {
     skip: !username,
   });
   // The profile owner's choice of hidden elements comes with the stats, so anyone who opens this profile
@@ -39,17 +43,41 @@ export default function ProfilePage() {
 
   return (
     <>
-      <SectionDivider label={t('profile.title')} />
+      <SectionDivider
+        level="page"
+        label={t('profile.title')}
+        endAction={
+          <Button
+            component={Link}
+            href="/stats"
+            size="small"
+            disableRipple
+            endIcon={<ArrowRightAltIcon />}
+            sx={{
+              p: 0,
+              // 40px tap target on phones.
+              minHeight: { xs: 40, sm: 'auto' },
+              // The taller target must not push the page down.
+              my: { xs: -0.5, sm: 0 },
+              color: 'text.secondary',
+              '& .MuiButton-endIcon > *:nth-of-type(1)': { fontSize: '1.75rem' },
+              '&:hover': { backgroundColor: 'transparent', color: palette.textOnDark },
+            }}
+          >
+            {t('stats.title')}
+          </Button>
+        }
+      />
 
       {isLoading && (
         <Loader label={t('loading.profile')} />
       )}
 
       {isError && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {errorMessage}
-        </Alert>
+        <LoadError message={errorMessage} onRetry={refetch} sx={{ mb: 2 }} />
       )}
+
+      {data && !PROFILE_SECTIONS.some(show) && <EmptyState title={t('profile.nothingVisible')} />}
 
       {data && (
         <Stack spacing={{ xs: 3, md: 5 }}>
@@ -112,7 +140,7 @@ export default function ProfilePage() {
                     {displayName && (
                       <Typography
                         variant="h3"
-                        component="h1"
+                        component="p"
                         sx={{
                           fontWeight: 700,
                           color: palette.primary,
@@ -153,7 +181,9 @@ export default function ProfilePage() {
                 }),
               }}
             >
-              {showFinished && <FinishedStats stats={data} />}
+              {showFinished && (
+                <FinishedStats stats={data} showAllTime={show('finished_all_time')} showYears={show('finished_year')} />
+              )}
               {show('statuses') && <StatusStats counts={data.status_counts} />}
             </Box>
           )}

@@ -43,7 +43,7 @@ export function Hero({ summary, achievements }: { summary: AchievementSummary; a
       <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 3 }, minWidth: 0 }}>
         <AchievementBadge rarity={rarity} size={isMobile ? 80 : 112}>
           <Box sx={{ textAlign: 'center', lineHeight: 1 }}>
-            <Typography sx={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: 1.5, color: ink, opacity: 0.8 }}>
+            <Typography sx={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: 1.5, color: ink, opacity: 0.8 }}>
               {t('achievements.levelShort').toUpperCase()}
             </Typography>
             <Typography sx={{ fontSize: '2.3rem', fontWeight: 900, color: ink, lineHeight: 1 }}>
@@ -59,14 +59,14 @@ export function Hero({ summary, achievements }: { summary: AchievementSummary; a
             <InfoHint content={<RankHelp level={summary.level} />} label={t('achievements.help.rankTitle')} size={18} />
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.5 }}>
-            <Typography sx={{ color: 'rgba(255,255,255,0.6)', fontWeight: 700 }}>
+            <Typography sx={{ color: palette.textTertiary, fontWeight: 700 }}>
               {t('achievements.level', { level: summary.level })} ·{' '}
               {t('achievements.xp', { points: formatNumber(locale, summary.points) })}
             </Typography>
             <InfoHint content={<XpHelp summary={summary} />} label={t('achievements.help.xpTitle')} />
           </Box>
           <ProgressBar ratio={(summary.points - summary.level_start) / span} rarity={rarity} height={10} />
-          <Typography variant="caption" sx={{ display: 'block', mt: 0.75, color: 'rgba(255,255,255,0.5)' }}>
+          <Typography variant="caption" sx={{ display: 'block', mt: 0.75, color: palette.textTertiary }}>
             {t('achievements.toNextLevel', {
               points: formatNumber(locale, summary.level_end - summary.points),
               level: summary.level + 1,
@@ -78,7 +78,7 @@ export function Hero({ summary, achievements }: { summary: AchievementSummary; a
       <Box sx={{ display: 'grid', gap: 2 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
           <StatTile
-            value={`${percent}%`}
+            value={t('common.percent', { value: percent })}
             label={t('achievements.unlockedCount', { unlocked: summary.unlocked, total: summary.total })}
             help={<CompletionHelp />}
           />
@@ -138,7 +138,7 @@ export function StatTile({ value, label, help, accent }: { value: string; label:
       <Box sx={{ position: 'absolute', top: 6, right: 6 }}>
         <InfoHint content={help} label={label} size={14} />
       </Box>
-      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.25, display: 'block' }}>
+      <Typography variant="caption" sx={{ color: palette.textTertiary, lineHeight: 1.25, display: 'block' }}>
         {label}
       </Typography>
     </Box>

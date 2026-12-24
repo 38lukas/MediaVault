@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ElementType, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ElementType, type ReactNode, type RefObject } from 'react';
 import {
   Alert,
   Box,
@@ -16,6 +16,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
 import {
   AddIcon,
@@ -40,7 +41,8 @@ import {
 } from '@/redux/api';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { closeSteamDialog } from '@/redux/slices/steamSyncSlice';
-import { changeTitle, formatMinutes, steamCoverUrls } from './steamSyncUtils';
+import { formatDuration } from '@/utils/duration';
+import { changeTitle, steamCoverUrls } from './steamSyncUtils';
 
 const GROUPS: { kind: SyncChangeKind; label: TranslationKey; icon: ElementType }[] = [
   { kind: 'new_game', label: 'steam.review.group.new', icon: AddIcon },
@@ -125,22 +127,22 @@ function ChangeDetails({ change }: { change: SyncChange }) {
   if (change.kind === 'unmatched') {
     return (
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {t('steam.review.unmatchedHint', { time: formatMinutes(change.minutes) })}
+        {t('steam.review.unmatchedHint', { time: formatDuration(t, change.minutes) })}
       </Typography>
     );
   }
   if (change.kind === 'new_game') {
     chips.push(
-      <DetailChip key="time" icon={ScheduleOutlinedIcon} tone="success" label={formatMinutes(change.playtime_after)} />,
+      <DetailChip key="time" icon={ScheduleOutlinedIcon} tone="success" label={formatDuration(t, change.playtime_after)} />,
     );
   } else if (gained > 0) {
     chips.push(
       <DetailChip
         key="time"
         icon={ScheduleOutlinedIcon}
-        label={`${formatMinutes(change.playtime_before)} → ${formatMinutes(change.playtime_after)}`}
+        label={`${formatDuration(t, change.playtime_before)} → ${formatDuration(t, change.playtime_after)}`}
       />,
-      <DetailChip key="gain" tone="success" label={`+${formatMinutes(gained)}`} />,
+      <DetailChip key="gain" tone="success" label={`+${formatDuration(t, gained)}`} />,
     );
   }
   if (change.status_after && change.status_after !== change.status_before) {
@@ -164,7 +166,7 @@ function ChangeDetails({ change }: { change: SyncChange }) {
       month: 'short',
     });
     const label = change.session_minutes
-      ? t('steam.review.journalDayTime', { day, time: formatMinutes(change.session_minutes) })
+      ? t('steam.review.journalDayTime', { day, time: formatDuration(t, change.session_minutes) })
       : t('steam.review.journalDay', { day });
     chips.push(<DetailChip key="day" icon={CalendarTodayOutlinedIcon} label={label} />);
   }
@@ -257,7 +259,7 @@ function SummaryStats({ changes }: { changes: SyncChange[] }) {
     { minutes: 0, newGames: 0, days: 0, statuses: 0 },
   );
   const stats: { icon: ElementType; value: string; label: TranslationKey }[] = [
-    { icon: ScheduleOutlinedIcon, value: `+${formatMinutes(totals.minutes)}`, label: 'steam.review.stat.playtime' },
+    { icon: ScheduleOutlinedIcon, value: `+${formatDuration(t, totals.minutes)}`, label: 'steam.review.stat.playtime' },
     { icon: AddIcon, value: String(totals.newGames), label: 'steam.review.stat.newGames' },
     { icon: CalendarTodayOutlinedIcon, value: String(totals.days), label: 'steam.review.stat.journalDays' },
     { icon: SportsEsportsOutlinedIcon, value: String(totals.statuses), label: 'steam.review.stat.statuses' },
@@ -294,11 +296,13 @@ function SteamSyncDialogBody({
   changes,
   syncedAt,
   onClose,
+  savingRef,
 }: {
   mode: 'review' | 'report';
   changes: SyncChange[];
   syncedAt: string;
   onClose: () => void;
+  savingRef: RefObject<boolean>;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -321,6 +325,7 @@ function SteamSyncDialogBody({
     );
 
   const handleConfirm = async () => {
+    savingRef.current = true;
     try {
       await applyReview(
         changes.map((change) => ({
@@ -335,6 +340,8 @@ function SteamSyncDialogBody({
       onClose();
     } catch {
       // Error shown below; the dialog stays open.
+    } finally {
+      savingRef.current = false;
     }
   };
 
@@ -473,11 +480,18 @@ export function SteamSyncDialog() {
   const dialog = useAppSelector((state) => state.steamSync.dialog);
   const fullScreen = useIsMobile();
   const close = () => dispatch(closeSteamDialog());
+  const savingRef = useRef(false);
+
+  // Closing while saving would hide an error.
+  const tryClose = () => {
+    if (!savingRef.current) close();
+  };
+  useCloseOnBack(dialog != null, tryClose);
 
   return (
     <Dialog
       open={dialog != null}
-      onClose={close}
+      onClose={tryClose}
       fullWidth
       maxWidth="md"
       fullScreen={fullScreen}
@@ -490,6 +504,7 @@ export function SteamSyncDialog() {
           changes={dialog.changes}
           syncedAt={dialog.syncedAt}
           onClose={close}
+          savingRef={savingRef}
         />
       )}
     </Dialog>

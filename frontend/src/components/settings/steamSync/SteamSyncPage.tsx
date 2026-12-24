@@ -1,87 +1,41 @@
 'use client';
 
-import { Alert, ListItemText, MenuItem, Select } from '@mui/material';
-import { useT, type TranslationKey } from '@/i18n';
-import type { AddGamesMode, JournalMode, LinkedAccount, SteamSyncSettings } from '@/redux/api';
-import { formatMinutes } from '@/components/steam/steamSyncUtils';
-import { ApplyBar, SettingGroup, SettingRow, SwitchRow } from '../parts';
-import { useSettingsDraft } from '../useSettingsDraft';
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { useT } from '@/i18n';
+import {
+  useUpdateSteamSettingsMutation,
+  type AddGamesMode,
+  type JournalMode,
+  type LinkedAccount,
+  type SteamSyncSettings,
+} from '@/redux/api';
+import { formatDuration } from '@/utils/duration';
+import { useSaveFeedback } from '../SaveFeedback';
+import { SelectRow, SettingGroup, SwitchRow } from '../parts';
 import { SteamConnected } from './SteamConnected';
-import { useSaveSteamSettings } from './useSaveSteamSettings';
-
-type ModeOption<T extends string> = { value: T; title: TranslationKey; hint: TranslationKey };
 
 const MIN_MINUTES_OPTIONS = [0, 5, 15, 30, 60, 120];
 
 const MAX_NEW_PER_SYNC = 100; // Backend playtime_sync.MAX_NEW_ENTRIES_PER_SYNC.
 
-const ADD_GAMES_OPTIONS: ModeOption<AddGamesMode>[] = [
-  { value: 'off', title: 'steam.settings.addGames.off', hint: 'steam.settings.addGames.offHint' },
-  { value: 'new', title: 'steam.settings.addGames.new', hint: 'steam.settings.addGames.newHint' },
-  { value: 'all', title: 'steam.settings.addGames.all', hint: 'steam.settings.addGames.allHint' },
-];
+const ADD_GAMES_MODES: AddGamesMode[] = ['off', 'new', 'all'];
+const JOURNAL_MODES: JournalMode[] = ['off', 'new', 'all'];
 
-const JOURNAL_OPTIONS: ModeOption<JournalMode>[] = [
-  { value: 'off', title: 'steam.settings.journal.off', hint: 'steam.settings.journal.offHint' },
-  { value: 'new', title: 'steam.settings.journal.new', hint: 'steam.settings.journal.newHint' },
-  { value: 'all', title: 'steam.settings.journal.all', hint: 'steam.settings.journal.allHint' },
-];
-
-// Choice between modes: the menu explains each one, the row explains the chosen one.
-function ModeRow<T extends string>({
-  title,
-  options,
-  value,
-  onChange,
-  notice,
-}: {
-  title: string;
-  options: ModeOption<T>[];
-  value: T;
-  onChange: (value: T) => void;
-  notice?: { severity: 'info' | 'warning'; text: string } | false;
-}) {
-  const t = useT();
-  const selected = options.find((option) => option.value === value);
-  return (
-    <SettingRow
-      wide
-      title={title}
-      hint={selected && t(selected.hint)}
-      control={
-        <Select
-          fullWidth
-          size="small"
-          value={value}
-          onChange={(event) => onChange(event.target.value as T)}
-          renderValue={() => selected && t(selected.title)}
-          SelectDisplayProps={{ 'aria-label': title }}
-        >
-          {options.map((option) => (
-            <MenuItem key={option.value} value={option.value} sx={{ maxWidth: 380, whiteSpace: 'normal' }}>
-              <ListItemText primary={t(option.title)} secondary={t(option.hint)} />
-            </MenuItem>
-          ))}
-        </Select>
-      }
-    >
-      {notice && <Alert severity={notice.severity}>{notice.text}</Alert>}
-    </SettingRow>
-  );
-}
+type FarReaching = 'addGames' | 'journal';
 
 function SyncSettings({ steam }: { steam: LinkedAccount }) {
   const t = useT();
-  const saveSettings = useSaveSteamSettings();
-  const { current, changes, dirty, change, discard } = useSettingsDraft<SteamSyncSettings>('steam-sync', {
-    require_review: steam.require_review,
-    auto_sync: steam.auto_sync,
-    add_games: steam.add_games,
-    update_status: steam.update_status,
-    journal_mode: steam.journal_mode,
-    adopt_steam_total: steam.adopt_steam_total,
-    min_minutes: steam.min_minutes,
-  });
+  const [update] = useUpdateSteamSettingsMutation();
+  const report = useSaveFeedback();
+  const save = (changes: Partial<SteamSyncSettings>) => report(update(changes).unwrap());
+  // "All" reaches far back, so it is explained before it is saved.
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState<FarReaching>('addGames');
+  const ask = (about: FarReaching) => {
+    setQuestion(about);
+    setAsking(true);
+  };
 
   return (
     <>
@@ -89,79 +43,73 @@ function SyncSettings({ steam }: { steam: LinkedAccount }) {
         <SwitchRow
           title={t('steam.settings.review')}
           hint={t('steam.settings.reviewHint')}
-          checked={current.require_review}
-          onChange={(require_review) => change({ require_review })}
+          checked={steam.require_review}
+          onChange={(require_review) => save({ require_review })}
         />
         <SwitchRow
           title={t('steam.settings.autoSync')}
           hint={t('steam.settings.autoSyncHint')}
-          checked={current.auto_sync}
-          onChange={(auto_sync) => change({ auto_sync })}
+          checked={steam.auto_sync}
+          onChange={(auto_sync) => save({ auto_sync })}
         />
       </SettingGroup>
       <SettingGroup title={t('settings.steam.groupChanges')}>
-        <ModeRow
+        <SelectRow
           title={t('steam.settings.addGames')}
-          options={ADD_GAMES_OPTIONS}
-          value={current.add_games}
-          onChange={(add_games) => change({ add_games })}
-          notice={
-            changes.add_games === 'all' && {
-              severity: 'info',
-              text: t('steam.settings.addGames.allNotice', { count: MAX_NEW_PER_SYNC }),
-            }
-          }
+          value={steam.add_games}
+          options={ADD_GAMES_MODES.map((mode) => ({
+            value: mode,
+            label: t(`steam.settings.addGames.${mode}`),
+            hint: t(`steam.settings.addGames.${mode}Hint`),
+          }))}
+          onChange={(add_games) => (add_games === 'all' ? ask('addGames') : save({ add_games }))}
         />
-        <ModeRow
+        <SelectRow
           title={t('steam.settings.journal')}
-          options={JOURNAL_OPTIONS}
-          value={current.journal_mode}
-          onChange={(journal_mode) => change({ journal_mode })}
-          notice={changes.journal_mode === 'all' && { severity: 'warning', text: t('steam.settings.journal.allNotice') }}
+          value={steam.journal_mode}
+          options={JOURNAL_MODES.map((mode) => ({
+            value: mode,
+            label: t(`steam.settings.journal.${mode}`),
+            hint: t(`steam.settings.journal.${mode}Hint`),
+          }))}
+          onChange={(journal_mode) => (journal_mode === 'all' ? ask('journal') : save({ journal_mode }))}
         />
         <SwitchRow
           title={t('steam.settings.status')}
           hint={t('steam.settings.statusHint')}
-          checked={current.update_status}
-          onChange={(update_status) => change({ update_status })}
+          checked={steam.update_status}
+          onChange={(update_status) => save({ update_status })}
         />
         <SwitchRow
           title={t('steam.settings.adopt')}
           hint={t('steam.settings.adoptHint')}
-          checked={current.adopt_steam_total}
-          onChange={(adopt_steam_total) => change({ adopt_steam_total })}
+          checked={steam.adopt_steam_total}
+          onChange={(adopt_steam_total) => save({ adopt_steam_total })}
         />
-        <SettingRow
-          wide
+        <SelectRow
           title={t('steam.settings.minMinutes')}
           hint={t('steam.settings.minMinutesHint')}
-          control={
-            <Select
-              fullWidth
-              size="small"
-              value={current.min_minutes}
-              onChange={(event) => change({ min_minutes: Number(event.target.value) })}
-              SelectDisplayProps={{ 'aria-label': t('steam.settings.minMinutes') }}
-            >
-              {[...new Set([...MIN_MINUTES_OPTIONS, steam.min_minutes])]
-                .sort((a, b) => a - b)
-                .map((minutes) => (
-                  <MenuItem key={minutes} value={minutes}>
-                    {minutes === 0 ? t('steam.settings.minMinutesOff') : formatMinutes(minutes)}
-                  </MenuItem>
-                ))}
-            </Select>
-          }
+          value={steam.min_minutes}
+          options={[...new Set([...MIN_MINUTES_OPTIONS, steam.min_minutes])]
+            .sort((a, b) => a - b)
+            .map((minutes) => ({
+              value: minutes,
+              label: minutes === 0 ? t('steam.settings.minMinutesOff') : formatDuration(t, minutes),
+            }))}
+          onChange={(min_minutes) => save({ min_minutes })}
         />
       </SettingGroup>
-      <ApplyBar
-        dirty={dirty}
-        errorText={t('steam.settings.saveFailed')}
-        onApply={async () => {
-          await saveSettings(changes);
-          discard();
+      <ConfirmDialog
+        open={asking}
+        title={`${t(`steam.settings.${question}`)}: ${t(`steam.settings.${question}.all`)}`}
+        text={t(`steam.settings.${question}.allNotice`, { count: MAX_NEW_PER_SYNC })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.apply')}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          save(question === 'journal' ? { journal_mode: 'all' } : { add_games: 'all' });
         }}
-        onDiscard={discard}
       />
     </>
   );

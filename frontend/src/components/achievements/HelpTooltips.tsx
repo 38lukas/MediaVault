@@ -40,7 +40,7 @@ function HelpCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Box sx={{ width: { xs: 'auto', sm: 250 }, maxWidth: '100%', p: 0.5, display: 'grid', gap: 1 }}>
       <Typography
-        sx={{ fontSize: '0.68rem', fontWeight: 800, letterSpacing: 1.2, textTransform: 'uppercase', color: palette.primary }}
+        sx={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: 1.2, textTransform: 'uppercase', color: palette.primary }}
       >
         {title}
       </Typography>
@@ -54,7 +54,7 @@ function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
       <Box sx={{ width: 18, display: 'flex', justifyContent: 'center', flexShrink: 0, pt: '1px' }}>{icon}</Box>
-      <Typography sx={{ fontSize: '0.8rem', lineHeight: 1.4, color: 'rgba(255,255,255,0.85)' }}>{children}</Typography>
+      <Typography sx={{ fontSize: '0.8125rem', lineHeight: 1.4, color: 'rgba(255,255,255,0.85)' }}>{children}</Typography>
     </Box>
   );
 }
@@ -72,16 +72,16 @@ function XpLine({ icon, label, amount, color }: { icon: ReactNode; label: string
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
       <Box sx={{ width: 14, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>{icon}</Box>
-      <Typography sx={{ fontSize: '0.78rem', color: color ?? 'rgba(255,255,255,0.85)', fontWeight: 700, flex: 1 }}>
+      <Typography sx={{ fontSize: '0.8125rem', color: color ?? 'rgba(255,255,255,0.85)', fontWeight: 700, flex: 1 }}>
         {label}
       </Typography>
-      <Typography sx={{ fontSize: '0.78rem', fontWeight: 800 }}>{amount}</Typography>
+      <Typography sx={{ fontSize: '0.8125rem', fontWeight: 800 }}>{amount}</Typography>
     </Box>
   );
 }
 
 function SubTitle({ children }: { children: ReactNode }) {
-  return <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)' }}>{children}</Typography>;
+  return <Typography sx={{ fontSize: '0.75rem', color: palette.textTertiary }}>{children}</Typography>;
 }
 
 export function XpHelp({ summary }: { summary?: AchievementSummary }) {
@@ -97,10 +97,10 @@ export function XpHelp({ summary }: { summary?: AchievementSummary }) {
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 1.5, rowGap: 0.25 }}>
             {XP_SOURCES.map((source) => (
               <Box key={source} sx={{ display: 'flex', justifyContent: 'space-between', gap: 0.5 }}>
-                <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)' }}>
+                <Typography sx={{ fontSize: '0.75rem', color: palette.textTertiary }}>
                   {t(`achievements.help.xpSource.${source}`)}
                 </Typography>
-                <Typography sx={{ fontSize: '0.72rem', fontWeight: 800 }}>
+                <Typography sx={{ fontSize: '0.75rem', fontWeight: 800 }}>
                   {formatNumber(locale, summary.xp_sources?.[source] ?? 0)}
                 </Typography>
               </Box>
@@ -124,7 +124,7 @@ export function XpHelp({ summary }: { summary?: AchievementSummary }) {
           />
         ))}
         <XpLine
-          icon={<Box component="span" sx={{ color: STAR, fontSize: '0.8rem' }}>★</Box>}
+          icon={<Box component="span" sx={{ color: STAR, fontSize: '0.8125rem' }}>★</Box>}
           label={t('achievements.help.star')}
           amount={`+${STAR_POINTS}`}
           color={STAR}
@@ -149,14 +149,14 @@ export function RankHelp({ level }: { level: number }) {
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 1.5, rowGap: 0.25 }}>
         {RANK_LEVELS.map((min, i) => (
           <Box key={min} sx={{ display: 'flex', gap: 0.75, alignItems: 'baseline' }}>
-            <Typography sx={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.45)', width: 32, flexShrink: 0 }}>
+            <Typography sx={{ fontSize: '0.6875rem', color: palette.textTertiary, width: 32, flexShrink: 0 }}>
               {t('achievements.levelShort')} {min}
             </Typography>
             <Typography
               sx={{
-                fontSize: '0.78rem',
+                fontSize: '0.8125rem',
                 fontWeight: i === current ? 900 : 600,
-                color: i === current ? palette.primary : 'rgba(255,255,255,0.8)',
+                color: i === current ? palette.primary : palette.textSecondary,
               }}
             >
               {rankName(t, min)}
@@ -165,7 +165,7 @@ export function RankHelp({ level }: { level: number }) {
         ))}
       </Box>
       <Divider />
-      <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)' }}>{t('achievements.help.rankMetal')}</Typography>
+      <Typography sx={{ fontSize: '0.75rem', color: palette.textTertiary }}>{t('achievements.help.rankMetal')}</Typography>
       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
         {METAL_LEVELS.map(([min, rarity]) => (
           <Box key={min} sx={{ display: 'grid', justifyItems: 'center', gap: 0.25 }}>
@@ -208,12 +208,12 @@ export function EndlessHelp({ step }: { step: string }) {
           py: 0.75,
           borderRadius: 1.5,
           backgroundColor: 'rgba(255,156,240,0.08)',
-          fontSize: '0.85rem',
+          fontSize: '0.875rem',
           fontWeight: 800,
         }}
       >
         <span>+{step}</span>
-        <Box component="span" sx={{ color: 'rgba(255,255,255,0.4)' }}>→</Box>
+        <Box component="span" sx={{ color: palette.textTertiary }}>→</Box>
         <Box component="span" sx={{ color: STAR }}>★ +{STAR_POINTS} XP</Box>
       </Box>
     </HelpCard>
@@ -261,11 +261,11 @@ export function RarityHelp() {
           <Box key={rarity} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <AchievementBadge rarity={rarity} size={16} animated={false} />
             {i < ACHIEVEMENT_RARITIES.length - 1 && (
-              <Box component="span" sx={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.7rem' }}>›</Box>
+              <Box component="span" sx={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.6875rem' }}>›</Box>
             )}
           </Box>
         ))}
-        <Typography sx={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.45)', ml: 0.5 }}>
+        <Typography sx={{ fontSize: '0.6875rem', color: palette.textTertiary, ml: 0.5 }}>
           {t('achievements.help.rarer')}
         </Typography>
       </Box>

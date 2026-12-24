@@ -1,7 +1,7 @@
 """Pydantic request/response schemas for media entries."""
 
 from datetime import date, datetime
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -9,6 +9,35 @@ from app.enums import ALLOWED_STATUSES, MediaStatus, MediaType
 
 NOTES_MAX_LENGTH = 5000  # Matches ck_media_entries_notes_length.
 DB_INT_MAX = 2_147_483_647  # Largest value an INTEGER column holds; bigger ones would be a 500.
+# Far above anything the app or IGDB, TMDB, Open Library and Steam deliver. Only checked on input, so
+# older rows stay readable.
+TEXT_MAX_LENGTH = 2000
+EXTERNAL_ID_MAX_LENGTH = 200
+LIST_MAX_ITEMS = 500
+DAYS_MAX_ITEMS = 20_000  # A journal day for every day of 50 years.
+# At the very ends of the calendar a time zone shift leaves the range Python can read back.
+YEAR_MIN, YEAR_MAX = 2, 9998
+
+
+def fields_over_limit(data: BaseModel) -> list[str]:
+    """Names of the fields whose texts, lists or dates are too long or out of range."""
+    return [name for name in type(data).model_fields if _over_limit(name, getattr(data, name))]
+
+
+def _over_limit(name: str, value: Any) -> bool:
+    if isinstance(value, str):
+        return len(value) > (EXTERNAL_ID_MAX_LENGTH if name == "external_id" else TEXT_MAX_LENGTH) and name != "notes"
+    if isinstance(value, date):  # Also datetime.
+        return not YEAR_MIN <= value.year <= YEAR_MAX
+    if isinstance(value, (list, dict)):
+        per_day = any(isinstance(item, date) for item in value)
+        too_many = len(value) > (DAYS_MAX_ITEMS if per_day else LIST_MAX_ITEMS)
+        return too_many or any(_over_limit("", item) for item in value)
+    return False
+
+
+def limit_message(names: list[str]) -> str:
+    return f"Too long or out of range: {', '.join(names)}"
 
 
 class MediaEntryBase(BaseModel):
@@ -135,23 +164,71 @@ class MediaEntryBase(BaseModel):
 class MediaEntryCreate(MediaEntryBase):
     """Schema for creating a new media entry (used in POST requests)."""
 
-    pass
+    @model_validator(mode="after")
+    def check_limits(self):
+        if names := fields_over_limit(self):
+            raise ValueError(limit_message(names))
+        return self
 
 
 class MediaEntryUpdate(MediaEntryBase):
     """Schema for PUT: the entry's updated_at as the client loaded it. When set and the entry
-    changed since (e.g. by a Steam sync), the update is refused instead of overwriting it."""
+    changed since (e.g. by a Steam sync), the update is refused instead of overwriting it.
+    The route checks the limits, because it knows which values were already saved like that."""
 
     expected_updated_at: Optional[datetime] = None
+
+
+def tidy_saved_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    """Bring a saved entry into the shape clients expect, in place. Unlike the rules for new input
+    this never fails, so one odd row cannot make a whole library unreadable."""
+    entry["rating"] = entry["rating"] or None  # 0 = unrated
+    entry["playtime_synced"] = bool(entry["playtime_synced"])
+    if entry["notes"]:
+        entry["notes"] = entry["notes"].strip() or None
+    # Start / finish days always count as journal days; older rows may miss them.
+    days = set(entry["played_dates"] or ()) - {None}
+    for moment in (entry["started_at"], entry["finished_at"]):
+        if moment is not None:
+            days.add(moment.date())
+    entry["played_dates"] = sorted(days) or None
+    if entry["rewatch_dates"]:
+        entry["rewatch_dates"] = sorted(days.intersection(entry["rewatch_dates"])) or None
+    for field in ("played_minutes", "watched_episodes"):
+        if entry[field]:
+            saved = entry[field] if isinstance(entry[field], dict) else {}
+            entry[field] = {day: saved[day] for day in map(str, entry["played_dates"] or ()) if day in saved} or None
+    return entry
+
+
+class MediaEntryUpdateWithId(MediaEntryUpdate):
+    """Update that names its entry in the body instead of the address."""
+
+    id: int
 
 
 class MediaEntryResponse(MediaEntryBase):
     """Schema for the response of the API (used in GET requests)."""
 
+    played_minutes: Optional[dict[str, Any]] = None  # As saved: a wrong day or number must stay readable.
+    watched_episodes: Optional[dict[str, Any]] = None
     id: int
     username: str
     created_at: Optional[datetime] = None  # Null for entries older than this field.
     updated_at: Optional[datetime] = None
+    # A linked source (Steam) counts this entry's playtime; journal minutes must not be added to it again.
+    playtime_synced: bool = False
+
+    @field_validator("playtime_synced", mode="before")
+    @classmethod
+    def unknown_is_not_synced(cls, value: object) -> bool:
+        return bool(value)
+
+    @model_validator(mode="after")
+    def validate_status_for_media_type(self):
+        """Replaces the input rules of the base class: they are for writing only."""
+        tidy_saved_entry(self.__dict__)
+        return self
 
     # Configuration to allow Pydantic to read data directly from SQLAlchemy models
     model_config = ConfigDict(from_attributes=True)

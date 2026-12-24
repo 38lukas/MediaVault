@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import ARRAY
 
 from app.core.database import Base
@@ -29,3 +29,15 @@ class User(Base):
     profile_background = Column(String, nullable=True)
     # Animated avatar frame id (see schemas.user.AvatarFrame); NULL = none.
     profile_avatar_frame = Column(String, nullable=True)
+    # Who may see this user (schemas.user.Visibility); checked in services/privacy.py only.
+    visible_to = Column(String, nullable=False, default="mutual", server_default="mutual")
+    # Data others never get (schemas.user.HiddenData); NULL = nothing hidden.
+    hidden_from_others = Column(ARRAY(String), nullable=True)
+    # Library type filters the user does not use; NULL = uses all.
+    hidden_media_types = Column(ARRAY(String), nullable=True)
+    fill_end_date = Column(Boolean, nullable=False, default=True, server_default="true")  # When finishing a title.
+    # Names of the user's streaming services; NULL = none chosen. Ids differ between a service and its ad tier.
+    streaming_services = Column(ARRAY(String), nullable=True)
+    new_entry_status = Column(String, nullable=False, default="active", server_default="active")
+    title_language = Column(String, nullable=False, default="en", server_default="en")  # Movies and shows.
+    rating_display = Column(String, nullable=False, default="stars", server_default="stars")

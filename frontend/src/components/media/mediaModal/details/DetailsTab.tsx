@@ -12,6 +12,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { InfoMark } from '@/components/settings/parts';
 import { Loader } from '@/components/layout/Loader';
 import {
   CheckIcon,
@@ -21,6 +22,7 @@ import {
 } from '@/lib/icons';
 import { useLocale, useT, type TFunction, type TranslationKey } from '@/i18n';
 import { dateValue, formatDisplayDate, toDateInputValue, toIsoDateOrNull } from '@/utils/date';
+import { formatDuration } from '@/utils/duration';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { patchForm, type MediaForm } from '@/redux/slices/mediaModalSlice';
@@ -62,14 +64,6 @@ const LIBRARY_LIST_FIELD: Record<ListKey, keyof MediaItem> = {
   developers: 'developers',
 };
 
-// "12 h 30 min" for long totals, plain minutes below an hour.
-function formatRuntime(minutes: number, t: TFunction): string {
-  const hours = Math.floor(minutes / 60);
-  return hours === 0
-    ? t('details.runtimeValue', { minutes })
-    : t('details.runtimeHours', { hours, minutes: minutes % 60 });
-}
-
 // Fields shown for the form's media type (TMDB for movies / shows, Open Library for books, IGDB otherwise).
 function metadataFields(form: MediaForm, t: TFunction): FieldSpec[] {
   if (form.mediaType === 'Movie') {
@@ -83,7 +77,7 @@ function metadataFields(form: MediaForm, t: TFunction): FieldSpec[] {
         label: t('details.runtime'),
         kind: 'number',
         key: 'runtime',
-        format: (minutes) => t('details.runtimeValue', { minutes }),
+        format: (minutes) => t('common.durationMinutes', { minutes }),
       },
     ];
   }
@@ -105,7 +99,7 @@ function metadataFields(form: MediaForm, t: TFunction): FieldSpec[] {
         label: t('details.totalRuntime'),
         kind: 'number',
         key: 'totalRuntime',
-        format: (minutes) => formatRuntime(minutes, t),
+        format: (minutes) => formatDuration(t, minutes),
       },
     ];
   }
@@ -263,7 +257,6 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
                 }}
                 label={field.label}
                 placeholder={form[field.key].length === 0 ? t('details.addValue') : undefined}
-                helperText={t('details.listHint')}
               />
             )}
           />
@@ -317,7 +310,8 @@ export function DetailsTab({ readOnly = false }: DetailsTabProps) {
     <Box>
       <Stack direction="row" sx={{ alignItems: 'center', mb: 2, gap: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
-          {t('details.heading', { provider: getCoverProvider(form.mediaType) })}
+          {t('details.heading', { provider: getCoverProvider(form.mediaType) })}{' '}
+          {isEditing && <InfoMark text={t('details.listHint')} />}
         </Typography>
         <Tooltip title={t('details.copy')}>
           <span>

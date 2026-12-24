@@ -17,10 +17,3 @@ export function toStars(rating?: number | null): number | null {
   if (rating == null) return null;
   return rating / 2;
 }
-
-// Convert UI stars (0.5–5) to a DB rating (1–10)
-export function toDbRating(stars?: number | null): number | null {
-  if (stars == null) return null;
-  return Math.round(stars * 2);
-}
-

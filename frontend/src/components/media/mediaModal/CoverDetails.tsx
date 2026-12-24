@@ -8,13 +8,14 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Stack,
   TextField,
 } from '@mui/material';
+import { DialogHeader } from '@/components/common/DialogHeader';
 import { EditOutlinedIcon } from '@/lib/icons';
 import Image from 'next/image';
 import { palette } from '@/lib/palette';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   useLazyFetchIgdbGameQuery,
@@ -33,6 +34,7 @@ import type { MediaType } from '@/types/media';
 import { parseIgdbExternalId, parseTmdbExternalId, type CoverProvider } from './constants';
 import { coverFetchErrorMessage } from './coverFetchError';
 import { useT } from '@/i18n';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 
 interface CoverDetailsProps {
   posterUrl: string;
@@ -61,12 +63,18 @@ export function CoverDetails({
   const [fetchIgdbGame] = useLazyFetchIgdbGameQuery();
   const [fetchTmdbTitle] = useLazyFetchTmdbTitleQuery();
   const [fetchTmdbSeason] = useLazyFetchTmdbSeasonQuery();
+  const { title_language: language } = useOwnSettings();
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [draft, setDraft] = useState({
     externalId: '',
     posterUrl: '',
   });
+
+  const close = () => {
+    if (!applying) setOpen(false);
+  };
+  useCloseOnBack(open, close);
 
   const handleOpen = () => {
     setDraft({
@@ -84,7 +92,11 @@ export function CoverDetails({
     const tmdb =
       coverProvider === 'TMDB' ? parseTmdbExternalId(nextExternalId, mediaType) : null;
 
-    if (!coverProvider || (igdbId == null && tmdb == null)) {
+    // Only another picture: reloading the details would undo the user's own title and changes.
+    const onlyPoster =
+      nextExternalId === externalId.trim() && nextPosterUrl !== '' && nextPosterUrl !== posterUrl.trim();
+
+    if (!coverProvider || onlyPoster || (igdbId == null && tmdb == null)) {
       onApply({
         externalId: nextExternalId,
         posterUrl: nextPosterUrl,
@@ -108,11 +120,12 @@ export function CoverDetails({
         const show = await fetchTmdbTitle({
           id,
           mediaType: mediaType as TmdbMediaType,
+          language,
         }).unwrap();
         const season =
           seasonNumber == null
             ? null
-            : await fetchTmdbSeason({ showId: id, seasonNumber }).unwrap();
+            : await fetchTmdbSeason({ showId: id, seasonNumber, language }).unwrap();
         dispatch(tmdbSeasonSelected({ show, season }));
         name = show.name;
       }
@@ -204,22 +217,21 @@ export function CoverDetails({
               height: 30,
               borderRadius: '50%',
               opacity: 1,
+              '& svg': { fontSize: 18 },
             },
           }}
         >
-          <EditOutlinedIcon sx={{ fontSize: { xs: 18, sm: 36 } }} />
+          <EditOutlinedIcon sx={{ fontSize: 36 }} />
         </Box>
       </Box>
 
       <Dialog
         open={open}
-        onClose={() => {
-          if (!applying) setOpen(false);
-        }}
+        onClose={close}
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>{t('cover.title')}</DialogTitle>
+        <DialogHeader title={t('cover.title')} onClose={close} closeDisabled={applying} />
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
@@ -258,8 +270,8 @@ export function CoverDetails({
             />
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setOpen(false)} disabled={applying}>
+        <DialogActions>
+          <Button onClick={close} disabled={applying}>
             {t('common.cancel')}
           </Button>
           <Button

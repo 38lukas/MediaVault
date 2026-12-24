@@ -7,10 +7,10 @@ import {
   type SortField,
   type TypeFilter,
 } from '@/types/media';
-import { CARD_SIZE_DEFAULT, statusesForTypeFilter } from '@/types/media';
+import { CARD_SIZE_DEFAULT, SORT_FIELDS, TYPE_FILTERS, statusesForTypeFilter } from '@/types/media';
 import type { GenreKey, GenreMode } from '@/utils/genres';
 import { SORT_FIELD_DEFAULT_DIRECTION } from '@/utils/mediaSort';
-import { clearUsername } from './authSlice';
+import { clearUsername, enterFriendView, exitFriendView } from './authSlice';
 import { userEndpoints } from '../api/userEndpoints';
 
 interface LibraryUiState {
@@ -30,7 +30,32 @@ interface LibraryUiState {
   sortDirection: SortDirection;
   searchQuery: string;
   filtersOpen: boolean;
+  // Sections folded or unfolded by hand; the others follow the settings.
+  folded: Record<string, boolean>;
+  // How far down the library was when it was left.
+  scrollTop: number;
   defaultsApplied: boolean;
+}
+
+// What makes up the library as the user left it.
+const VIEW_KEYS = [
+  'typeFilter',
+  'statusFilter',
+  'ratingFilter',
+  'genreFilter',
+  'genreMode',
+  'streamingFilter',
+  'favoritesOnly',
+  'sortField',
+  'sortDirection',
+  'searchQuery',
+  'folded',
+  'scrollTop',
+] as const satisfies readonly (keyof LibraryUiState)[];
+export type LibraryViewState = Pick<LibraryUiState, (typeof VIEW_KEYS)[number]>;
+
+export function libraryView(state: LibraryUiState): LibraryViewState {
+  return Object.fromEntries(VIEW_KEYS.map((key) => [key, state[key]])) as LibraryViewState;
 }
 
 const initialSortField: SortField = 'status';
@@ -48,8 +73,28 @@ const initialState: LibraryUiState = {
   sortDirection: SORT_FIELD_DEFAULT_DIRECTION[initialSortField],
   searchQuery: '',
   filtersOpen: false,
+  folded: {},
+  scrollTop: 0,
   defaultsApplied: false,
 };
+
+// Null when nothing usable is stored, for example after an update changed what a view consists of.
+export function parseLibraryView(stored: string | null): LibraryViewState | null {
+  try {
+    const view = JSON.parse(stored ?? 'null') as LibraryViewState | null;
+    const usable =
+      view !== null &&
+      VIEW_KEYS.every(
+        (key) =>
+          typeof view[key] === typeof initialState[key] && Array.isArray(view[key]) === Array.isArray(initialState[key]),
+      ) &&
+      SORT_FIELDS.includes(view.sortField) &&
+      TYPE_FILTERS.includes(view.typeFilter);
+    return usable ? view : null;
+  } catch {
+    return null;
+  }
+}
 
 // Clears every filter and the search; sorting stays.
 function clearFilters(state: LibraryUiState) {
@@ -61,6 +106,13 @@ function clearFilters(state: LibraryUiState) {
   state.streamingFilter = [];
   state.favoritesOnly = false;
   state.searchQuery = '';
+  state.scrollTop = 0;
+}
+
+// Folds and scroll position belong to one library.
+function forgetPlace(state: LibraryUiState) {
+  state.folded = {};
+  state.scrollTop = 0;
 }
 
 // Library toolbar UI: card size, filters, sort, search, and settings defaults.
@@ -68,6 +120,16 @@ const libraryUiSlice = createSlice({
   name: 'libraryUi',
   initialState,
   reducers: {
+    restoreLibraryView(state, action: PayloadAction<LibraryViewState>) {
+      Object.assign(state, action.payload);
+      state.defaultsApplied = true;
+    },
+    setFolded(state, action: PayloadAction<{ section: string; folded: boolean }>) {
+      state.folded[action.payload.section] = action.payload.folded;
+    },
+    setScrollTop(state, action: PayloadAction<number>) {
+      state.scrollTop = action.payload;
+    },
     setCardSize(state, action: PayloadAction<CardSize>) {
       state.cardSize = action.payload;
     },
@@ -134,27 +196,19 @@ const libraryUiSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(clearUsername, (state) => {
-      state.defaultsApplied = false;
-      state.statusFilter = [];
-      state.ratingFilter = [];
-      state.genreFilter = [];
-      state.genreMode = 'any';
-      state.streamingFilter = [];
-      state.favoritesOnly = false;
-      state.searchQuery = '';
-      state.filtersOpen = false;
-    });
+    builder.addCase(clearUsername, () => initialState);
+    builder.addCase(enterFriendView, forgetPlace);
+    builder.addCase(exitFriendView, forgetPlace);
 
     builder.addMatcher(
-      userEndpoints.endpoints.getUserSettings.matchFulfilled,
+      userEndpoints.endpoints.getOwnSettings.matchFulfilled,
       (state, action) => {
+        const { default_sort_field, default_card_size, default_type_filter } = action.payload;
+        state.cardSize = default_card_size;
         if (state.defaultsApplied) return;
 
-        const { default_sort_field, default_card_size, default_type_filter } = action.payload;
         state.sortField = default_sort_field;
         state.sortDirection = SORT_FIELD_DEFAULT_DIRECTION[default_sort_field];
-        state.cardSize = default_card_size;
         state.typeFilter = default_type_filter ?? 'All';
         state.defaultsApplied = true;
       },
@@ -163,14 +217,17 @@ const libraryUiSlice = createSlice({
     builder.addMatcher(
       userEndpoints.endpoints.updateUserSettings.matchFulfilled,
       (state, action) => {
+        const { default_sort_field, default_type_filter } = action.meta.arg.originalArgs;
+        // Another order or selection, so the old position means nothing.
+        if (default_sort_field !== undefined || default_type_filter !== undefined) state.scrollTop = 0;
         if (action.meta.arg.originalArgs.default_card_size !== undefined) {
           state.cardSize = action.payload.default_card_size;
         }
-        if (action.meta.arg.originalArgs.default_sort_field !== undefined) {
+        if (default_sort_field !== undefined) {
           state.sortField = action.payload.default_sort_field;
           state.sortDirection = SORT_FIELD_DEFAULT_DIRECTION[action.payload.default_sort_field];
         }
-        if (action.meta.arg.originalArgs.default_type_filter !== undefined) {
+        if (default_type_filter !== undefined) {
           state.typeFilter = action.payload.default_type_filter;
           const allowed = statusesForTypeFilter(state.typeFilter);
           state.statusFilter = state.statusFilter.filter((status) => allowed.includes(status));
@@ -181,6 +238,9 @@ const libraryUiSlice = createSlice({
 });
 
 export const {
+  restoreLibraryView,
+  setFolded,
+  setScrollTop,
   setCardSize,
   setTypeFilter,
   setStatusFilter,

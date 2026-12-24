@@ -3,7 +3,9 @@
 from datetime import datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app.schemas.media import DB_INT_MAX, EXTERNAL_ID_MAX_LENGTH, fields_over_limit, limit_message
 
 # Max entries per preview request; each one costs 1–3 provider calls.
 PREVIEW_BATCH_LIMIT = 10
@@ -23,10 +25,10 @@ class RepairFields(BaseModel):
     directors: Optional[list[str]] = None
     creators: Optional[list[str]] = None
     production_companies: Optional[list[str]] = None
-    runtime: Optional[int] = Field(default=None, ge=0)
-    total_runtime: Optional[int] = Field(default=None, ge=0)
-    number_of_seasons: Optional[int] = Field(default=None, ge=0)
-    number_of_episodes: Optional[int] = Field(default=None, ge=0)
+    runtime: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)
+    total_runtime: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)
+    number_of_seasons: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)
+    number_of_episodes: Optional[int] = Field(default=None, ge=0, le=DB_INT_MAX)
     original_title: Optional[str] = None
     season_name: Optional[str] = None
     authors: Optional[list[str]] = None
@@ -77,8 +79,14 @@ class RepairPreviewItem(BaseModel):
 
 class RepairApplyItem(BaseModel):
     entry_id: int
-    external_id: Optional[str] = None
+    external_id: Optional[str] = Field(default=None, max_length=EXTERNAL_ID_MAX_LENGTH)
     fields: RepairFields = Field(default_factory=RepairFields)
+
+    @model_validator(mode="after")
+    def check_limits(self):
+        if names := fields_over_limit(self.fields):
+            raise ValueError(limit_message(names))
+        return self
 
 
 class RepairApplyRequest(BaseModel):

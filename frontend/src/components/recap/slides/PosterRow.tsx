@@ -114,6 +114,8 @@ export function PosterRow({
     }
     return `${rise} 0.35s ease ${staggerDelay(index + start)}ms backwards`;
   };
+  // Room for the enlarged first poster and its caption.
+  const gap = reveal === 'countdown' ? 12 : 8;
   const perRow = items.length <= 4 ? Math.max(1, items.length) : 3;
   const posters = items.map(({ entry, caption }, index) => {
     const title = mediaDisplayTitle(entry);
@@ -124,7 +126,7 @@ export function PosterRow({
         sx={{
           // Phones: posters share one row (up to 4, else 3 per row) and never exceed a share of the screen height.
           width: {
-            xs: scroll ? 'min(110px, max(72px, 13dvh))' : perRow === 1 ? 'min(96px, max(64px, 11dvh))' : `min(calc((100% - ${(perRow - 1) * 8}px) / ${perRow}), 110px, max(60px, 11.5dvh))`,
+            xs: scroll ? 'min(110px, max(72px, 13dvh))' : perRow === 1 ? 'min(96px, max(64px, 11dvh))' : `min(calc((100% - ${(perRow - 1) * gap}px) / ${perRow}), 110px, max(60px, 11.5dvh))`,
             md: index === 0 && !scroll ? 160 : 136,
           },
           textAlign: 'center',
@@ -151,7 +153,7 @@ export function PosterRow({
         <Typography variant="body2" noWrap sx={{ mt: { xs: 0.5, md: 1 }, fontWeight: 600 }}>
           {title}
         </Typography>
-        <Box sx={{ display: 'flex', justifyContent: 'center', color: 'text.secondary', fontSize: '0.8rem' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', color: 'text.secondary', fontSize: '0.8125rem' }}>
           {caption}
         </Box>
       </Box>
@@ -160,7 +162,7 @@ export function PosterRow({
 
   if (scroll) return <DragScroll>{posters}</DragScroll>;
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1, md: 2.5 } }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: { xs: `${gap}px`, md: 2.5 }, rowGap: { xs: `${reveal === 'countdown' ? 20 : 8}px`, md: 2.5 } }}>
       {posters}
     </Box>
   );

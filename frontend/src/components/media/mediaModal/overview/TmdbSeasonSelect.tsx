@@ -19,6 +19,7 @@ import {
   patchForm,
   tmdbSeasonSelected,
 } from '@/redux/slices/mediaModalSlice';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 
 const WHOLE_SHOW = 0;
 
@@ -47,10 +48,12 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
   const dispatch = useAppDispatch();
   const t = useT();
   const seasonNumber = useAppSelector((state) => state.mediaModal.form.seasonNumber);
+  const title = useAppSelector((state) => state.mediaModal.form.title);
   const seasonName = useAppSelector((state) => state.mediaModal.form.seasonName);
   const hideSeasonName = useAppSelector((state) => state.mediaModal.form.hideSeasonName);
+  const { title_language: language } = useOwnSettings();
   const showQuery = useFetchTmdbTitleQuery(
-    showId == null ? skipToken : { id: showId, mediaType },
+    showId == null ? skipToken : { id: showId, mediaType, language },
   );
   const show = showQuery.data;
   const [fetchSeason, seasonState] = useLazyFetchTmdbSeasonQuery();
@@ -89,17 +92,19 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
     const requestId = ++requestIdRef.current;
     requestRef.current?.abort();
     requestRef.current = null;
+    // Keeps a renamed show's title, so the seasons stay together.
+    const name = title.trim() ? title : show.name;
 
     if (value === WHOLE_SHOW) {
       setPendingSeason(null);
       dispatch(tmdbSeasonSelected({ show, season: null }));
-      dispatch(lookupSelectionChanged({ name: show.name, loading: false }));
+      dispatch(lookupSelectionChanged({ name, loading: false }));
       return;
     }
 
     setPendingSeason(value);
-    dispatch(lookupSelectionChanged({ name: show.name, loading: true }));
-    const request = fetchSeason({ showId, seasonNumber: value });
+    dispatch(lookupSelectionChanged({ name, loading: true }));
+    const request = fetchSeason({ showId, seasonNumber: value, language });
     requestRef.current = request;
     try {
       const season = await request.unwrap();
@@ -111,7 +116,7 @@ export function TmdbSeasonSelect({ showId, mediaType, onError }: TmdbSeasonSelec
       if (requestId === requestIdRef.current) {
         setPendingSeason(null);
         requestRef.current = null;
-        dispatch(lookupSelectionChanged({ name: show.name, loading: false }));
+        dispatch(lookupSelectionChanged({ name, loading: false }));
       }
     }
   };

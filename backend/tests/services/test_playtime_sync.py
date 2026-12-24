@@ -34,11 +34,16 @@ def plan(db, games, utc_offset=timedelta(0), **settings):
     )
 
 
+def details_for(changes, decisions, fetch):
+    ids = playtime_sync.new_game_ids(changes, decisions)
+    return fetch(ids) if ids else {}
+
+
 def run(db, games, decision="apply", fetch=no_fetch, **settings):
     """Plan and apply with one decision for every reviewable change."""
     changes = plan(db, games, **settings)
     decisions = {c.game.source_game_id: decision for c in changes}
-    return playtime_sync.apply(db, "alice", "steam", changes, decisions, fetch_games=fetch)
+    return playtime_sync.apply(db, "alice", "steam", changes, decisions, details_by_id=details_for(changes, decisions, fetch))
 
 
 def setup():
@@ -102,7 +107,7 @@ def test_undecided_changes_stay_pending():
     db = setup()
     entry = add_entry(db, "alice", playtime=10)
     changes = plan(db, [game(minutes=120)])
-    playtime_sync.apply(db, "alice", "steam", changes, {}, fetch_games=no_fetch)
+    playtime_sync.apply(db, "alice", "steam", changes, {}, details_by_id={})
     assert entry.playtime == 10 and db.rows(models.PlaytimeSource) == []
 
 
@@ -264,7 +269,7 @@ def test_session_minutes_go_to_the_last_played_day_of_linked_entries():
 
     (change,) = plan(db, [game(minutes=165)])
     assert (change.journal_day, change.session_day, change.session_minutes) == (None, AFTER.date(), 45)
-    playtime_sync.apply(db, "alice", "steam", [change], {"620": "apply"}, fetch_games=no_fetch)
+    playtime_sync.apply(db, "alice", "steam", [change], {"620": "apply"}, details_by_id={})
     run(db, [game(minutes=195)])  # Same day again: minutes add up.
     assert entry.played_minutes == {AFTER.date().isoformat(): 75}
 
@@ -297,3 +302,13 @@ def test_older_snapshot_after_a_newer_one_is_not_counted_twice():
     run(db, [game(minutes=200)])
     (row,) = db.rows(models.PlaytimeSource)
     assert (entry.playtime, row.minutes, row.last_played_at) == (200, 200, AFTER)
+
+
+def test_entry_changed_to_another_type_is_left_alone():
+    db = setup()
+    entry = add_entry(db, "alice", playtime=10)
+    run(db, [game(minutes=120)])
+    entry.media_type, entry.playtime = "Movie", None
+    assert plan(db, [game(minutes=180)]) == []
+    entry.media_type, entry.playtime = "Game", 120
+    assert plan(db, [game(minutes=180)])[0].playtime_after == 180

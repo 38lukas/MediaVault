@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from pydantic import ValidationError
@@ -106,3 +106,22 @@ def test_notes_are_trimmed_and_capped():
     assert make(notes="x" * 5000).notes == "x" * 5000
     with pytest.raises(ValidationError):
         make(notes="x" * 5001)
+
+
+@pytest.mark.parametrize("fields", [
+    {"title": "x" * 2001},
+    {"external_id": "tmdb_movie_" + "9" * 5000},
+    {"genres": ["x"] * 501},
+    {"genres": ["x" * 2001]},
+    {"started_at": "0001-01-01T00:00:00+14:00"},  # Year 0 in UTC: Python could not read the row back.
+    {"played_dates": ["9999-12-31"]},
+])
+def test_values_out_of_range_are_rejected_on_create(fields):
+    with pytest.raises(ValidationError, match=f"Too long or out of range: .*{next(iter(fields))}"):
+        make(**fields)
+
+
+def test_limits_leave_room_for_real_values():
+    days = [date(2000, 1, 1) + timedelta(days=number) for number in range(9000)]
+    entry = make(title="x" * 2000, genres=["x" * 300] * 500, played_dates=days, notes="x" * 5000)
+    assert len(entry.played_dates) == 9000

@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { BottomNavigation, BottomNavigationAction, Box, Button, Menu, MenuItem, ListItemIcon, ListItemText, Paper, Tooltip, Typography } from '@mui/material';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookshelfIcon, CalendarMonthOutlinedIcon, EmojiEventsOutlinedIcon, FormatListBulletedOutlinedIcon, PeopleOutlinedIcon, PersonOutlinedIcon, SettingsIcon } from '@/lib/icons';
 import { useUnlockSecret } from '@/components/achievements/SecretAchievements';
 import { AvatarImage } from '@/components/profile/AvatarImage';
@@ -13,8 +13,10 @@ import { LogoMark } from '@/components/layout/LogoMark';
 import { NotificationBell } from '@/components/layout/NotificationBell';
 import { palette } from '@/lib/palette';
 import { MOBILE_NAV_HEIGHT, TAB_IDLE } from '@/lib/theme';
+import { replaceOverlayEntry, useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetUserSettingsQuery } from '@/redux/api';
+import type { UserSettings } from '@/types/media';
 
 // Top-level app navigation entries and active-route matchers.
 const NAV_ITEMS = [
@@ -23,7 +25,8 @@ const NAV_ITEMS = [
     label: 'nav.profile',
     href: '/',
     icon: PersonOutlinedIcon,
-    isActive: (pathname: string) => pathname === '/',
+    // Pages opened from the profile keep it lit.
+    isActive: (pathname: string) => ['/', '/activity', '/recap', '/stats'].some((path) => pathname === path),
     hideWhileViewing: false,
   },
   {
@@ -76,6 +79,13 @@ const NAV_ITEMS = [
   },
 ] as const;
 
+// Pages a friend can keep to themselves (contract with GET /friends/{name}/settings).
+function hiddenPages(settings: UserSettings | undefined): string[] {
+  const { hidden_from_others, profile_hidden_sections } = settings ?? {};
+  const sections = (profile_hidden_sections ?? []).filter((id) => id === 'achievements' || id === 'recent_activity');
+  return [...(hidden_from_others ?? []), ...sections];
+}
+
 // Inactive header items: gray without a visible border (kept transparent so nothing shifts when selected).
 // The active item keeps the theme's selected style.
 const NAV_IDLE_SX = {
@@ -111,6 +121,7 @@ const BOTTOM_IDS = ['profile', 'library', 'lists', 'journal'];
 // App brand header with profile avatar and section navigation.
 // lg+: labeled buttons (seven German labels do not fit below), sm to lg: icon-only buttons, phones: logo only plus a fixed bottom navigation bar.
 export function AppHeader() {
+  const router = useRouter();
   const pathname = usePathname();
   const t = useT();
   const username = useAppSelector((state) => state.auth.username);
@@ -132,12 +143,26 @@ export function AppHeader() {
     }
   };
 
-  const items = NAV_ITEMS.filter((item) => !(viewingAs && item.hideWhileViewing));
-  const bottomItems = items.filter((item) => BOTTOM_IDS.includes(item.id));
-  const moreItems = items.filter((item) => !BOTTOM_IDS.includes(item.id));
+  useCloseOnBack(moreAnchor != null, () => setMoreAnchor(null));
+
+  // In friend view these are the friend's settings.
+  const hidden = viewingAs ? hiddenPages(settings) : [];
+  const items = NAV_ITEMS.filter((item) => !(viewingAs && item.hideWhileViewing) && !hidden.includes(item.id));
+  // A menu for a single item is not worth it.
+  const inBar = (id: string) => BOTTOM_IDS.includes(id) || items.length <= BOTTOM_IDS.length + 1;
+  const bottomItems = items.filter((item) => inBar(item.id));
+  const moreItems = items.filter((item) => !inBar(item.id));
   const moreActive = moreItems.some((item) => item.isActive(pathname));
   const activeBottom = bottomItems.find((item) => item.isActive(pathname))?.id;
   const bottomValue = activeBottom ?? (moreActive ? 'more' : false);
+
+  // Reached by a reload or the address bar.
+  const pageHidden =
+    NAV_ITEMS.some((item) => hidden.includes(item.id) && item.isActive(pathname)) ||
+    (hidden.includes('recent_activity') && pathname.startsWith('/activity'));
+  useEffect(() => {
+    if (pageHidden) router.replace('/');
+  }, [pageHidden, router]);
 
   const renderIcon = (id: string, Icon: (typeof NAV_ITEMS)[number]['icon'], size: number) =>
     id === 'profile' && avatarSrc ? (
@@ -159,6 +184,8 @@ export function AppHeader() {
         justifyContent: 'space-between',
         gap: 2,
         flexWrap: 'nowrap',
+        // The bell is not there yet while its data loads, and never in the friend view.
+        minHeight: 40,
       }}
     >
       <Typography
@@ -256,7 +283,11 @@ export function AppHeader() {
               color: 'text.secondary',
               '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: -2 },
             },
-            '& .MuiBottomNavigationAction-label': { fontSize: '0.7rem', whiteSpace: 'nowrap' },
+            // Same size when selected, so nothing shifts.
+            '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+              fontSize: '0.6875rem',
+              whiteSpace: 'nowrap',
+            },
             '& .Mui-selected': { color: palette.primary },
           }}
         >
@@ -270,14 +301,16 @@ export function AppHeader() {
               icon={renderIcon(id, Icon, 24)}
             />
           ))}
-          <BottomNavigationAction
-            value="more"
-            label={t('nav.more')}
-            icon={<MoreHorizIcon />}
-            aria-haspopup="menu"
-            aria-expanded={moreAnchor ? true : undefined}
-            onClick={(event) => setMoreAnchor(event.currentTarget)}
-          />
+          {moreItems.length > 0 && (
+            <BottomNavigationAction
+              value="more"
+              label={t('nav.more')}
+              icon={<MoreHorizIcon />}
+              aria-haspopup="menu"
+              aria-expanded={moreAnchor ? true : undefined}
+              onClick={(event) => setMoreAnchor(event.currentTarget)}
+            />
+          )}
         </BottomNavigation>
         <Menu
           anchorEl={moreAnchor}
@@ -291,6 +324,8 @@ export function AppHeader() {
               key={id}
               component={Link}
               href={href}
+              replace
+              onNavigate={replaceOverlayEntry}
               selected={isActive(pathname)}
               aria-current={isActive(pathname) ? 'page' : undefined}
               onClick={() => setMoreAnchor(null)}

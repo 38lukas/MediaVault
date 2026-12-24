@@ -61,7 +61,8 @@ def claim_check(db: Session, username: str) -> bool:
     """True for the one request per CHECK_EVERY that should start a check."""
     settings = models.NotificationSettings
     now = datetime.now(timezone.utc)
-    if db.query(settings).filter(settings.username == username).first() is None:
+    current = db.query(settings).filter(settings.username == username).first()
+    if current is None:
         db.add(settings(username=username, checked_at=now))
         try:
             db.commit()
@@ -69,6 +70,8 @@ def claim_check(db: Session, username: str) -> bool:
             db.rollback()
             return False
         return True
+    if current.checked_at is not None and current.checked_at >= now - CHECK_EVERY:
+        return False
     # One UPDATE, so two tabs opened together cannot both win. NULL: settings saved before the first check.
     claimed = 0
     for due in (settings.checked_at.is_(None), settings.checked_at < now - CHECK_EVERY):

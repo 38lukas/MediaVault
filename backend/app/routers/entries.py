@@ -3,7 +3,8 @@
 from datetime import date
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from pydantic_core import to_json
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,8 @@ from app.core.dependencies import get_current_username
 from app import models, schemas
 from app.enums import MediaType
 from app.models.media import UNIQUE_ENTRY_INDEX
+from app.schemas.media import fields_over_limit, limit_message
+from app.schemas.media import tidy_saved_entry
 
 router = APIRouter(prefix="/entries", tags=["entries"])
 
@@ -21,10 +24,14 @@ EPISODE_TYPES = {MediaType.SERIES, MediaType.ANIME}
 ENTRY_CHANGED_DETAIL = "This entry was changed in the meantime"
 
 
-def _commit_entry(db: Session) -> None:
-    """Commit, turning a duplicate title (same user, title id and season) into a 409."""
+def _save_entry(db: Session, entry: models.MediaEntry) -> schemas.MediaEntryResponse:
+    """Commit and return the entry as saved; a duplicate title (same user, title id and season) is a 409."""
     try:
+        db.flush()
+        db.refresh(entry)  # Before the commit: afterwards it would need a transaction of its own.
+        saved = schemas.MediaEntryResponse.model_validate(entry)
         db.commit()
+        return saved
     except IntegrityError as error:
         db.rollback()
         diag = getattr(error.orig, "diag", None)
@@ -48,11 +55,15 @@ def get_entries(
     username: str = Depends(get_current_username),
 ):
     """Return media entries belonging to the logged-in user."""
-    return (
-        db.query(models.MediaEntry)
+    # Plain columns and JSON without model objects: the library is the biggest answer, and this halves its CPU time.
+    fields = list(schemas.MediaEntryResponse.model_fields)
+    rows = (
+        db.query(*(getattr(models.MediaEntry, field) for field in fields))
         .filter(models.MediaEntry.username == username)
         .all()
     )
+    entries = [tidy_saved_entry(dict(zip(fields, row))) for row in rows]
+    return Response(to_json(entries), media_type="application/json")
 
 
 @router.post(
@@ -115,9 +126,7 @@ def create_entry(
     )
 
     db.add(db_entry)
-    _commit_entry(db)
-    db.refresh(db_entry)
-    return db_entry
+    return _save_entry(db, db_entry)
 
 
 @router.put("/{entry_id}", response_model=schemas.MediaEntryResponse)
@@ -145,6 +154,10 @@ def update_entry(
         and entry.updated_at != entry_in.expected_updated_at
     ):
         raise HTTPException(status_code=status.HTTP_412_PRECONDITION_FAILED, detail=ENTRY_CHANGED_DETAIL)
+    # Values from before the limits may stay, or the entry could not be edited any more.
+    too_long = [name for name in fields_over_limit(entry_in) if getattr(entry_in, name) != getattr(entry, name, None)]
+    if too_long:
+        raise HTTPException(status_code=422, detail=limit_message(too_long))
 
     entry.title = entry_in.title
     entry.media_type = entry_in.media_type
@@ -190,9 +203,18 @@ def update_entry(
     entry.hide_season_name = entry_in.hide_season_name
     entry.notes = entry_in.notes
 
-    _commit_entry(db)
-    db.refresh(entry)
-    return entry
+    return _save_entry(db, entry)
+
+
+@router.put("", response_model=schemas.MediaEntryResponse)
+def update_entry_by_body(
+    entry_in: schemas.MediaEntryUpdateWithId,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Same as above. One address for all entries: browsers remember the CORS permission per address,
+    so saving needs no extra request before it."""
+    return update_entry(entry_in.id, entry_in, db, username)
 
 
 @router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -208,6 +230,7 @@ def delete_entry(
             models.MediaEntry.id == entry_id,
             models.MediaEntry.username == username,
         )
+        .with_for_update()  # Before the sync link, in the same order as a sync, so the two cannot block each other.
         .first()
     )
     if entry is None:

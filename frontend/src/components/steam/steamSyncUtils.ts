@@ -1,14 +1,5 @@
 import type { SyncChange } from '@/types/steam';
 
-// "12h 30m" / "45m", same short form as the activity log.
-export function formatMinutes(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours && rest) return `${hours}h ${rest}m`;
-  if (hours) return `${hours}h`;
-  return `${rest}m`;
-}
-
 // Steam store artwork, tried in order when a change has no MediaVault cover.
 export function steamCoverUrls(appId: string): string[] {
   const base = `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(appId)}`;

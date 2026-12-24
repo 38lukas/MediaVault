@@ -4,7 +4,7 @@ import { Box } from '@mui/material';
 import { useAppSelector } from '@/redux/hooks';
 import { ParticleCanvas } from './ParticleCanvas';
 
-// Particles floating behind every page, chosen under Settings › Design.
+// Particles floating behind every page, chosen under Settings › Display.
 export function AmbientBackground() {
   const theme = useAppSelector((state) => state.settings.particles);
   if (theme === 'none') return null;

@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { Box, FormControl, InputLabel, MenuItem, OutlinedInput, Select } from '@mui/material';
+import { Box, FormControl, InputLabel, MenuItem, OutlinedInput } from '@mui/material';
+import { Select } from '@/components/common/Select';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { CheckIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';

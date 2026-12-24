@@ -1,4 +1,4 @@
-from app.schemas.friends import FriendAddRequest, FriendEntryResponse, FriendResponse
+from app.schemas.friends import FollowerResponse, FriendAddRequest, FriendEntryResponse, FriendResponse
 from app.schemas.integrations import (
     IgnoredGameResponse,
     LinkedAccountResponse,
@@ -29,7 +29,13 @@ from app.schemas.lists import (
     MediaListResponse,
     MediaListWrite,
 )
-from app.schemas.media import MediaEntryBase, MediaEntryCreate, MediaEntryResponse, MediaEntryUpdate
+from app.schemas.media import (
+    MediaEntryBase,
+    MediaEntryCreate,
+    MediaEntryResponse,
+    MediaEntryUpdate,
+    MediaEntryUpdateWithId,
+)
 from app.schemas.notifications import (
     NotificationResponse,
     NotificationSettingsResponse,
@@ -42,8 +48,14 @@ from app.schemas.profile import (
     AchievementSummary,
     AchievementTier,
     SecretUnlockResponse,
+    StatColumn,
+    StatFigure,
+    StatRow,
+    StatSection,
+    StatTable,
     ConsumedMinutes,
     FavoriteGroup,
+    LibraryStatsResponse,
     LibraryValueResponse,
     FavoriteSlot,
     FavoriteSlotUpdate,
@@ -83,6 +95,7 @@ from app.schemas.user import (
     AccountDelete,
     UserAccountUpdate,
     UserResponse,
+    FriendSettingsResponse,
     UserSettingsResponse,
     UserSettingsUpdate,
 )
@@ -106,17 +119,26 @@ __all__ = [
     "ProfileHighlights",
     "FriendAddRequest",
     "FriendEntryResponse",
+    "FollowerResponse",
     "FriendResponse",
+    "FriendSettingsResponse",
     "IgnoredGameResponse",
     "LibraryScanItem",
     "UnpricedGame",
+    "LibraryStatsResponse",
     "LibraryValueResponse",
     "LinkedAccountResponse",
+    "StatColumn",
+    "StatFigure",
+    "StatRow",
+    "StatSection",
+    "StatTable",
     "LoginRequest",
     "MediaEntryBase",
     "MediaEntryCreate",
     "MediaEntryResponse",
     "MediaEntryUpdate",
+    "MediaEntryUpdateWithId",
     "MediaListItemCreate",
     "MediaListItemResponse",
     "MediaListReorder",

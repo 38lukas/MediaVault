@@ -1,107 +1,80 @@
 'use client';
 
-import { FormEvent, useEffect, useState, type MouseEvent } from 'react';
+import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Alert,
-  Box,
-  Button,
-  IconButton,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemButton,
-  ListItemText,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { Loader } from '@/components/layout/Loader';
-import { AvatarImage } from '@/components/profile/AvatarImage';
-import { CloseIcon, PersonAddOutlinedIcon, PersonOutlinedIcon } from '@/lib/icons';
+import { Alert, Box, Button, TextField } from '@mui/material';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadError } from '@/components/common/LoadError';
 import { SectionDivider } from '@/components/common/SectionDivider';
-import { palette } from '@/lib/palette';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { enterFriendView } from '@/redux/slices/authSlice';
+import { Followers } from '@/components/friends/Followers';
+import { FRIEND_GRID_SX, FriendCard } from '@/components/friends/FriendCard';
+import { Loader } from '@/components/layout/Loader';
+import { PeopleOutlinedIcon, PersonAddOutlinedIcon } from '@/lib/icons';
+import { useSwitchLibrary } from '@/lib/useSwitchLibrary';
+import { useAppSelector } from '@/redux/hooks';
 import {
-  mediaApi,
   useAddFriendMutation,
+  useGetFollowersQuery,
   useGetFriendsQuery,
+  useGetOwnSettingsQuery,
   useRemoveFriendMutation,
 } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
 
+const FRIEND_LINE = { open: 'friends.viewProfile', waiting: 'friends.waiting', closed: 'friends.closed' } as const;
+
 // Friends page for adding, viewing, and removing friends
 export default function FriendsPage() {
-  const dispatch = useAppDispatch();
   const router = useRouter();
   const t = useT();
+  const switchLibrary = useSwitchLibrary();
   const username = useAppSelector((state) => state.auth.username);
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
 
   const [name, setName] = useState('');
-  const { data: friends, isLoading, isError, error } = useGetFriendsQuery(undefined, {
-    skip: !username || Boolean(viewingAs),
-  });
+  // Others change what they let in, so every visit asks again and shows the known state meanwhile.
+  const options = { skip: !username || Boolean(viewingAs), refetchOnMountOrArgChange: true };
+  const { data: friends, isLoading, isError, error, refetch } = useGetFriendsQuery(undefined, options);
+  const { data: followers = [] } = useGetFollowersQuery(undefined, options);
+  const strangers = followers.filter((follower) => !follower.added_back);
+  const { data: ownSettings } = useGetOwnSettingsQuery(undefined, { skip: options.skip });
+  const visibleTo = ownSettings?.visible_to ?? 'everyone';
   const [addFriend, addState] = useAddFriendMutation();
   const [removeFriend, removeState] = useRemoveFriendMutation();
+  // Kept while the dialog fades out.
+  const [removing, setRemoving] = useState('');
+  const [asking, setAsking] = useState(false);
 
-  useEffect(() => {
-    if (viewingAs) {
-      router.replace('/');
-    }
-  }, [viewingAs, router]);
-
-  const listError = getApiErrorMessage(error, t('friends.loadFailed'), t);
-  const addError = addState.isError
-    ? getApiErrorMessage(addState.error, t('friends.addFailed'), t)
-    : null;
-
+  // The friend view is just being opened or left.
   if (viewingAs) return null;
+
+  const addError = addState.isError ? getApiErrorMessage(addState.error, t('friends.addFailed'), t) : null;
+  const seesMeOnlyMutually =
+    visibleTo === 'mutual' && followers.some((follower) => follower.username === removing && follower.can_see_me);
 
   const handleAdd = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed || addState.isLoading) return;
-    try {
-      await addFriend(trimmed).unwrap();
-      setName('');
-      addState.reset();
-    } catch {
-    }
+    const { error: failed } = await addFriend(trimmed);
+    if (!failed) setName('');
   };
 
-  const handleViewFriend = (friendUsername: string) => {
-    dispatch(enterFriendView(friendUsername));
-    dispatch(mediaApi.util.resetApiState());
-    router.push('/');
-  };
-
-  const handleRemove = async (
-    friendUsername: string,
-    event: MouseEvent
-  ) => {
-    event.stopPropagation();
-    try {
-      await removeFriend(friendUsername).unwrap();
-    } catch {
-    }
+  const handleRemove = async () => {
+    await removeFriend(removing);
+    setAsking(false);
   };
 
   return (
     <>
-      <SectionDivider label={t('friends.title')} />
+      <SectionDivider level="page" label={t('friends.title')} />
 
       <Box
         component="form"
         onSubmit={handleAdd}
-        sx={{
-          display: 'flex',
-          gap: 1.5,
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          mb: 3,
-        }}
+        sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', maxWidth: 480, mb: 3 }}
       >
         <TextField
           label={t('friends.username')}
@@ -113,7 +86,9 @@ export default function FriendsPage() {
           size="small"
           autoComplete="off"
           disabled={addState.isLoading}
-          sx={{ minWidth: { xs: 0, sm: 220 }, flex: { xs: '1 1 100%', sm: '1 1 200px' } }}
+          error={addError !== null}
+          helperText={addError}
+          sx={{ flex: 1, minWidth: 0 }}
         />
         <Button
           type="submit"
@@ -121,108 +96,73 @@ export default function FriendsPage() {
           startIcon={<PersonAddOutlinedIcon />}
           disabled={addState.isLoading || !name.trim()}
         >
-          {addState.isLoading ? t('friends.adding') : t('friends.add')}
+          {addState.isLoading ? t('friends.adding') : t('common.add')}
         </Button>
       </Box>
-
-      {addError && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => addState.reset()}>
-          {addError}
-        </Alert>
-      )}
 
       {isLoading && (
         <Loader label={t('loading.friends')} />
       )}
 
       {isError && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {listError}
-        </Alert>
-      )}
-
-      {friends && friends.length === 0 && (
-        <Typography color="text.secondary" sx={{ py: 2 }}>
-          {t('friends.empty')}
-        </Typography>
-      )}
-
-      {friends && friends.length > 0 && (
-        <List
-          disablePadding
-          sx={{
-            border: `1px solid ${palette.border}`,
-            borderRadius: 2,
-            overflow: 'hidden',
-            backgroundColor: palette.surface,
-          }}
-        >
-          {friends.map((friend, index) => (
-            <ListItem
-              key={friend.username}
-              disablePadding
-              secondaryAction={
-                <IconButton
-                  edge="end"
-                  aria-label={t('friends.removeAria', { name: friend.username })}
-                  onClick={(e) => void handleRemove(friend.username, e)}
-                  disabled={removeState.isLoading}
-                  sx={{ width: 40, height: 40 }}
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              }
-              sx={{
-                borderBottom:
-                  index < friends.length - 1
-                    ? `1px solid ${palette.borderSubtle}`
-                    : 'none',
-              }}
-            >
-              <ListItemButton
-                onClick={() => handleViewFriend(friend.username)}
-                sx={{ pr: 8, minHeight: 56 }}
-              >
-                <ListItemAvatar sx={{ minWidth: 48 }}>
-                  {friend.avatar_path ? (
-                    <AvatarImage src={friend.avatar_path} sx={{ width: 36, height: 36, borderRadius: '50%' }} />
-                  ) : (
-                    <Box
-                      sx={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: palette.surfaceElevated,
-                        border: `1px solid ${palette.border}`,
-                        color: palette.primary,
-                      }}
-                    >
-                      <PersonOutlinedIcon fontSize="small" />
-                    </Box>
-                  )}
-                </ListItemAvatar>
-                <ListItemText
-                  sx={{ minWidth: 0 }}
-                  primary={
-                    <Typography noWrap sx={{ fontWeight: 600 }}>{friend.username}</Typography>
-                  }
-                  secondary={t('friends.viewLibrary')}
-                  slotProps={{ secondary: { noWrap: true } }}
-                />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
+        <LoadError message={getApiErrorMessage(error, t('friends.loadFailed'), t)} onRetry={refetch} sx={{ mb: 2 }} />
       )}
 
       {removeState.isError && (
-        <Alert severity="error" sx={{ mt: 2 }}>
+        <Alert severity="error" sx={{ mb: 2 }} onClose={removeState.reset}>
           {getApiErrorMessage(removeState.error, t('friends.removeFailed'), t)}
         </Alert>
       )}
+
+      {friends?.length === 0 && (
+        <EmptyState
+          small={strangers.length > 0}
+          icon={PeopleOutlinedIcon}
+          title={t('friends.empty')}
+          text={t('friends.emptyText')}
+        />
+      )}
+
+      {friends && friends.length > 0 && (
+        <Box sx={FRIEND_GRID_SX}>
+          {friends.map((friend) => (
+            <FriendCard
+              key={friend.username}
+              name={friend.username}
+              avatar={friend.avatar_path}
+              muted={friend.access !== 'open'}
+              onOpen={
+                friend.access === 'open'
+                  ? () => {
+                      switchLibrary(friend.username);
+                      router.push('/');
+                    }
+                  : undefined
+              }
+              removeLabel={t('friends.removeAria', { name: friend.username })}
+              onRemove={() => {
+                setRemoving(friend.username);
+                setAsking(true);
+              }}
+            >
+              {t(FRIEND_LINE[friend.access])}
+            </FriendCard>
+          ))}
+        </Box>
+      )}
+
+      {friends && strangers.length > 0 && <Followers followers={strangers} visibleTo={visibleTo} />}
+
+      <ConfirmDialog
+        open={asking}
+        title={t('friends.removeTitle', { name: removing })}
+        text={t(seesMeOnlyMutually ? 'friends.removeTextMutual' : 'friends.removeText', { name: removing })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.remove')}
+        pending={removeState.isLoading}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void handleRemove()}
+      />
     </>
   );
 }

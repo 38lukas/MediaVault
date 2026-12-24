@@ -4,24 +4,15 @@ import { useRouter } from 'next/navigation';
 import { Box, Button, Typography } from '@mui/material';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { exitFriendView } from '@/redux/slices/authSlice';
-import { mediaApi } from '@/redux/api';
+import { useAppSelector } from '@/redux/hooks';
 
-// Banner shown while viewing a friend's library in read-only mode.
+// Banner shown while viewing a friend's library in read-only mode. Opening the friends page leaves it (FriendViewWatcher).
 export function FriendViewBanner() {
-  const dispatch = useAppDispatch();
   const router = useRouter();
   const t = useT();
   const viewingAs = useAppSelector((state) => state.auth.viewingAs);
 
   if (!viewingAs) return null;
-
-  const handleExit = () => {
-    dispatch(exitFriendView());
-    dispatch(mediaApi.util.resetApiState());
-    router.push('/');
-  };
 
   return (
     <Box
@@ -46,7 +37,7 @@ export function FriendViewBanner() {
         </Box>
         {t('friendView.suffix')}
       </Typography>
-      <Button variant="contained" size="small" onClick={handleExit}>
+      <Button variant="contained" size="small" onClick={() => router.push('/friends')}>
         {t('friendView.exit')}
       </Button>
     </Box>

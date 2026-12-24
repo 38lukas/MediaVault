@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { keyframes } from '@emotion/react';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import { isTranslationKey, useLocale, useT } from '@/i18n';
@@ -26,7 +26,13 @@ export const shake = keyframes({
   '40%, 80%': { transform: 'translateX(4px) rotate(2deg)' },
 });
 
-export function AchievementCard({ achievement, onKnock }: { achievement: Achievement; onKnock: () => void }) {
+export const AchievementCard = memo(function AchievementCard({
+  achievement,
+  onKnock,
+}: {
+  achievement: Achievement;
+  onKnock: () => void;
+}) {
   const t = useT();
   const isMobile = useIsMobile();
   const locale = useLocale();
@@ -88,7 +94,7 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
               <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
                 <Typography
                   variant="body1"
-                  sx={{ fontWeight: 800, lineHeight: 1.2, color: rarity ? palette.textOnDark : 'rgba(255,255,255,0.75)' }}
+                  sx={{ fontWeight: 800, lineHeight: 1.2, color: rarity ? palette.textOnDark : palette.textSecondary }}
                 >
                   {trackTitle(t, achievement, shownIndex)}
                 </Typography>
@@ -122,11 +128,11 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
                   {rarity && <RarityLabel rarity={rarity} />}
                 </Box>
               </Box>
-              <Typography variant="caption" component="p" sx={{ color: 'rgba(255,255,255,0.6)', lineHeight: 1.35 }}>
+              <Typography variant="caption" component="p" sx={{ color: palette.textTertiary, lineHeight: 1.35 }}>
                 {goal ? tierDescription(t, locale, achievement, goal.threshold) : ''}
               </Typography>
               {recent && (
-                <Typography variant="caption" component="p" sx={{ color: 'rgba(255,255,255,0.38)', fontSize: '0.68rem' }}>
+                <Typography variant="caption" component="p" sx={{ color: palette.textTertiary, fontSize: '0.6875rem' }}>
                   {t('achievements.unlockedOn', { date: formatDay(locale, recent) })}
                 </Typography>
               )}
@@ -143,7 +149,7 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
         ) : (
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
-              <Typography variant="body1" sx={{ fontWeight: 800, color: 'rgba(255,255,255,0.7)', letterSpacing: 2 }}>
+              <Typography variant="body1" sx={{ fontWeight: 800, color: palette.textSecondary, letterSpacing: 2 }}>
                 ???
               </Typography>
               <RarityLabel rarity={achievement.tiers[0].rarity} />
@@ -152,13 +158,13 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
               variant="caption"
               component="p"
               sx={{
-                color: state.current ? RARITY_STYLE[state.current.rarity].ink : 'rgba(255,255,255,0.45)',
+                color: state.current ? RARITY_STYLE[state.current.rarity].ink : palette.textTertiary,
                 fontWeight: state.current ? 700 : 400,
               }}
             >
               {state.current ? t('achievements.foundByFriend') : t('achievements.secretTitle')}
             </Typography>
-            <Typography variant="body2" sx={{ mt: 0.75, color: 'rgba(255,255,255,0.75)', fontStyle: 'italic' }}>
+            <Typography variant="body2" sx={{ mt: 0.75, color: palette.textSecondary, fontStyle: 'italic' }}>
               {t('achievements.hint', { hint })}
             </Typography>
           </Box>
@@ -166,4 +172,4 @@ export function AchievementCard({ achievement, onKnock }: { achievement: Achieve
       </Box>
     </Box>
   );
-}
+});

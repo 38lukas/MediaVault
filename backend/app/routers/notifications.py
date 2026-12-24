@@ -1,6 +1,7 @@
 """Notification routes under /api/notifications."""
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -103,10 +104,16 @@ def update_notification_settings(
     db: Session = Depends(get_db),
     username: str = Depends(get_current_username),
 ):
-    settings = db.query(models.NotificationSettings).filter(models.NotificationSettings.username == username).first()
+    query = db.query(models.NotificationSettings).filter(models.NotificationSettings.username == username)
+    settings = query.first()
     if settings is None:
         settings = models.NotificationSettings(username=username)
         db.add(settings)
+        try:
+            db.flush()
+        except IntegrityError:  # The first check for news created them at the same moment.
+            db.rollback()
+            settings = query.first()
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if {"sales", "min_discount"} & changes.keys():
         settings.checked_at = None  # The next request searches again, so the list follows the choice.

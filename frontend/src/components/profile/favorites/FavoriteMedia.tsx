@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Box, Grid } from '@mui/material';
+import { Alert, Box, Button, Grid, Snackbar } from '@mui/material';
 import { PillSelect } from '@/components/common/PillSelect';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { useT, type TranslationKey } from '@/i18n';
+import { palette } from '@/lib/palette';
+import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
 import { useUpdateFavoriteSlotMutation } from '@/redux/api';
 import { CARD_GRID_COLS } from '@/components/media/MediaGrid';
-import type { FavoriteCategory, FavoriteGroup } from '@/types/profile';
+import type { FavoriteCategory, FavoriteGroup, FavoriteSlot } from '@/types/profile';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { FavoritePickerDialog } from './FavoritePickerDialog';
 import { FavoriteSlotCard } from './FavoriteSlotCard';
@@ -34,6 +36,9 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [updateFavorite, updateState] = useUpdateFavoriteSlotMutation();
+  // The favorite just removed, with its list, for the undo message.
+  const [removed, setRemoved] = useState<{ slot: FavoriteSlot; category: FavoriteCategory } | null>(null);
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const slots = slotsFor(favorites, category);
 
   async function save(
@@ -45,11 +50,14 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
       posterUrl: string;
     } | null,
     isNumberOne: boolean,
-  ) {
+    list = category,
+  ): Promise<boolean> {
+    // Another change could fill the free place, so the undo ends here.
+    setNoticeOpen(false);
     try {
       await updateFavorite({
         slot,
-        category,
+        category: list,
         title: pick?.title.trim() || null,
         media_type: pick?.mediaType ?? null,
         external_id: pick ? pick.externalId.trim() || manualExternalId() : null,
@@ -58,9 +66,17 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
       }).unwrap();
       setError(null);
       setActiveSlot(null);
+      return true;
     } catch (err) {
       setError(getApiErrorMessage(err, t("favorites.updateFailed"), t));
+      return false;
     }
+  }
+
+  async function remove(slot: FavoriteSlot) {
+    if (!(await save(slot.slot, null, false))) return;
+    setRemoved({ slot, category });
+    setNoticeOpen(true);
   }
 
   const active = activeSlot == null ? null : slots[activeSlot];
@@ -98,18 +114,9 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
               readOnly={readOnly}
               disabled={updateState.isLoading}
               onEdit={() => setActiveSlot(slot.slot)}
-              onRemove={() => save(slot.slot, null, false)}
+              onRemove={() => remove(slot)}
               onCrown={(isNumberOne) =>
-                save(
-                  slot.slot,
-                  {
-                    title: slot.title ?? "",
-                    mediaType: slot.media_type ?? "Game",
-                    externalId: slot.external_id ?? "",
-                    posterUrl: slot.poster_path ?? "",
-                  },
-                  isNumberOne,
-                )
+                save(slot.slot, pickOf(slot), isNumberOne)
               }
             />
           </Grid>
@@ -132,8 +139,46 @@ export function FavoriteMedia({ favorites, readOnly }: FavoriteMediaProps) {
           onSave={(pick) => save(active.slot, pick, active.is_number_one)}
         />
       )}
+
+      <Snackbar
+        key={`${removed?.category}-${removed?.slot.slot}-${removed?.slot.external_id}`}
+        open={noticeOpen}
+        autoHideDuration={8000}
+        onClose={(_event, reason) => reason !== "clickaway" && setNoticeOpen(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        sx={{ bottom: { xs: `calc(${MOBILE_NAV_HEIGHT}px + env(safe-area-inset-bottom) + 8px)`, sm: 24 } }}
+        message={removed && t("favorites.removed", { title: removed.slot.title ?? "" })}
+        slotProps={{
+          content: {
+            sx: {
+              color: "text.primary",
+              backgroundColor: palette.surfaceElevated,
+              border: `1px solid ${palette.borderStrong}`,
+            },
+          },
+        }}
+        action={
+          removed && (
+            <Button
+              size="small"
+              onClick={() => save(removed.slot.slot, pickOf(removed.slot), removed.slot.is_number_one, removed.category)}
+            >
+              {t("journal.log.undo")}
+            </Button>
+          )
+        }
+      />
     </Box>
   );
+}
+
+function pickOf(slot: FavoriteSlot) {
+  return {
+    title: slot.title ?? "",
+    mediaType: slot.media_type ?? "Game",
+    externalId: slot.external_id ?? "",
+    posterUrl: slot.poster_path ?? "",
+  };
 }
 
 // Id for a favorite typed in by hand (no TMDB/IGDB/Open Library match).

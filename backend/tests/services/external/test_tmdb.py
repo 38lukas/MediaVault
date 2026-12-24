@@ -266,3 +266,40 @@ def test_streaming_without_german_offers(tmdb_api):
     responses, _ = tmdb_api
     responses[tmdb.TMDB_MOVIE_PROVIDERS_URL.format(tmdb_id=2)] = {"results": {}}
     assert tmdb.fetch_streaming(2, is_movie=True) == {"services": [], "rentable": False, "link": None}
+
+
+def test_german_details_keep_english_genres(tmdb_api):
+    responses, calls = tmdb_api
+    responses[tmdb.TMDB_MOVIE_DETAILS_URL.format(tmdb_id=1)] = {
+        "id": 1, "title": "Ziemlich beste Freunde", "original_title": "Intouchables",
+        "genres": [{"id": 35, "name": "Komödie"}, {"id": 4711, "name": "Neu"}],
+    }
+    movie = tmdb.fetch_title_by_id(1, "Movie", "de")
+    assert (movie["name"], movie["genres"]) == ("Ziemlich beste Freunde", ["Comedy", "Neu"])
+    assert calls[0][1] == {"append_to_response": "credits,translations", "language": "de-DE"}
+    tmdb.fetch_title_by_id(1, "Movie")
+    assert calls[1][1] == {"append_to_response": "credits"}
+
+
+def test_untranslated_foreign_titles_fall_back_to_english(tmdb_api):
+    responses, _ = tmdb_api
+    show = {
+        "id": 5, "name": "葬送のフリーレン", "original_name": "葬送のフリーレン",
+        "seasons": [{"season_number": 1, "name": "Staffel 1"}, {"season_number": 2, "name": ""}],
+        "translations": {"translations": [{"iso_639_1": "en", "data": {"name": "Frieren"}}]},
+    }
+    responses[tmdb.TMDB_TV_DETAILS_URL.format(tmdb_id=5)] = show
+    anime = tmdb.fetch_title_by_id(5, "Anime", "de")
+    assert (anime["name"], anime["original_title"]) == ("Frieren", "葬送のフリーレン")
+    assert [s["name"] for s in anime["seasons"]] == ["Staffel 1", "Staffel 2"]
+
+
+def test_german_search_shows_english_names_instead_of_foreign_ones(tmdb_api):
+    responses, _ = tmdb_api
+    foreign = {"id": 1, "name": "進撃", "original_name": "進撃"}
+    german = [foreign, {"id": 2, "name": "Haus des Geldes", "original_name": "La casa de papel"}]
+    english = [{**foreign, "name": "Attack"}, {"id": 2, "name": "Money Heist"}, {"id": 3, "name": "Other"}]
+    responses[tmdb.TMDB_SEARCH_TV_URL] = lambda params: {
+        "results": (german if params.get("language") == "de-DE" else english) if params["page"] == 1 else []
+    }
+    assert {r["id"]: r["name"] for r in tmdb.lookup_titles("x", "Anime", "de")} == {1: "Attack", 2: "Haus des Geldes"}

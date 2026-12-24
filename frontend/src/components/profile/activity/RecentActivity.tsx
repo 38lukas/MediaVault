@@ -1,10 +1,12 @@
 'use client';
 
+import { useCallback } from 'react';
 import Link from 'next/link';
 import { ArrowRightAltIcon } from '@/lib/icons';
 import { Box, IconButton } from '@mui/material';
+import { EmptyState } from '@/components/common/EmptyState';
 import { SectionDivider } from '@/components/common/SectionDivider';
-import { MediaGrid } from '@/components/media/MediaGrid';
+import { MediaCard } from '@/components/media/MediaCard';
 import { useT } from '@/i18n';
 import { palette } from '@/lib/palette';
 import { useAppDispatch } from '@/redux/hooks';
@@ -19,6 +21,7 @@ interface RecentActivityProps {
 export function RecentActivity({ items }: RecentActivityProps) {
   const dispatch = useAppDispatch();
   const t = useT();
+  const openEntry = useCallback((item: MediaItem) => dispatch(openEditMediaModal(item)), [dispatch]);
 
   return (
     <Box>
@@ -43,12 +46,30 @@ export function RecentActivity({ items }: RecentActivityProps) {
           </IconButton>
         }
       />
-      <MediaGrid
-        items={items}
-        cardSize={1}
-        emptyMessage={t('activity.empty')}
-        onItemClick={(item) => dispatch(openEditMediaModal(item))}
-      />
+      {items.length === 0 ? (
+        <EmptyState small title={t('activity.empty')} />
+      ) : (
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: 'repeat(3, minmax(0, 1fr))',
+              sm: 'repeat(4, minmax(0, 1fr))',
+              md: 'repeat(6, minmax(0, 1fr))',
+              lg: 'repeat(8, minmax(0, 1fr))',
+            },
+            gap: { xs: 1.25, md: 2 },
+            // Eight titles arrive; three or six columns show only the full rows.
+            '& > :nth-of-type(n + 7)': { display: { xs: 'none', sm: 'block', md: 'none', lg: 'block' } },
+          }}
+        >
+          {items.map((item) => (
+            <Box key={item.id} sx={{ minWidth: 0 }}>
+              <MediaCard item={item} onSelect={openEntry} />
+            </Box>
+          ))}
+        </Box>
+      )}
     </Box>
   );
 }

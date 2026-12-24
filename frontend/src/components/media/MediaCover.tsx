@@ -71,7 +71,7 @@ export function MediaCover({ src, title, mediaType, decorative = false, lazy = f
             fontSize: 'clamp(0.7rem, 9cqw, 1rem)',
             fontWeight: 600,
             lineHeight: 1.3,
-            color: 'rgba(255,255,255,0.72)',
+            color: palette.textSecondary,
             overflowWrap: 'anywhere',
             display: '-webkit-box',
             WebkitLineClamp: 3,

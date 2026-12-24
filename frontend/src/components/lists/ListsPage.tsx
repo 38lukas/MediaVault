@@ -5,24 +5,25 @@ import {
   Alert,
   Box,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Stack,
   Typography,
 } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadError } from '@/components/common/LoadError';
 import { SectionDivider } from '@/components/common/SectionDivider';
-import { AddIcon } from '@/lib/icons';
-import { palette } from '@/lib/palette';
+import { SideNavItem } from '@/components/common/SideNavItem';
+import { AddIcon, FormatListBulletedOutlinedIcon } from '@/lib/icons';
+import { panelSx } from '@/lib/theme';
+import { useUrlParam } from '@/lib/useUrlParam';
 import { useAppSelector } from '@/redux/hooks';
 import {
   useCreateMediaListMutation,
   useDeleteMediaListMutation,
   useGetMediaEntriesQuery,
   useGetMediaListsQuery,
+  useUpdateMediaListMutation,
 } from '@/redux/api';
 import type { MediaList } from '@/types/lists';
 import { getApiErrorMessage } from '@/utils/apiError';
@@ -41,29 +42,29 @@ export function ListsPage() {
   const {
     data: lists = [],
     isLoading,
+    isSuccess,
     isError,
     error,
+    refetch,
   } = useGetMediaListsQuery(undefined, { skip: !username });
   const entriesQuery = useGetMediaEntriesQuery(undefined, { skip: !username || readOnly });
 
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [createdList, setCreatedList] = useState<MediaList | null>(null);
+  const [selectedParam, setSelectedParam] = useUrlParam('list');
   const [formMode, setFormMode] = useState<'create' | null>(null);
   const [formName, setFormName] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // Kept apart from the selection, which moves on as soon as the list is gone.
+  const [deleting, setDeleting] = useState<MediaList | null>(null);
 
   const [createList, createState] = useCreateMediaListMutation();
+  const [updateList, updateState] = useUpdateMediaListMutation();
   const [deleteList, deleteState] = useDeleteMediaListMutation();
 
-  const visibleLists =
-    createdList && !lists.some((list) => list.id === createdList.id)
-      ? [...lists, createdList]
-      : lists;
   const selected =
-    visibleLists.find((list) => list.id === selectedId) ??
-    (selectedId == null ? visibleLists[0] ?? null : null);
+    // Also the first one when the list in the address was deleted.
+    lists.find((list) => String(list.id) === selectedParam) ?? lists.at(0);
   const saving = createState.isLoading;
   const libraryError = entriesQuery.isError
     ? getApiErrorMessage(entriesQuery.error, t('lists.libraryLoadFailed'), t)
@@ -88,8 +89,7 @@ export function ListsPage() {
       void createList(body)
         .unwrap()
         .then((created) => {
-          setCreatedList(created);
-          setSelectedId(created.id);
+          setSelectedParam(String(created.id));
           setFormMode(null);
         })
         .catch((saveError: unknown) => {
@@ -99,14 +99,12 @@ export function ListsPage() {
   };
 
   const confirmDelete = () => {
-    if (!selected || deleteState.isLoading) return;
-    const removedId = selected.id;
-    void deleteList(removedId)
+    if (!deleting || deleteState.isLoading) return;
+    void deleteList(deleting.id)
       .unwrap()
       .then(() => {
         setDeleteOpen(false);
-        setCreatedList((current) => (current?.id === removedId ? null : current));
-        setSelectedId((current) => (current === removedId ? null : current));
+        setSelectedParam(null);
       })
       .catch(() => {
         setDeleteOpen(false);
@@ -116,9 +114,11 @@ export function ListsPage() {
   return (
     <>
       <SectionDivider
+        level="page"
         label={t('lists.title')}
         endAction={
-          !readOnly && (
+          !readOnly &&
+          lists.length > 0 && (
             <Button
               variant="contained"
               size="small"
@@ -133,7 +133,13 @@ export function ListsPage() {
       />
       <Stack spacing={2.5}>
         {isError && (
-          <Alert severity="error">{getApiErrorMessage(error, t('lists.loadFailed'), t)}</Alert>
+          <LoadError message={getApiErrorMessage(error, t('lists.loadFailed'), t)} onRetry={refetch} />
+        )}
+
+        {updateState.isError && (
+          <Alert severity="error">
+            {getApiErrorMessage(updateState.error, t('lists.updateFailed'), t)}
+          </Alert>
         )}
 
         {deleteState.isError && (
@@ -146,7 +152,22 @@ export function ListsPage() {
           <Loader label={t('loading.lists')} />
         )}
 
-        {!isLoading && (!isError || lists.length > 0) && (
+        {isSuccess && !selected && (
+          <EmptyState
+            icon={FormatListBulletedOutlinedIcon}
+            title={t('lists.noLists')}
+            text={!readOnly && t('lists.createHint')}
+            action={
+              !readOnly && (
+                <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
+                  {t('lists.new')}
+                </Button>
+              )
+            }
+          />
+        )}
+
+        {selected && (
           <Box
             sx={{
               display: 'flex',
@@ -159,50 +180,27 @@ export function ListsPage() {
               sx={{
                 width: { xs: '100%', md: 280 },
                 flexShrink: 0,
-                border: `1px solid ${palette.border}`,
-                borderRadius: 2,
-                backgroundColor: palette.surface,
+                ...panelSx,
                 p: 1.25,
                 alignSelf: { xs: 'stretch', md: 'flex-start' },
                 maxHeight: { xs: '35vh', md: 'none' },
                 overflowY: 'auto',
               }}
             >
-              {visibleLists.length === 0 && (
-                <Typography color="text.secondary" sx={{ px: 1, py: 1.5 }}>
-                  {readOnly
-                    ? t('lists.noLists')
-                    : t('lists.noListsEditable')}
-                </Typography>
-              )}
               <Stack spacing={0.5}>
-                {visibleLists.map((list) => {
-                  const active = selected?.id === list.id;
+                {lists.map((list) => {
+                  const active = selected.id === list.id;
                   return (
-                    <Button
+                    <SideNavItem
                       key={list.id}
-                      onClick={() => setSelectedId(list.id)}
-                      aria-current={active ? 'true' : undefined}
-                      sx={{
-                        justifyContent: 'flex-start',
-                        textAlign: 'left',
-                        px: 1.5,
-                        py: 1,
-                        minHeight: 44,
-                        color: active ? palette.primary : 'text.primary',
-                        backgroundColor: active ? palette.selectedBg : 'transparent',
-                        border: `1px solid ${active ? palette.primary : 'transparent'}`,
-                      }}
+                      label={list.name}
+                      selected={active}
+                      onClick={() => setSelectedParam(String(list.id))}
                     >
-                      <Box sx={{ minWidth: 0, width: '100%' }}>
-                        <Typography noWrap sx={{ fontWeight: 600 }}>
-                          {list.name}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {titleCount(t, list.items.length)}
-                        </Typography>
-                      </Box>
-                    </Button>
+                      <Typography component="span" variant="caption" color="textSecondary">
+                        {titleCount(t, list.items.length)}
+                      </Typography>
+                    </SideNavItem>
                   );
                 })}
               </Stack>
@@ -212,28 +210,23 @@ export function ListsPage() {
               sx={{
                 flex: 1,
                 minWidth: 0,
-                border: `1px solid ${palette.border}`,
-                borderRadius: 2,
-                backgroundColor: palette.surface,
+                ...panelSx,
                 p: { xs: 2, sm: 2.5 },
               }}
             >
-              {selected ? (
-                <ListDetail
-                  list={selected}
-                  library={entriesQuery.data ?? []}
-                  libraryLoading={entriesQuery.isLoading}
-                  libraryError={libraryError}
-                  readOnly={readOnly}
-                  onDelete={() => setDeleteOpen(true)}
-                />
-              ) : (
-                <Typography color="text.secondary">
-                  {selectedId == null
-                    ? t('lists.createHint')
-                    : t('lists.loadingList')}
-                </Typography>
-              )}
+              <ListDetail
+                key={selected.id}
+                list={selected}
+                library={entriesQuery.data ?? []}
+                libraryLoading={entriesQuery.isLoading}
+                libraryError={libraryError}
+                readOnly={readOnly}
+                onSave={(body) => void updateList({ id: selected.id, body })}
+                onDelete={() => {
+                  setDeleting(selected);
+                  setDeleteOpen(true);
+                }}
+              />
             </Box>
           </Box>
         )}
@@ -252,29 +245,16 @@ export function ListsPage() {
           onSubmit={saveForm}
         />
 
-        <Dialog open={deleteOpen} onClose={deleteState.isLoading ? undefined : () => setDeleteOpen(false)}>
-          <DialogTitle>{t('lists.deleteTitle')}</DialogTitle>
-          <DialogContent>
-            <DialogContentText>
-              {selected
-                ? t('lists.deleteConfirm', { name: selected.name })
-                : t('lists.deleteConfirmGeneric')}
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
-            <Button onClick={() => setDeleteOpen(false)} disabled={deleteState.isLoading}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="contained"
-              color="error"
-              onClick={confirmDelete}
-              disabled={deleteState.isLoading}
-            >
-              {deleteState.isLoading ? t('lists.deleting') : t('common.delete')}
-            </Button>
-          </DialogActions>
-        </Dialog>
+        <ConfirmDialog
+          open={deleteOpen}
+          title={t('lists.deleteTitle')}
+          text={t('lists.deleteConfirm', { name: deleting?.name ?? '' })}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={deleteState.isLoading ? t('lists.deleting') : t('common.delete')}
+          pending={deleteState.isLoading}
+          onCancel={() => setDeleteOpen(false)}
+          onConfirm={confirmDelete}
+        />
       </Stack>
     </>
   );

@@ -1,5 +1,5 @@
 import { mediaApi } from './baseApi';
-import type { Friend, FriendEntry } from '@/types/friends';
+import type { Follower, Friend, FriendEntry } from '@/types/friends';
 
 // Friends list add/remove endpoints.
 export const friendsEndpoints = mediaApi.injectEndpoints({
@@ -13,6 +13,20 @@ export const friendsEndpoints = mediaApi.injectEndpoints({
     getFriendEntries: builder.query<FriendEntry[], string>({
       query: (externalId) => ({ url: '/friends/entries', params: { external_id: externalId } }),
       providesTags: ['Friends'],
+    }),
+
+    getFollowers: builder.query<Follower[], void>({
+      query: () => '/friends/followers',
+      providesTags: ['Friends'],
+    }),
+
+    // Takes the logged-in user out of the other person's list.
+    removeFollower: builder.mutation<void, string>({
+      query: (username) => ({
+        url: `/friends/followers/${encodeURIComponent(username)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Friends'],
     }),
 
     addFriend: builder.mutation<Friend, string>({
@@ -37,6 +51,8 @@ export const friendsEndpoints = mediaApi.injectEndpoints({
 export const {
   useGetFriendsQuery,
   useGetFriendEntriesQuery,
+  useGetFollowersQuery,
   useAddFriendMutation,
+  useRemoveFollowerMutation,
   useRemoveFriendMutation,
 } = friendsEndpoints;

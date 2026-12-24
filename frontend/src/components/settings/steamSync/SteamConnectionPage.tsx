@@ -10,16 +10,15 @@ import { useLocale, useT, type TranslationKey } from '@/i18n';
 import {
   useLinkSteamMutation,
   useUnlinkSteamMutation,
+  useUpdateSteamSettingsMutation,
   type LinkedAccount,
   type PlaytimeSyncResponse,
 } from '@/redux/api';
 import { useAppDispatch } from '@/redux/hooks';
-import { setDraft } from '@/redux/slices/settingsSlice';
 import { openSteamDialog } from '@/redux/slices/steamSyncSlice';
 import { ApplyBar, SettingGroup, SettingRow } from '../parts';
 import { useSettingsDraft } from '../useSettingsDraft';
 import { useSteamAccount } from './SteamConnected';
-import { useSaveSteamSettings } from './useSaveSteamSettings';
 
 // Message for a failed Steam request, by HTTP status (server details are English-only).
 function steamErrorKey(error: unknown): TranslationKey {
@@ -137,12 +136,11 @@ function ApiKeyRow({
 export function SteamConnectionPage() {
   const t = useT();
   const locale = useLocale();
-  const dispatch = useAppDispatch();
   const { steam, isLoading } = useSteamAccount();
   const [linkSteam, linkState] = useLinkSteamMutation();
   const [unlinkSteam, unlinkState] = useUnlinkSteamMutation();
   const [runSync, syncState] = useSteamSync();
-  const saveSettings = useSaveSteamSettings();
+  const [saveSettings] = useUpdateSteamSettingsMutation();
   const [profileDraft, setProfileDraft] = useState('');
   const [editing, setEditing] = useState(false);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
@@ -167,18 +165,13 @@ export function SteamConnectionPage() {
     }
   };
 
-  // Unsaved sync settings belong to the account that is being replaced.
-  const dropDrafts = () => {
-    dispatch(setDraft({ page: 'steam-connection', draft: {} }));
-    dispatch(setDraft({ page: 'steam-sync', draft: {} }));
-  };
-
   const sync = async () => setLastRun(await runSync());
 
   const handleConnect = () =>
     run(async () => {
       await linkSteam(profileDraft.trim()).unwrap();
-      dropDrafts();
+      // A typed key belongs to the account that is being replaced.
+      discard();
       setProfileDraft('');
       setEditing(false);
       await sync();
@@ -188,7 +181,7 @@ export function SteamConnectionPage() {
     setConfirmUnlink(false);
     return run(async () => {
       await unlinkSteam().unwrap();
-      dropDrafts();
+      discard();
     });
   };
 
@@ -291,7 +284,7 @@ export function SteamConnectionPage() {
         dirty={dirty}
         errorText={t('steam.settings.saveFailed')}
         onApply={async () => {
-          await saveSettings(changes);
+          await saveSettings(changes).unwrap();
           discard();
         }}
         onDiscard={discard}

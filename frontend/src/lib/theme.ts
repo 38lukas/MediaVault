@@ -1,15 +1,41 @@
 import { createTheme, responsiveFontSizes } from '@mui/material';
+import { deDE, enUS } from '@mui/material/locale';
+import type { Language } from '@/i18n/language';
+import { ExpandMoreIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 
 // Shared sizes so every control lines up: inputs, selects and buttons are all 40px tall.
 export const CONTROL_HEIGHT = 40;
 export const CONTROL_RADIUS = 8; // buttons, inputs, selects, menus
-export const SURFACE_RADIUS = 12; // dialogs and cards
+export const SURFACE_RADIUS = 12; // dialogs and floating surfaces
 export const PILL_RADIUS = 999; // chips, status pills
 export const MOBILE_NAV_HEIGHT = 64; // phone bottom navigation, without the safe-area inset
 
+// Font sizes below 1rem: 0.875 (body2), 0.8125, 0.75 (caption) and 0.6875rem. No steps in between.
+
+// Card or panel directly on the page: `sx={panelSx}` or `sx={{ ...panelSx, p: 2 }}`.
+export const panelSx = {
+  borderRadius: 2,
+  border: `1px solid ${palette.border}`,
+  backgroundColor: palette.surface,
+} as const;
+
+// Text for screen readers only.
+export const visuallyHidden = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  m: '-1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const;
+
 // Default breakpoints, used for phone media queries inside styleOverrides.
 const PHONE = createTheme().breakpoints.down('sm');
+
+// iOS zooms in on fields with less than 16px, in every orientation.
+export const NO_FOCUS_ZOOM = '@media (max-width: 599.95px), (pointer: coarse)';
 
 const HOVER_BG = 'rgba(255, 255, 255, 0.04)';
 
@@ -38,7 +64,7 @@ export const OUTLINED_SELECTED = {
 // Tab-style toggles (media modal tabs, library type pills): gray until hovered or selected.
 export const TAB_IDLE = {
   borderColor: palette.borderMuted,
-  color: 'rgba(255, 255, 255, 0.7)', // MUI dark-mode text.secondary
+  color: palette.textSecondary,
   '&:hover': {
     borderColor: palette.primary,
     color: palette.primary,
@@ -48,7 +74,7 @@ export const TAB_IDLE = {
 const SELECTED_SELECTOR = '&[aria-pressed="true"], &[aria-current="page"]';
 
 // Build the dark MUI theme for MediaVault. Component looks live here, not in per-component sx.
-export function createMediaVaultTheme(primaryColor: string, primaryContrast: string) {
+export function createMediaVaultTheme(primaryColor: string, primaryContrast: string, language: Language) {
   return responsiveFontSizes(createTheme({
     palette: {
       mode: 'dark',
@@ -113,8 +139,7 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
             borderRadius: CONTROL_RADIUS,
             backgroundColor: 'transparent',
             '& .MuiOutlinedInput-notchedOutline': { borderColor: palette.borderStrong },
-            // 16px on phones so iOS does not zoom in on focus.
-            [PHONE]: { '& input, & textarea, & .MuiSelect-select': { fontSize: 16 } },
+            [NO_FOCUS_ZOOM]: { '& input, & textarea, & .MuiSelect-select': { fontSize: 16 } },
             // Hover and focus outlines use the primary color (the MUI default is white).
             '&:hover:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': {
               borderColor: palette.primary,
@@ -136,16 +161,19 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
       },
       MuiInputBase: {
         styleOverrides: {
-          root: { [PHONE]: { '& input, & textarea, & .MuiSelect-select': { fontSize: 16 } } },
+          root: { [NO_FOCUS_ZOOM]: { '& input, & textarea, & .MuiSelect-select': { fontSize: 16 } } },
         },
       },
       MuiInputLabel: {
         styleOverrides: { root: { '&.Mui-focused': { color: palette.primary } } },
       },
       MuiSelect: {
+        defaultProps: { IconComponent: ExpandMoreIcon },
         styleOverrides: {
           // Same arrow position as the Autocomplete arrow.
           icon: { right: 10 },
+          // Keeps a long value clear of the arrow.
+          outlined: { '&&&': { paddingRight: 38 } },
         },
       },
       MuiPaper: {
@@ -192,7 +220,7 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
         },
       },
       MuiDialogTitle: {
-        styleOverrides: { root: { [PHONE]: { paddingLeft: 16, paddingRight: 16 } } },
+        styleOverrides: { root: { fontWeight: 700, [PHONE]: { paddingLeft: 16, paddingRight: 16 } } },
       },
       MuiDialogContent: {
         styleOverrides: { root: { [PHONE]: { paddingLeft: 16, paddingRight: 16 } } },
@@ -200,13 +228,15 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
       MuiDialogActions: {
         styleOverrides: {
           root: {
-            padding: '12px 24px 20px',
-            [PHONE]: {
-              paddingLeft: 16,
-              paddingRight: 16,
-              flexWrap: 'wrap',
-              gap: 8,
-              '& > :not(style) ~ :not(style)': { marginLeft: 0 },
+            padding: '12px 24px 16px',
+            flexWrap: 'wrap',
+            gap: 8,
+            '& > :not(style) ~ :not(style)': { marginLeft: 0 },
+            [PHONE]: { paddingLeft: 16, paddingRight: 16 },
+            // Quiet buttons (cancel, close, back) step behind the one filled button.
+            '& .MuiButton-text:not(.MuiButton-colorError):not(.Mui-disabled)': {
+              color: palette.textSecondary,
+              '&:hover': { color: palette.textOnDark, backgroundColor: HOVER_BG },
             },
           },
         },
@@ -224,10 +254,10 @@ export function createMediaVaultTheme(primaryColor: string, primaryContrast: str
             borderRadius: CONTROL_RADIUS,
             backgroundColor: palette.surfaceElevated,
             border: `1px solid ${palette.border}`,
-            fontSize: '0.8rem',
+            fontSize: '0.8125rem',
           },
         },
       },
     },
-  }));
+  }, language === 'de' ? deDE : enUS));
 }

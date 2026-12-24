@@ -1,4 +1,4 @@
-import { mediaApi } from './baseApi';
+import { LONG_TIMEOUT_MS, mediaApi } from './baseApi';
 import type {
   LibraryScanItem,
   RepairApplyItem,
@@ -28,7 +28,7 @@ export const libraryEndpoints = mediaApi.injectEndpoints({
 
     // Changes together with the library value on the profile.
     getUnpricedGames: builder.query<UnpricedGame[], void>({
-      query: () => '/library/unpriced',
+      query: () => ({ url: '/library/unpriced', timeout: LONG_TIMEOUT_MS }),
       providesTags: ['ProfileStats'],
     }),
 
@@ -38,11 +38,12 @@ export const libraryEndpoints = mediaApi.injectEndpoints({
         url: '/library/repair/preview',
         method: 'POST',
         body: { entry_ids: entryIds },
+        timeout: LONG_TIMEOUT_MS,
       }),
     }),
 
     applyLibraryRepair: builder.mutation<RepairApplyResponse, RepairApplyItem[]>({
-      query: (items) => ({ url: '/library/repair/apply', method: 'POST', body: { items } }),
+      query: (items) => ({ url: '/library/repair/apply', method: 'POST', body: { items }, timeout: LONG_TIMEOUT_MS }),
       invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan', 'Streaming'],
     }),
   }),

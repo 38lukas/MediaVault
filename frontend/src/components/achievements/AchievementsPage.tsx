@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Alert, Box, Typography } from '@mui/material';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { Alert, Box } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
+import { EmptyState } from '@/components/common/EmptyState';
 import { SectionDivider } from '@/components/common/SectionDivider';
 import { useLocale, useT } from '@/i18n';
 import { useGetProfileStatsQuery } from '@/redux/api';
@@ -39,7 +40,8 @@ export function AchievementsPage() {
   }, [achievements]);
   const categories = ACHIEVEMENT_CATEGORIES.filter((c) => byCategory.has(c));
 
-  const needle = query.trim().toLowerCase();
+  // The field answers at once, the cards follow.
+  const needle = useDeferredValue(query).trim().toLowerCase();
   const visible = (list: Achievement[]) =>
     sortTracks(
       list.filter(
@@ -56,13 +58,14 @@ export function AchievementsPage() {
 
   return (
     <>
-      <SectionDivider label={t('achievements.title')} />
+      <SectionDivider level="page" label={t('achievements.title')} />
 
       {isLoading && (
         <Loader label={t('loading.achievements')} />
       )}
       {isError && <Alert severity="error">{getApiErrorMessage(error, t('achievements.loadFailed'), t)}</Alert>}
 
+      {data && !data.achievement_summary && <EmptyState title={t('profile.nothingVisible')} />}
       {data?.achievement_summary && (
         <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 1fr)' }}>
           <Hero summary={data.achievement_summary} achievements={achievements} />
@@ -94,9 +97,7 @@ export function AchievementsPage() {
                 onSort={setSort}
               />
               {sections.length === 0 && (
-                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)', py: 4, textAlign: 'center' }}>
-                  {needle ? t('achievements.noMatches') : t('achievements.empty')}
-                </Typography>
+                <EmptyState small title={needle ? t('achievements.noMatches') : t('achievements.empty')} />
               )}
               {sections.map(({ category: c, list }) => (
                 <CategorySection

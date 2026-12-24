@@ -25,16 +25,15 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _account(db: Session, username: str, provider: str) -> Optional[models.LinkedAccount]:
-    return (
-        db.query(models.LinkedAccount)
-        .filter(models.LinkedAccount.username == username, models.LinkedAccount.provider == provider)
-        .first()
+def _account(db: Session, username: str, provider: str, lock: bool = False) -> Optional[models.LinkedAccount]:
+    query = db.query(models.LinkedAccount).filter(
+        models.LinkedAccount.username == username, models.LinkedAccount.provider == provider
     )
+    return (query.with_for_update() if lock else query).first()
 
 
-def _steam_account(db: Session, username: str) -> models.LinkedAccount:
-    account = _account(db, username, STEAM)
+def _steam_account(db: Session, username: str, lock: bool = False) -> models.LinkedAccount:
+    account = _account(db, username, STEAM, lock)
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Steam is not linked")
     return account
@@ -68,12 +67,16 @@ def _fetch_games_or_empty(game_ids: list[int]):
         return {}
 
 
+def _sync_conflict() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Another sync is running; try again in a minute")
+
+
 def _commit(db: Session) -> None:
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Another sync is running; try again in a minute")
+        raise _sync_conflict()
 
 
 def _counts(result: playtime_sync.SyncResult) -> schemas.SyncCounts:
@@ -118,7 +121,8 @@ def _plan(
     account: models.LinkedAccount,
     games: list[playtime_sync.SourceGame],
     utc_offset_minutes: int,
-):
+    lock: bool = False,
+) -> list[playtime_sync.Change]:
     return playtime_sync.plan(
         db,
         username,
@@ -127,7 +131,31 @@ def _plan(
         linked_at=account.linked_at,
         settings=playtime_sync.SyncSettings.from_account(account),
         utc_offset=timedelta(minutes=utc_offset_minutes),
+        lock=lock,
     )
+
+
+def _apply(
+    db: Session,
+    username: str,
+    games: list[playtime_sync.SourceGame],
+    utc_offset_minutes: int,
+    changes: list[playtime_sync.Change],
+    decisions: dict[str, playtime_sync.Decision],
+) -> tuple[list[playtime_sync.Change], playtime_sync.SyncResult]:
+    """Carry out a plan. No commit. Returns the changes as worked out again right before writing."""
+    # Ends the transaction: IGDB can take seconds, and everything read so far may be outdated afterwards.
+    db.commit()
+    new_ids = playtime_sync.new_game_ids(changes, decisions)
+    details = _fetch_games_or_empty(new_ids) if new_ids else {}
+    # Holding the account makes a second sync wait and then see what this one did.
+    account = _steam_account(db, username, lock=True)
+    changes = _plan(db, username, account, games, utc_offset_minutes, lock=True)
+    try:
+        return changes, playtime_sync.apply(db, username, STEAM, changes, decisions, details_by_id=details)
+    except IntegrityError:  # The same game was added by hand at this very moment.
+        db.rollback()
+        raise _sync_conflict()
 
 
 @router.get("", response_model=List[schemas.LinkedAccountResponse])
@@ -244,15 +272,17 @@ def sync_steam(
         for game in owned
     ]
     changes = _plan(db, username, account, games, utc_offset_minutes)
-    reviewable = [change for change in changes if change.needs_review]
-    decisions = {} if account.require_review else {c.game.source_game_id: "apply" for c in reviewable}
+    review = account.require_review
+    decisions = {} if review else {c.game.source_game_id: "apply" for c in changes if c.needs_review}
     # Bookkeeping ("link") always applies; reviewable changes only without review.
-    result = playtime_sync.apply(db, username, STEAM, changes, decisions, fetch_games=_fetch_games_or_empty)
+    result = playtime_sync.SyncResult()
+    if decisions or any(not change.needs_review for change in changes):
+        changes, result = _apply(db, username, games, utc_offset_minutes, changes, decisions)
     account.last_synced_at = now
     account.last_sync_error = None
     response = schemas.PlaytimeSyncResponse(
-        applied=not account.require_review,
-        changes=[_change_response(change) for change in reviewable],
+        applied=not review,
+        changes=[_change_response(change) for change in changes if change.needs_review],
         result=_counts(result),
         synced_at=now,
     )
@@ -281,7 +311,7 @@ def apply_steam_review(
     ]
     decisions = {item.source_game_id: item.decision for item in body.items}
     changes = _plan(db, username, account, games, body.utc_offset_minutes)
-    result = playtime_sync.apply(db, username, STEAM, changes, decisions, fetch_games=_fetch_games_or_empty)
+    _, result = _apply(db, username, games, body.utc_offset_minutes, changes, decisions)
     _commit(db)
     return _counts(result)
 

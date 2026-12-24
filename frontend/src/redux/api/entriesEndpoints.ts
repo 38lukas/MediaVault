@@ -35,13 +35,20 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
       { id: number; body: MediaEntryPayload; expectedUpdatedAt?: string | null }
     >({
       query: ({ id, body, expectedUpdatedAt }) => ({
-        url: `/entries/${id}`,
+        url: '/entries', // No id here: browsers ask for permission once per address.
         method: 'PUT',
-        body: expectedUpdatedAt ? { ...body, expected_updated_at: expectedUpdatedAt } : body,
+        body: { ...body, id, expected_updated_at: expectedUpdatedAt ?? null },
       }),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
+        const before = entriesEndpoints.endpoints.getMediaEntries
+          .select()(getState())
+          .data?.find((entry) => entry.id === id);
         try {
           const { data } = await queryFulfilled;
+          // The streaming data belongs to the title's id.
+          if (before && (before.external_id !== data.external_id || before.media_type !== data.media_type)) {
+            dispatch(mediaApi.util.invalidateTags(['Streaming']));
+          }
           dispatch(
             patchEntries((draft) => {
               const index = draft.findIndex((entry) => entry.id === id);
@@ -65,7 +72,7 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
           // A failed delete leaves the library unchanged.
         }
       },
-      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap'],
+      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap', 'Notifications'],
     }),
   }),
 });

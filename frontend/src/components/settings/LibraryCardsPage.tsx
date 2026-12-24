@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useMediaQuery } from '@mui/material';
 import { MediaCard } from '@/components/media/MediaCard';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { useT } from '@/i18n';
@@ -33,6 +33,8 @@ export function LibraryCardsPage() {
   const t = useT();
   const dispatch = useAppDispatch();
   const details = useAppSelector((state) => state.settings.cardDetails);
+  // Touch screens cannot hover: only the symbols ever show there.
+  const touch = useMediaQuery('(hover: none)', { noSsr: true });
   const { data: entries = [] } = useGetMediaEntriesQuery();
 
   return (
@@ -47,7 +49,7 @@ export function LibraryCardsPage() {
     >
       <Box sx={{ width: { xs: 132, md: 200 }, mx: { xs: 'auto', md: 1 }, flexShrink: 0 }}>
         <Box role="img" aria-label={t('settings.cards.preview')}>
-          <MediaCard item={previewItem(entries, t('settings.cards.previewTitle'))} revealed />
+          <MediaCard item={previewItem(entries, t('settings.cards.previewTitle'))} revealed={!touch} />
         </Box>
         <Typography variant="body2" aria-hidden sx={{ display: { xs: 'none', md: 'block' }, textAlign: 'center', color: 'text.secondary', mt: 1.5 }}>
           {t('settings.cards.preview')}
@@ -55,7 +57,7 @@ export function LibraryCardsPage() {
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, mt: { md: -2 } }}>
         <SettingGroup>
-          {CARD_DETAILS.map((id) => (
+          {CARD_DETAILS.filter((id) => !touch || id === 'badges').map((id) => (
             <SwitchRow
               key={id}
               title={t(`settings.cards.${id}`)}
@@ -65,6 +67,11 @@ export function LibraryCardsPage() {
             />
           ))}
         </SettingGroup>
+        {touch && (
+          <Typography variant="body2" color="textSecondary" sx={{ pt: 1.5 }}>
+            {t('settings.cards.touchHint')}
+          </Typography>
+        )}
       </Box>
     </Box>
   );

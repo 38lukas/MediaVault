@@ -37,6 +37,16 @@ LOOKUP_RESPELLINGS = 8
 _client = httpx.Client(timeout=15.0)
 
 MediaType = Literal["Movie", "Series", "Anime"]
+Language = Literal["en", "de"]  # Same values as schemas.user.TitleLanguage.
+
+# Genres stay English in every language: the app groups and filters by these names. TMDB's ids for movies and shows.
+_GENRE_NAMES = {
+    12: "Adventure", 14: "Fantasy", 16: "Animation", 18: "Drama", 27: "Horror", 28: "Action", 35: "Comedy",
+    36: "History", 37: "Western", 53: "Thriller", 80: "Crime", 99: "Documentary", 878: "Science Fiction",
+    9648: "Mystery", 10402: "Music", 10749: "Romance", 10751: "Family", 10752: "War", 10759: "Action & Adventure",
+    10762: "Kids", 10763: "News", 10764: "Reality", 10765: "Sci-Fi & Fantasy", 10766: "Soap", 10767: "Talk",
+    10768: "War & Politics", 10770: "TV Movie",
+}
 
 
 def _require_access_token() -> str:
@@ -72,20 +82,45 @@ def _poster_url(poster_path: str | None) -> str | None:
     return POSTER_URL_TEMPLATE.format(poster_path=poster_path) if poster_path else None
 
 
-def _movie_details(tmdb_id: int) -> dict[str, Any]:
+def _in_language(params: dict[str, Any], language: Language) -> dict[str, Any]:
+    return {**params, "language": "de-DE"} if language == "de" else params
+
+
+def _genres(data: dict[str, Any]) -> list[str]:
+    return _names([{"name": _GENRE_NAMES.get(genre.get("id"), genre.get("name"))} for genre in data.get("genres") or []])
+
+
+def _is_foreign(item: dict[str, Any]) -> bool:
+    """Without a translation TMDB answers with the original title, which may be in Japanese, for example."""
+    name = item.get("title") or item.get("name") or ""
+    original = item.get("original_title") or item.get("original_name")
+    return name == original and not re.search(r"[A-Za-z]", name)
+
+
+def _title(data: dict[str, Any]) -> str | None:
+    """Title in the language asked for, or the English one when only a foreign original title exists."""
+    if _is_foreign(data):
+        for translation in (data.get("translations") or {}).get("translations") or []:
+            found = translation.get("data") or {}
+            if translation.get("iso_639_1") == "en" and (found.get("title") or found.get("name")):
+                return found.get("title") or found["name"]
+    return data.get("title") or data.get("name")
+
+
+def _movie_details(tmdb_id: int, language: Language) -> dict[str, Any]:
     """Return display-ready metadata for a TMDB movie."""
     data = _get_tmdb(
         TMDB_MOVIE_DETAILS_URL.format(tmdb_id=tmdb_id),
-        {"append_to_response": "credits"},
+        _in_language({"append_to_response": "credits" if language == "en" else "credits,translations"}, language),
     )
     crew = (data.get("credits") or {}).get("crew") or []
     collection = data.get("belongs_to_collection") or {}
     return {
-        "name": data.get("title") or f"TMDB movie {tmdb_id}",
+        "name": _title(data) or f"TMDB movie {tmdb_id}",
         "external_id": f"tmdb_movie_{data['id']}",
         "poster_path": _poster_url(data.get("poster_path")),
         "release_date": data.get("release_date") or None,
-        "genres": _names(data.get("genres")),
+        "genres": _genres(data),
         "collection": collection.get("name"),
         "directors": _names([c for c in crew if c.get("job") == "Director"]),
         "production_companies": _names(data.get("production_companies")),
@@ -115,17 +150,18 @@ def _show_runtime(tmdb_id: int, season_numbers: list[int]) -> int | None:
     return total
 
 
-def _tv_details(tmdb_id: int, include_original_title: bool) -> dict[str, Any]:
+def _tv_details(tmdb_id: int, include_original_title: bool, language: Language) -> dict[str, Any]:
     """Return display-ready metadata for a TMDB TV show."""
-    data = _get_tmdb(TMDB_TV_DETAILS_URL.format(tmdb_id=tmdb_id), {})
-    seasons = _season_summaries(data.get("seasons"))
+    params = {} if language == "en" else {"append_to_response": "translations"}
+    data = _get_tmdb(TMDB_TV_DETAILS_URL.format(tmdb_id=tmdb_id), _in_language(params, language))
+    seasons = _season_summaries(data.get("seasons"), language)
     details = {
-        "name": data.get("name") or f"TMDB show {tmdb_id}",
+        "name": _title(data) or f"TMDB show {tmdb_id}",
         "external_id": f"tmdb_tv_{data['id']}",
         "poster_path": _poster_url(data.get("poster_path")),
         "first_air_date": data.get("first_air_date") or None,
         "last_air_date": data.get("last_air_date") or None,
-        "genres": _names(data.get("genres")),
+        "genres": _genres(data),
         "created_by": _names(data.get("created_by")),
         "production_companies": _names(data.get("production_companies")),
         "number_of_seasons": data.get("number_of_seasons"),
@@ -138,16 +174,16 @@ def _tv_details(tmdb_id: int, include_original_title: bool) -> dict[str, Any]:
     return details
 
 
-def _season_name(season: dict[str, Any], season_number: int) -> str:
-    return season.get("name") or f"Season {season_number}"
+def _season_name(season: dict[str, Any], season_number: int, language: Language) -> str:
+    return season.get("name") or f"{'Staffel' if language == 'de' else 'Season'} {season_number}"
 
 
-def _season_summaries(seasons: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+def _season_summaries(seasons: list[dict[str, Any]] | None, language: Language = "en") -> list[dict[str, Any]]:
     """List a show's regular seasons; season 0 holds TMDB "Specials" and is skipped."""
     return [
         {
             "season_number": season["season_number"],
-            "name": _season_name(season, season["season_number"]),
+            "name": _season_name(season, season["season_number"], language),
             "poster_path": _poster_url(season.get("poster_path")),
             "air_date": season.get("air_date") or None,
             "episode_count": season.get("episode_count"),
@@ -219,7 +255,7 @@ def fetch_streaming(tmdb_id: int, is_movie: bool) -> dict[str, Any]:
     }
 
 
-def fetch_season(tmdb_id: int, season_number: int) -> dict[str, Any]:
+def fetch_season(tmdb_id: int, season_number: int, language: Language = "en") -> dict[str, Any]:
     """Return display-ready metadata for one season of a TMDB TV show."""
     if tmdb_id < 1 or season_number < 1:
         raise ValueError("TMDB ID and season number must be positive")
@@ -227,7 +263,7 @@ def fetch_season(tmdb_id: int, season_number: int) -> dict[str, Any]:
     try:
         data = _get_tmdb(
             TMDB_TV_SEASON_URL.format(tmdb_id=tmdb_id, season_number=season_number),
-            {},
+            _in_language({}, language),
         )
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
@@ -240,7 +276,7 @@ def fetch_season(tmdb_id: int, season_number: int) -> dict[str, Any]:
     episode_dates = [ep["air_date"] for ep in episodes if ep.get("air_date")]
     return {
         "season_number": season_number,
-        "name": _season_name(data, season_number),
+        "name": _season_name(data, season_number, language),
         "external_id": f"tmdb_tv_{tmdb_id}_s{season_number}",
         "poster_path": _poster_url(data.get("poster_path")),
         "air_date": data.get("air_date") or (min(episode_dates) if episode_dates else None),
@@ -326,7 +362,7 @@ def _search_all(url: str, requests: list[dict[str, Any]]) -> tuple[list[dict[str
     return hits, errors
 
 
-def lookup_titles(name: str, media_type: MediaType) -> list[dict[str, Any]]:
+def lookup_titles(name: str, media_type: MediaType, language: Language = "en") -> list[dict[str, Any]]:
     """Matches for a title that is still being typed, best fit first; retries with other spaces if TMDB finds little."""
     trimmed = name.strip()
     if not trimmed:
@@ -335,7 +371,8 @@ def lookup_titles(name: str, media_type: MediaType) -> list[dict[str, Any]]:
 
     is_movie = media_type == "Movie"
     url = TMDB_SEARCH_MOVIE_URL if is_movie else TMDB_SEARCH_TV_URL
-    pages = [{"query": trimmed, "page": page} for page in range(1, LOOKUP_PAGES + 1)]
+    english_pages = [{"query": trimmed, "page": page} for page in range(1, LOOKUP_PAGES + 1)]
+    pages = [_in_language(params, language) for params in english_pages]
     hits, errors = _search_all(url, pages)
     if len(errors) == len(pages):
         raise errors[0]
@@ -348,10 +385,16 @@ def lookup_titles(name: str, media_type: MediaType) -> list[dict[str, Any]]:
     if len(hits) < FEW_RESULTS and not any(fit(item) == EXACT for item in hits):
         spellings = [" ".join(words) for words in spacing_variants(raw_words(trimmed))][:LOOKUP_RESPELLINGS]
         if spellings:
-            respelled, _ = _search_all(url, [{"query": spelling, "page": 1} for spelling in spellings])
+            respelled, _ = _search_all(
+                url, [_in_language({"query": spelling, "page": 1}, language) for spelling in spellings]
+            )
             hits += [item for item in respelled if fit(item)]
 
     unique = {item["id"]: item for item in hits}
+    if language != "en" and any(_is_foreign(item) for item in unique.values()):
+        for english in _search_all(url, english_pages)[0]:
+            if _is_foreign(unique.get(english["id"], {"name": "known"})):
+                unique[english["id"]] = english
     # Hits that only fit by a translated title keep TMDB's order below the visible matches.
     ranked = sorted(unique.values(), key=lambda item: (
         -fit(item), -(item.get("popularity") or 0) if fit(item) else 0
@@ -359,7 +402,7 @@ def lookup_titles(name: str, media_type: MediaType) -> list[dict[str, Any]]:
     return [_search_item(item, trimmed, is_movie) for item in ranked]
 
 
-def fetch_title_by_id(tmdb_id: int, media_type: MediaType) -> dict[str, Any]:
+def fetch_title_by_id(tmdb_id: int, media_type: MediaType, language: Language = "en") -> dict[str, Any]:
     """Return a selected title's poster and display-ready metadata from TMDB."""
     if tmdb_id < 1:
         raise ValueError("TMDB ID must be positive")
@@ -367,8 +410,8 @@ def fetch_title_by_id(tmdb_id: int, media_type: MediaType) -> dict[str, Any]:
 
     try:
         if media_type == "Movie":
-            return _movie_details(tmdb_id)
-        return _tv_details(tmdb_id, include_original_title=media_type == "Anime")
+            return _movie_details(tmdb_id, language)
+        return _tv_details(tmdb_id, include_original_title=media_type == "Anime", language=language)
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
             raise LookupError(f"No TMDB title found with ID {tmdb_id}") from e

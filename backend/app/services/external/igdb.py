@@ -64,7 +64,8 @@ def get_access_token() -> str:
     client_id, client_secret = _require_credentials()
     response = httpx.post(
         TWITCH_TOKEN_URL,
-        params={
+        # Not params: httpx puts the URL into its error texts, and those reach users and logs.
+        data={
             "client_id": client_id,
             "client_secret": client_secret,
             "grant_type": "client_credentials",

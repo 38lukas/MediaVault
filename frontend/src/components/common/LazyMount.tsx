@@ -34,11 +34,13 @@ interface LazyMountProps {
   eager?: boolean;
   // Placeholder width / height ratio, so the layout does not jump when the content mounts.
   aspectRatio?: string;
+  // Fixed height instead of the ratio.
+  height?: { xs: number; md: number };
 }
 
 // Renders its children only once they are near the viewport; until then a same-sized placeholder keeps the
 // layout. Once mounted, the content stays mounted.
-export function LazyMount({ children, eager = false, aspectRatio = '2 / 3' }: LazyMountProps) {
+export function LazyMount({ children, eager = false, aspectRatio = '2 / 3', height }: LazyMountProps) {
   const [visible, setVisible] = useState(eager || typeof IntersectionObserver === 'undefined');
   const ref = useRef<HTMLDivElement>(null);
 
@@ -59,7 +61,7 @@ export function LazyMount({ children, eager = false, aspectRatio = '2 / 3' }: La
   return (
     <Box
       ref={ref}
-      sx={{ width: '100%', aspectRatio, borderRadius: 2, backgroundColor: palette.paper, opacity: 0.4 }}
+      sx={{ width: '100%', ...(height ? { height } : { aspectRatio }), borderRadius: 2, backgroundColor: palette.paper, opacity: 0.4 }}
     />
   );
 }

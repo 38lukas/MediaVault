@@ -1,9 +1,10 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
+from pydantic import TypeAdapter
 from sqlalchemy.exc import IntegrityError
 
-from app import models
+from app import models, schemas
 from tests.fakes import add_entry, add_user, headers
 
 NEW_ENTRY = {
@@ -193,3 +194,59 @@ def test_too_large_playtime_is_rejected(client, db):
     add_user(db, "alice")
     body = {"title": "A", "media_type": "Game", "status": "Playing", "external_id": "igdb_1", "playtime": 3_000_000_000}
     assert client.post("/api/entries", json=body, headers=headers("alice")).status_code == 422
+
+
+def test_an_old_entry_over_the_limits_can_still_be_edited(client, db):
+    setup_users(db)
+    long_title = "x" * 3000
+    entry = add_entry(db, "alice", title=long_title)
+    assert client.get("/api/entries", headers=headers("alice")).status_code == 200
+    body = {**NEW_ENTRY, "title": long_title}
+    assert client.put(f"/api/entries/{entry.id}", json=body, headers=headers("alice")).status_code == 200
+    body["title"] += "x"
+    response = client.put(f"/api/entries/{entry.id}", json=body, headers=headers("alice"))
+    assert (response.status_code, response.json()["detail"]) == (422, "Too long or out of range: title")
+
+
+def test_library_answers_the_same_bytes_as_the_response_schema(client, db):
+    """The library skips the schema for speed; a field added there must show up here too."""
+    setup_users(db)
+    day = date(2025, 4, 2)
+    add_entry(
+        db, "alice", rating=0, notes="  good ", genres=["RPG", "Ä"], played_dates=[date(2025, 4, 5), day],
+        rewatch_dates=[date(2025, 4, 5), date(2025, 1, 1)], played_minutes={"2025-04-02": 90, "2025-01-01": 5},
+        started_at=datetime(2025, 4, 1, tzinfo=timezone.utc), updated_at=datetime(2025, 4, 6, 1, 2, 3, 4, timezone.utc),
+        is_favorite=True, hide_season_name=False,
+    )
+    add_entry(db, "alice", media_type="Book", status="Read", external_id="openlibrary_1", is_favorite=False, hide_season_name=False)
+    schema = TypeAdapter(list[schemas.MediaEntryResponse])
+    expected = schema.dump_json(schema.validate_python(db.rows(models.MediaEntry)))
+    response = client.get("/api/entries", headers=headers("alice"))
+    assert response.content == expected
+    entry = response.json()[0]
+    assert entry["played_dates"] == ["2025-04-01", "2025-04-02", "2025-04-05"]
+    assert (entry["rating"], entry["notes"], entry["played_minutes"]) == (None, "good", {"2025-04-02": 90})
+
+
+def test_one_odd_row_does_not_break_the_library(client, db):
+    setup_users(db)
+    odd = {"media_type": "Book", "status": "Read", "played_dates": [date(2025, 1, 1)]}
+    add_entry(db, "alice", title="Fine")
+    add_entry(db, "alice", **odd, number_of_rewatches=2, playtime=5, played_minutes={"2025-01-01": 9999, "soon": 1})
+    assert client.get("/api/profile/stats", headers=headers("alice")).status_code == 200
+    add_entry(db, "alice", **odd, watched_episodes=["?"], episodes_adjustment=10**6)
+    response = client.get("/api/entries", headers=headers("alice"))
+    assert response.status_code == 200
+    assert [e["title"] for e in response.json()] == ["Fine", "Some Game", "Some Game"]
+    # Writing the same values stays forbidden.
+    body = {**NEW_ENTRY, "media_type": "Book", "status": "Read", "number_of_rewatches": 2}
+    assert client.post("/api/entries", json=body, headers=headers("alice")).status_code == 422
+
+
+def test_update_with_the_id_in_the_body(client, db):
+    setup_users(db)
+    mine, other = add_entry(db, "alice"), add_entry(db, "bob")
+    response = client.put("/api/entries", json={**NEW_ENTRY, "id": mine.id}, headers=headers("alice"))
+    assert response.status_code == 200 and response.json()["id"] == mine.id and mine.title == "Hades"
+    assert client.put("/api/entries", json={**NEW_ENTRY, "id": other.id}, headers=headers("alice")).status_code == 404
+    assert client.put("/api/entries", json=NEW_ENTRY, headers=headers("alice")).status_code == 422

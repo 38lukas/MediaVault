@@ -1,16 +1,23 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import {
+  MEDIA_TYPES,
   STATUSES_BY_TYPE,
   countsAsFinished,
   isGameType,
   isMediaType,
+  matchesTypeFilter,
   supportsRewatches,
   unifiedStatusLabel,
   type MediaItem,
   type MediaType,
+  type OwnSettings,
 } from '@/types/media';
 import { toDateKey } from '@/utils/calendar';
 import { toDateInputValue, toIsoDateOrNull } from '@/utils/date';
+import { playtimeAfterLog, sumMinutes } from '@/utils/playtime';
+import { entriesEndpoints } from '../api/entriesEndpoints';
+import { userEndpoints } from '../api/userEndpoints';
+import type { AppDispatch, RootState } from '../store';
 import { clearUsername } from './authSlice';
 import type {
   IgdbGameLookup,
@@ -80,6 +87,11 @@ interface MediaModalState {
   openedForm: MediaForm;
   // End date filled in by picking a finished status, until the user changes it.
   autoFinish: { day: string; addedToJournal: boolean } | null;
+  // The form before the type changed to another kind, so changing back brings its details back.
+  beforeTypeChange: { form: MediaForm; status: string } | null;
+  // Playtime as opened or typed, with the journal minutes of that moment: later changes to the journal are added
+  // to it as one difference, so typing a day's time digit by digit cannot distort the total.
+  playtimeBase: { playtime: number | null; logged: number };
   // IGDB / TMDB / Open Library search result picked, and whether its details are still loading.
   lookupSelected: boolean;
   lookupLoading: boolean;
@@ -94,6 +106,8 @@ const initialState: MediaModalState = {
   form: INITIAL_MEDIA_FORM,
   openedForm: INITIAL_MEDIA_FORM,
   autoFinish: null,
+  beforeTypeChange: null,
+  playtimeBase: { playtime: null, logged: 0 },
   lookupSelected: false,
   lookupLoading: false,
   fetchError: null,
@@ -158,12 +172,16 @@ function syncMilestoneDates(form: MediaForm) {
 }
 
 // Takes a day that is no longer a start / finish date out of the journal, unless it was already logged
-// when the entry was opened or carries data of its own.
+// when the entry was opened or carries data of its own. A saved start / finish day always counts as logged,
+// so it goes too once it lies outside the corrected dates.
 function dropMilestoneDay({ form, openedForm }: MediaModalState, day: string) {
+  const wasMilestone = day === openedForm.startedAt || day === openedForm.finishedAt;
+  const isOutside =
+    (form.startedAt !== '' && day < form.startedAt) || (form.finishedAt !== '' && day > form.finishedAt);
   if (
     day !== form.startedAt &&
     day !== form.finishedAt &&
-    !openedForm.playedDates.includes(day) &&
+    (!openedForm.playedDates.includes(day) || (wasMilestone && isOutside)) &&
     !form.rewatchDates.includes(day) &&
     !form.playedMinutes[day] &&
     !form.watchedEpisodes[day]
@@ -172,9 +190,35 @@ function dropMilestoneDay({ form, openedForm }: MediaModalState, day: string) {
   }
 }
 
-// Switches the status. A finished one fills a missing end date with today; leaving it takes that back.
+// Playtime entered in the form, null while both fields are empty.
+export function formPlaytime(form: Pick<MediaForm, 'playtimeHours' | 'playtimeMinutes'>): number | null {
+  if (form.playtimeHours === '' && form.playtimeMinutes === '') return null;
+  return Number(form.playtimeHours || 0) * 60 + Number(form.playtimeMinutes || 0);
+}
+
+function playtimeFields(playtime: number | null | undefined) {
+  return {
+    playtimeHours: playtime == null ? '' : String(Math.floor(playtime / 60)),
+    playtimeMinutes: playtime == null ? '' : String(playtime % 60),
+  };
+}
+
+function playtimeBaseOf(form: MediaForm): MediaModalState['playtimeBase'] {
+  return { playtime: formPlaytime(form), logged: sumMinutes(form.playedMinutes) };
+}
+
+// The playtime follows the minutes logged in the journal, unless Steam keeps it.
+function syncPlaytime({ form, editingItem, playtimeBase }: MediaModalState) {
+  if (editingItem?.playtime_synced) return;
+  Object.assign(
+    form,
+    playtimeFields(playtimeAfterLog(playtimeBase.playtime, playtimeBase.logged, sumMinutes(form.playedMinutes))),
+  );
+}
+
+// Switches the status. A finished one fills a missing end date with today (fillEnd); leaving it takes that back.
 // Going back to an active or planned one also drops an end date entered since the entry was opened.
-function applyStatus(state: MediaModalState, status: string, today: string) {
+function applyStatus(state: MediaModalState, status: string, today: string, fillEnd: boolean) {
   const { form, openedForm, autoFinish } = state;
   form.status = status;
   const finished = unifiedStatusLabel(status) === 'Finished';
@@ -192,7 +236,7 @@ function applyStatus(state: MediaModalState, status: string, today: string) {
     const entered = form.finishedAt;
     form.finishedAt = openedForm.finishedAt;
     dropMilestoneDay(state, entered);
-  } else if (finished && !form.finishedAt && status !== openedForm.status) {
+  } else if (fillEnd && finished && !form.finishedAt && status !== openedForm.status) {
     state.autoFinish = { day: today, addedToJournal: !form.playedDates.includes(today) };
     form.finishedAt = today;
     syncMilestoneDates(form);
@@ -209,8 +253,7 @@ function formFromItem(item: MediaItem): MediaForm {
     title: item.title,
     mediaType,
     status: statuses.includes(item.status) ? item.status : statuses[0],
-    playtimeHours: item.playtime == null ? '' : String(Math.floor(item.playtime / 60)),
-    playtimeMinutes: item.playtime == null ? '' : String(item.playtime % 60),
+    ...playtimeFields(item.playtime),
     releaseDate: item.release_date ?? '',
     platforms: item.platforms ?? [],
     franchises: item.franchises ?? [],
@@ -248,6 +291,27 @@ function formFromItem(item: MediaItem): MediaForm {
   };
 }
 
+// Game/DLC and Series/Anime share their details.
+function isSameKind(a: MediaType, b: MediaType): boolean {
+  return a === b || (isGameType(a) && isGameType(b)) || (isShowType(a) && isShowType(b));
+}
+
+// Form fields that belong to one kind of media and are lost when the type changes to another.
+function kindFields(form: MediaForm): Partial<MediaForm> {
+  const kept: Partial<MediaForm> = {
+    posterUrl: form.posterUrl,
+    externalId: form.externalId,
+    playtimeHours: form.playtimeHours,
+    playtimeMinutes: form.playtimeMinutes,
+    playedMinutes: form.playedMinutes,
+    watchedEpisodes: form.watchedEpisodes,
+    episodesAdjustment: form.episodesAdjustment,
+    rewatchCount: form.rewatchCount,
+  };
+  const details = Object.keys(METADATA_FIELDS_RESET) as (keyof typeof METADATA_FIELDS_RESET)[];
+  return Object.assign(kept, Object.fromEntries(details.map((key) => [key, form[key]])));
+}
+
 // Prefers the fetched external id unless the user typed a custom one.
 function pickExternalId(current: string, fetched: string): string {
   return !current.trim() || /^(manual|igdb|tmdb|openlibrary)_/.test(current) ? fetched : current;
@@ -258,10 +322,11 @@ const mediaModalSlice = createSlice({
   name: 'mediaModal',
   initialState,
   reducers: {
-    openCreateMediaModal(state) {
-      return { ...initialState, isOpen: true, openId: state.openId + 1 };
+    createOpened(state, action: PayloadAction<Pick<MediaForm, 'mediaType' | 'status'>>) {
+      const form = { ...INITIAL_MEDIA_FORM, ...action.payload };
+      return { ...initialState, isOpen: true, openId: state.openId + 1, form, openedForm: form };
     },
-    openEditMediaModal(state, action: PayloadAction<MediaItem>) {
+    editOpened(state, action: PayloadAction<MediaItem>) {
       const form = formFromItem(action.payload);
       return {
         ...initialState,
@@ -270,6 +335,7 @@ const mediaModalSlice = createSlice({
         editingItem: action.payload,
         form,
         openedForm: form,
+        playtimeBase: playtimeBaseOf(form),
       };
     },
     closeMediaModal(state) {
@@ -282,15 +348,21 @@ const mediaModalSlice = createSlice({
     patchForm(state, action: PayloadAction<Partial<MediaForm>>) {
       Object.assign(state.form, action.payload);
       if ('finishedAt' in action.payload) state.autoFinish = null;
+      if ('playtimeHours' in action.payload || 'playtimeMinutes' in action.payload) {
+        state.playtimeBase = playtimeBaseOf(state.form);
+      }
       if ('startedAt' in action.payload || 'finishedAt' in action.payload) {
         syncMilestoneDates(state.form);
       }
     },
     setStatus: {
-      reducer(state, action: PayloadAction<{ status: string; today: string }>) {
-        applyStatus(state, action.payload.status, action.payload.today);
+      reducer(state, action: PayloadAction<{ status: string; today: string; fillEnd: boolean }>) {
+        applyStatus(state, action.payload.status, action.payload.today, action.payload.fillEnd);
       },
-      prepare: (status: string) => ({ payload: { status, today: toDateKey(new Date()) } }),
+      // fillEnd: the user's setting to fill in the end date of a finished title.
+      prepare: (status: string, fillEnd: boolean) => ({
+        payload: { status, today: toDateKey(new Date()), fillEnd },
+      }),
     },
     // Start / finish day from a date field. The day it replaces leaves the journal again.
     setMilestone(
@@ -308,12 +380,12 @@ const mediaModalSlice = createSlice({
     setMediaType(state, action: PayloadAction<MediaType>) {
       const type = action.payload;
       const form = state.form;
+      const statuses = STATUSES_BY_TYPE[type];
+      const sameKind = isSameKind(type, form.mediaType);
+      const previousStatus = form.status;
       if (type !== form.mediaType) {
-        // Game/DLC and Series/Anime share their details, so switching between them keeps everything.
-        const sameKind =
-          (isGameType(type) && isGameType(form.mediaType)) ||
-          (isShowType(type) && isShowType(form.mediaType));
         if (!sameKind) {
+          state.beforeTypeChange ??= { form: { ...form }, status: form.status };
           Object.assign(form, METADATA_FIELDS_RESET);
           form.externalId = form.externalId.replace(/^(tmdb_tv_\d+)_s\d+$/, '$1');
         }
@@ -330,10 +402,34 @@ const mediaModalSlice = createSlice({
         form.episodesAdjustment = 0;
       }
       if (!supportsRewatches(type)) form.rewatchCount = 0;
-      const statuses = STATUSES_BY_TYPE[type];
-      // The first status is always an active one, so no end date is filled in here.
-      if (!statuses.includes(form.status)) applyStatus(state, statuses[0], '');
+      if (!statuses.includes(form.status)) {
+        const label = unifiedStatusLabel(form.status);
+        const match = statuses.find((status) => unifiedStatusLabel(status) === label);
+        // Without a match it is the first status, always an active one, so no end date is filled in here.
+        if (match) form.status = match;
+        else applyStatus(state, statuses[0], '', false);
+      }
       form.mediaType = type;
+      state.playtimeBase = playtimeBaseOf(form);
+
+      const before = state.beforeTypeChange;
+      if (!before || sameKind) return;
+      const statusUntouched = before.status === previousStatus || before.form.status === previousStatus;
+      if (form.title !== before.form.title) {
+        // Another title was entered meanwhile; the old details do not belong to it.
+        state.beforeTypeChange = null;
+      } else if (isSameKind(type, before.form.mediaType)) {
+        Object.assign(form, kindFields(before.form));
+        state.playtimeBase = playtimeBaseOf(form);
+        if (statusUntouched && statuses.includes(before.form.status)) {
+          form.status = before.form.status;
+          form.finishedAt ||= before.form.finishedAt;
+          syncMilestoneDates(form);
+        }
+        state.beforeTypeChange = null;
+      } else if (statusUntouched) {
+        before.status = form.status;
+      }
     },
     setFetchError(state, action: PayloadAction<string | null>) {
       state.fetchError = action.payload;
@@ -431,6 +527,7 @@ const mediaModalSlice = createSlice({
         state.form.rewatchDates = state.form.rewatchDates.filter((day) => day !== key);
         delete state.form.playedMinutes[key];
         delete state.form.watchedEpisodes[key];
+        syncPlaytime(state);
       } else {
         dates.push(key);
         dates.sort();
@@ -440,11 +537,14 @@ const mediaModalSlice = createSlice({
       const { key, minutes } = action.payload;
       if (minutes) state.form.playedMinutes[key] = minutes;
       else delete state.form.playedMinutes[key];
+      if (minutes) state.form.playedDates = withPlayedDates(state.form.playedDates, key);
+      syncPlaytime(state);
     },
     setWatchedEpisodes(state, action: PayloadAction<{ key: string; episodes: number }>) {
       const { key, episodes } = action.payload;
       if (episodes) state.form.watchedEpisodes[key] = episodes;
       else delete state.form.watchedEpisodes[key];
+      if (episodes) state.form.playedDates = withPlayedDates(state.form.playedDates, key);
     },
     toggleRewatchDate(state, action: PayloadAction<string>) {
       const key = action.payload;
@@ -467,8 +567,6 @@ const mediaModalSlice = createSlice({
 });
 
 export const {
-  openCreateMediaModal,
-  openEditMediaModal,
   closeMediaModal,
   setMediaModalTab,
   patchForm,
@@ -487,5 +585,30 @@ export const {
   setWatchedEpisodes,
   toggleRewatchDate,
 } = mediaModalSlice.actions;
+
+const { createOpened, editOpened } = mediaModalSlice.actions;
+
+// The media types offered for new entries: all but those the user switched off.
+export function offeredMediaTypes(hidden: OwnSettings['hidden_media_types']): MediaType[] {
+  return MEDIA_TYPES.filter((type) => !hidden?.some((filter) => matchesTypeFilter(type, filter)));
+}
+
+// Opens the dialog for a new entry, with the type and status the user's settings ask for.
+export const openCreateMediaModal = () => (dispatch: AppDispatch, getState: () => RootState) => {
+  const { data: settings } = userEndpoints.endpoints.getOwnSettings.select()(getState());
+  const mediaType = offeredMediaTypes(settings?.hidden_media_types ?? null)[0] ?? 'Game';
+  const wanted = settings?.new_entry_status === 'planned' ? 'Queue' : 'Active';
+  const statuses = STATUSES_BY_TYPE[mediaType];
+  const status = statuses.find((option) => unifiedStatusLabel(option) === wanted) ?? statuses[0];
+  dispatch(createOpened({ mediaType, status }));
+};
+
+// Opens an entry. Lists and the profile hold copies that are reloaded a moment after a save, so the library's
+// version is used when it is as new.
+export const openEditMediaModal = (item: MediaItem) => (dispatch: AppDispatch, getState: () => RootState) => {
+  const { data } = entriesEndpoints.endpoints.getMediaEntries.select()(getState());
+  const saved = data?.find((entry) => entry.id === item.id);
+  dispatch(editOpened(saved && (saved.updated_at ?? '') >= (item.updated_at ?? '') ? saved : item));
+};
 
 export default mediaModalSlice.reducer;

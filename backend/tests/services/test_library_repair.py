@@ -43,7 +43,7 @@ def test_classify_id_only_gap_and_whole_show_needs_seasons():
 
 
 def test_preview_by_id_fills_only_empty_fields(monkeypatch):
-    monkeypatch.setattr(repair.tmdb, "fetch_title_by_id", lambda tmdb_id, media_type: {
+    monkeypatch.setattr(repair.tmdb, "fetch_title_by_id", lambda tmdb_id, media_type, language: {
         "name": "Up", "external_id": f"tmdb_movie_{tmdb_id}", "poster_path": "/new.jpg",
         "release_date": "2009-05-29", "genres": ["Family"], "collection": None,
         "directors": ["Pete Docter"], "production_companies": [], "runtime": 96,
@@ -62,7 +62,7 @@ def test_preview_by_name_prefers_year_and_fetches_season(monkeypatch):
         {"id": 1, "name": "Dune", "release_date": "1984-12-14"},
         {"id": 2, "name": "Dune", "release_date": "2021-09-15"},
     ])
-    monkeypatch.setattr(repair.tmdb, "fetch_title_by_id", lambda tmdb_id, media_type: {
+    monkeypatch.setattr(repair.tmdb, "fetch_title_by_id", lambda tmdb_id, media_type, language: {
         "name": "Dune", "external_id": f"tmdb_movie_{tmdb_id}", "release_date": "2021-09-15",
     })
     result = repair.preview_entry(entry(title="Dune", external_id="manual_1",
@@ -70,10 +70,10 @@ def test_preview_by_name_prefers_year_and_fetches_season(monkeypatch):
     assert result["matched_by"] == "name" and result["external_id"] == "tmdb_movie_2"
 
     monkeypatch.setattr(repair.tmdb, "search_titles_by_name", lambda *a, **k: [{"id": 7, "name": "Show"}])
-    monkeypatch.setattr(repair.tmdb, "fetch_title_by_id", lambda tmdb_id, media_type: {
+    monkeypatch.setattr(repair.tmdb, "fetch_title_by_id", lambda tmdb_id, media_type, language: {
         "name": "Show", "external_id": "tmdb_tv_7", "number_of_seasons": 3, "total_runtime": 900,
     })
-    monkeypatch.setattr(repair.tmdb, "fetch_season", lambda tmdb_id, number: {
+    monkeypatch.setattr(repair.tmdb, "fetch_season", lambda tmdb_id, number, language: {
         "name": "Season 2", "external_id": f"tmdb_tv_{tmdb_id}_s{number}", "episode_count": 8,
         "total_runtime": 400, "air_date": "2022-01-01",
     })
@@ -108,3 +108,8 @@ def test_apply_never_overwrites_and_checks_ids():
     season = entry(media_type="Series", external_id="manual_2", season_number=2)
     assert repair.apply_fills(season, "tmdb_tv_7_s1", {}) == []
     assert repair.apply_fills(season, "tmdb_tv_7_s2", {}) == ["external_id"]
+
+
+def test_endless_id_counts_as_no_id():
+    assert repair.parse_provider_id(repair.MediaType.MOVIE, "tmdb_movie_" + "9" * 5000) is None
+    assert repair.parse_provider_id(repair.MediaType.MOVIE, "tmdb_movie_603") == (603,)

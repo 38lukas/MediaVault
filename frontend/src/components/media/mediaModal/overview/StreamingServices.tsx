@@ -11,13 +11,15 @@ import { PILL_RADIUS } from '@/lib/theme';
 import { useGetTitleStreamingQuery } from '@/redux/api';
 import { libraryEndpoints } from '@/redux/api/libraryEndpoints';
 import { useAppSelector } from '@/redux/hooks';
-import type { StreamingInfo } from '@/types/streaming';
+import type { StreamingInfo, StreamingService } from '@/types/streaming';
+import { useOwnSettings } from '@/lib/useOwnSettings';
 import { streamingKey } from '@/utils/streaming';
+import { quietLineSx } from './quietLine';
 
 const LOGOS_SHOWN = 4;
 
 // Services that stream the movie or show right now: one quiet line with their logos, which unfolds
-// to links to TMDB's page. Titles that are nowhere to be found show nothing.
+// to links to TMDB's page. The user's own services come first, the others only show unfolded. Titles that are nowhere to be found show nothing.
 export function StreamingServices() {
   const key = useAppSelector((state) => streamingKey(state.mediaModal.form.mediaType, state.mediaModal.form.externalId));
   // The library has usually loaded it already; then the line is there from the first frame.
@@ -34,10 +36,15 @@ export function StreamingServices() {
   );
 }
 
-function ServicesLine({ info: { services, link } }: { info: StreamingInfo }) {
+function ServicesLine({ info: { services: all, link } }: { info: StreamingInfo }) {
   const t = useT();
   const id = useId();
   const [expanded, setExpanded] = useState(false);
+  const { streaming_services: chosen } = useOwnSettings();
+  // By name: the same service has another id when only its ad tier offers a title.
+  const isOwn = (service: StreamingService) => !chosen?.length || chosen.includes(service.name);
+  const own = all.filter(isOwn);
+  const services = [...own, ...all.filter((service) => !isOwn(service))];
   if (services.length === 0) {
     return (
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -45,7 +52,8 @@ function ServicesLine({ info: { services, link } }: { info: StreamingInfo }) {
       </Typography>
     );
   }
-  const hiddenCount = services.length - LOGOS_SHOWN;
+  const shown = own.slice(0, LOGOS_SHOWN);
+  const hiddenCount = services.length - shown.length;
 
   return (
     <Box>
@@ -56,20 +64,12 @@ function ServicesLine({ info: { services, link } }: { info: StreamingInfo }) {
         aria-controls={expanded ? id : undefined}
         aria-label={`${t('modal.streaming')}: ${services.map((service) => service.name).join(', ')}`}
         onClick={() => setExpanded((current) => !current)}
-        sx={{
-          gap: 0.75,
-          minHeight: { xs: 40, sm: 28 },
-          borderRadius: 1,
-          color: 'text.secondary',
-          transition: 'color 150ms',
-          '&:hover': { color: palette.textOnDark },
-          '&.Mui-focusVisible': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 },
-        }}
+        sx={quietLineSx}
       >
         <Typography component="span" variant="caption" sx={{ fontWeight: 600, mr: 0.25 }}>
           {t('modal.streaming')}
         </Typography>
-        {services.slice(0, LOGOS_SHOWN).map((service) =>
+        {shown.map((service) =>
           service.logo ? (
             <ServiceLogo key={service.id} service={service} size={18} />
           ) : (
@@ -80,7 +80,7 @@ function ServicesLine({ info: { services, link } }: { info: StreamingInfo }) {
         )}
         {hiddenCount > 0 && (
           <Typography component="span" variant="caption">
-            +{hiddenCount}
+            {shown.length > 0 ? `+${hiddenCount}` : t('modal.streamingOthers')}
           </Typography>
         )}
         <ExpandMoreIcon
@@ -108,8 +108,8 @@ function ServicesLine({ info: { services, link } }: { info: StreamingInfo }) {
                   pr: 1.5,
                   borderRadius: `${PILL_RADIUS}px`,
                   border: `1px solid ${palette.borderMuted}`,
-                  backgroundColor: palette.fieldBg,
-                  color: palette.textOnDark,
+                  backgroundColor: isOwn(service) ? palette.fieldBg : 'transparent',
+                  color: isOwn(service) ? palette.textOnDark : 'text.secondary',
                   fontSize: '0.8125rem',
                   fontWeight: 600,
                   textDecoration: 'none',

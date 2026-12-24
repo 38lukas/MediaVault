@@ -1,7 +1,7 @@
 """In-memory stand-in for a SQLAlchemy Session, for route tests.
 
 Supports only what the routers use: query() on models or model columns, inner join(),
-filter() with ==, !=, <, >, in_ and and_, order_by() with asc/desc, first/all/count,
+filter() with ==, !=, <, >, in_, and_ and lower(), order_by() with asc/desc, first/all/count,
 bulk delete()/update(), plus add/delete/commit/flush/refresh/rollback. Database-side
 behaviour (constraints, cascades, ARRAY semantics) is not simulated.
 """
@@ -15,7 +15,7 @@ from typing import Any
 
 import bcrypt
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy.sql import operators
+from sqlalchemy.sql import functions, operators
 from sqlalchemy.sql.elements import BinaryExpression, BindParameter, BooleanClauseList, False_, Null, UnaryExpression
 
 from app import models
@@ -43,6 +43,8 @@ def _value(expr: Any, row: Row) -> Any:
         return False
     if isinstance(expr, Null):
         return None
+    if isinstance(expr, functions.Function) and expr.name == "lower":
+        return _value(next(iter(expr.clauses)), row).lower()
     if hasattr(expr, "table") and hasattr(expr, "key"):  # a Column
         obj = row.get(expr.table.name)
         return None if obj is None else getattr(obj, expr.key)
@@ -100,7 +102,7 @@ class FakeQuery:
             rows.sort(key=lambda row: _value(column, row), reverse=descending)
         return self._with(rows)
 
-    def with_for_update(self) -> "FakeQuery":
+    def with_for_update(self, **options: Any) -> "FakeQuery":
         return self
 
     def _project(self, row: Row) -> Any:
@@ -118,6 +120,10 @@ class FakeQuery:
 
     def first(self) -> Any:
         return self._project(self.rows[0]) if self.rows else None
+
+    def one(self) -> Any:
+        (row,) = self.rows
+        return self._project(row)
 
     def count(self) -> int:
         return len(self.rows)
@@ -192,6 +198,7 @@ DEFAULT_PASSWORD_HASH = bcrypt.hashpw(b"pw", bcrypt.gensalt(rounds=4)).decode("a
 
 
 def add_user(db: FakeSession, username: str, password: str = "pw", **fields: Any) -> models.User:
+    fields.setdefault("visible_to", "everyone")  # New accounts start with "mutual"; most tests need no second friendship.
     user = models.User(
         username=username,
         password_hash=DEFAULT_PASSWORD_HASH if password == "pw" else hash_password(password),

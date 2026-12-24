@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.enums import MediaType
-from app.schemas.media import MediaEntryResponse
+from app.schemas.media import EXTERNAL_ID_MAX_LENGTH, TEXT_MAX_LENGTH, MediaEntryResponse
 
 FavoriteCategory = Literal["All", "Game", "Movie", "Series", "Anime", "Book"]
 
@@ -123,10 +123,10 @@ class FavoriteSlotUpdate(BaseModel):
     """Replace or clear one slot in a favorites list. A null title clears the slot."""
 
     category: FavoriteCategory
-    title: str | None = None
+    title: str | None = Field(default=None, max_length=TEXT_MAX_LENGTH)
     media_type: MediaType | None = None
-    external_id: str | None = None
-    poster_path: str | None = None
+    external_id: str | None = Field(default=None, max_length=EXTERNAL_ID_MAX_LENGTH)
+    poster_path: str | None = Field(default=None, max_length=TEXT_MAX_LENGTH)
     is_number_one: bool = False
 
     @model_validator(mode="after")
@@ -163,12 +163,12 @@ class ProfileStatsResponse(BaseModel):
     unrated_count: int
     recent_activity: list[MediaEntryResponse]
     achievements: list[Achievement]
-    achievement_summary: AchievementSummary
+    achievement_summary: AchievementSummary | None  # None when hidden from the viewer.
     favorites: list[FavoriteGroup]
     highlights: ProfileHighlights
     # Entry count per stored status (e.g. {"Playing": 3}); the frontend merges them into library groups.
     status_counts: dict[str, int] = {}
-    # Profile elements this user hid; whoever opens the profile (a friend too) sees it as configured.
+    # Profile elements this user hid. A friend also gets the ones a hidden journal takes along, and their data is empty.
     hidden_sections: list[str] = []
     # Owner's animated header background id, or None for none.
     profile_background: str | None = None
@@ -393,3 +393,65 @@ class SecretUnlockResponse(BaseModel):
     id: str
     new: bool
     rarity: AchievementRarity
+
+
+StatUnit = Literal[
+    "count", "decimal", "percent", "minutes", "days", "months", "years", "year", "date", "stars", "stars_exact",
+    "cents",
+]
+# How the frontend reads the names of a table: a stored title, plain text, or a key it translates.
+StatNames = Literal[
+    "entry", "text", "type", "status", "year", "decade", "month", "year_month", "weekday", "rating", "gap",
+    "rarity", "xp",
+]
+
+
+class StatFigure(BaseModel):
+    """One number of the statistics page. Labels live in the frontend by key."""
+
+    key: str
+    unit: StatUnit
+    value: float | None = None  # Ratings on the stored 1-10 scale; None for a plain date.
+    name: str | None = None  # What the number belongs to, e.g. a genre or the titles of a day.
+    entry_id: int | None = None  # Set when name is a title of the library.
+    start: date | None = None
+    end: date | None = None
+    # Set when the number covers only part of the titles it is about.
+    covered: int | None = None
+    total: int | None = None
+
+
+class StatColumn(BaseModel):
+    key: str
+    unit: StatUnit
+
+
+class StatRow(BaseModel):
+    name: str
+    entry_id: int | None = None
+    values: list[float | None]  # One per column; None where there is too little data.
+
+
+class StatTable(BaseModel):
+    """A ranked or ordered list, e.g. the genres with their number of titles."""
+
+    key: str
+    names: StatNames
+    columns: list[StatColumn]
+    rows: list[StatRow]
+    size: int  # Rows before the list was cut.
+    covered: int | None = None
+    total: int | None = None
+
+
+class StatSection(BaseModel):
+    id: str
+    figures: list[StatFigure]
+    tables: list[StatTable]
+
+
+class LibraryStatsResponse(BaseModel):
+    """Every statistic of the statistics page; empty without any title of the chosen type."""
+
+    sections: list[StatSection]
+    show_library_value: bool  # The value itself comes from its own endpoint, because new prices take seconds.
