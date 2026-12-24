@@ -1,9 +1,31 @@
 'use client';
 
 import { type ElementType, type ReactElement, type ReactNode } from 'react';
-import { Box, Checkbox, Chip, Tooltip, Typography } from '@mui/material';
-import { ErrorOutlineIcon, ImageOutlinedIcon, InfoOutlinedIcon, WarningAmberIcon } from '@/lib/icons';
+import {
+  Box,
+  Checkbox,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  LinearProgress,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import {
+  CloseIcon,
+  CloudDownloadOutlinedIcon,
+  ErrorOutlineIcon,
+  ImageOutlinedIcon,
+  InfoOutlinedIcon,
+  WarningAmberIcon,
+} from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { useCloseOnBack } from '@/lib/useCloseOnBack';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
 import { type LibraryScanItem, type RepairSeverity } from '@/redux/api';
@@ -42,7 +64,7 @@ export function Poster({ src }: { src?: string | null }) {
 }
 
 export interface EntryRowProps {
-  item: LibraryScanItem;
+  item: Pick<LibraryScanItem, 'title' | 'media_type' | 'season_name' | 'poster_path'>;
   checked: boolean;
   disabled?: boolean;
   onToggle?: () => void;
@@ -144,4 +166,89 @@ export function SmallChip({ label, color, icon, tooltip }: { label: string; colo
     />
   );
   return tooltip ? <Tooltip title={tooltip}>{chip}</Tooltip> : chip;
+}
+
+// Dialog for a longer job over many entries: full screen on phones, title with a close button, actions below.
+export function TaskDialog({
+  open,
+  onClose,
+  closeDisabled,
+  icon: Icon,
+  title,
+  actions,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  closeDisabled: boolean;
+  icon: ElementType;
+  title: string;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const fullScreen = useIsMobile();
+  useCloseOnBack(open, onClose);
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="md"
+      fullScreen={fullScreen}
+      slotProps={{
+        paper: {
+          sx: {
+            backgroundImage: 'none',
+            backgroundColor: palette.surface,
+            border: fullScreen ? 'none' : `1px solid ${palette.border}`,
+            borderRadius: fullScreen ? 0 : 3,
+          },
+        },
+      }}
+    >
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pr: 1.5 }}>
+        <Icon sx={{ color: palette.primary }} />
+        <Box component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+          {title}
+        </Box>
+        <IconButton
+          aria-label={t('settings.check.close')}
+          onClick={onClose}
+          disabled={closeDisabled}
+          sx={{ width: 40, height: 40 }}
+        >
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers sx={{ borderColor: palette.border, minHeight: { xs: 0, sm: 320 }, px: { xs: 1.5, sm: 3 } }}>
+        {children}
+      </DialogContent>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, gap: 1, flexWrap: 'wrap', '& > :not(style)': { ml: 0 } }}>
+        {actions}
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+export function FetchProgress({ done, total }: { done: number; total: number }) {
+  const t = useT();
+  return (
+    <Stack spacing={2} sx={{ py: 6, px: { xs: 0, sm: 4 } }}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <CloudDownloadOutlinedIcon sx={{ color: palette.primary }} />
+        <Typography variant="body1" sx={{ fontWeight: 600 }}>
+          {t('settings.check.fetching', { done, total })}
+        </Typography>
+      </Stack>
+      <LinearProgress
+        variant="determinate"
+        value={total ? (done / total) * 100 : 0}
+        sx={{ height: 8, borderRadius: 4 }}
+      />
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {t('settings.check.fetchingHint')}
+      </Typography>
+    </Stack>
+  );
 }

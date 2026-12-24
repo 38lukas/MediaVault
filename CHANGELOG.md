@@ -24,6 +24,8 @@ benannt wird.
 - Profil: „Unbewertet“ bei den Bewertungen zählt geplante Titel (Backlog, Watchlist, Wunschliste) nicht mehr mit.
 - Verlauf unter Einstellungen › Bibliothek: zeigt, was in den letzten 90 Tagen hinzugefügt und gelöscht wurde.
   Gelöschte Titel lassen sich dort mit Bewertung, Notizen, Tagebuch und Listen wiederherstellen.
+- „Vorhandene Titel umstellen“ unter Einstellungen › Bibliothek › Medien: holt die Titel von Filmen, Serien und
+  Anime auf Deutsch oder Englisch, mit Liste vorher. Selbst vergebene Namen bleiben, außer man hakt sie an.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.

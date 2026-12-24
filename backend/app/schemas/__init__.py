@@ -21,6 +21,10 @@ from app.schemas.library import (
     RepairPreviewItem,
     RepairPreviewRequest,
     RepairSkipped,
+    TitleApplyItem,
+    TitleApplyRequest,
+    TitleApplyResponse,
+    TitlePreviewItem,
 )
 from app.schemas.lists import (
     MediaListItemCreate,
@@ -158,6 +162,10 @@ __all__ = [
     "RepairPreviewItem",
     "RepairPreviewRequest",
     "RepairSkipped",
+    "TitleApplyItem",
+    "TitleApplyRequest",
+    "TitleApplyResponse",
+    "TitlePreviewItem",
     "RecapAchievementTier",
     "RecapAchievements",
     "RecapBusiestDay",

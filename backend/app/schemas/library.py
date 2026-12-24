@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.schemas.media import DB_INT_MAX, EXTERNAL_ID_MAX_LENGTH, fields_over_limit, limit_message
+from app.schemas.media import DB_INT_MAX, EXTERNAL_ID_MAX_LENGTH, TEXT_MAX_LENGTH, fields_over_limit, limit_message
 
 # Max entries per preview request; each one costs 1–3 provider calls.
 PREVIEW_BATCH_LIMIT = 10
@@ -101,3 +101,26 @@ class RepairSkipped(BaseModel):
 class RepairApplyResponse(BaseModel):
     updated: int
     skipped: list[RepairSkipped]
+
+
+class TitlePreviewItem(BaseModel):
+    """What an entry would be called in the user's title language."""
+
+    entry_id: int
+    status: Literal["ok", "edited", "same", "error"]  # edited: the current name is the user's own.
+    title: Optional[str] = None
+    season_name: Optional[str] = None
+
+
+class TitleApplyItem(BaseModel):
+    entry_id: int
+    title: str = Field(min_length=1, max_length=TEXT_MAX_LENGTH)
+    season_name: Optional[str] = Field(default=None, max_length=TEXT_MAX_LENGTH)
+
+
+class TitleApplyRequest(BaseModel):
+    items: list[TitleApplyItem] = Field(min_length=1, max_length=5000)
+
+
+class TitleApplyResponse(BaseModel):
+    updated: int

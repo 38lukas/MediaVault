@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 from app.core.database import get_db
 from app.core.dependencies import get_current_username
-from app.services import library_repair
+from app.services import library_repair, title_language
 from app.services.game_prices import unpriced_games
 from app.services.streaming import library_streaming, streaming_info
 
@@ -27,6 +27,11 @@ def _own_entries(db: Session, username: str, entry_ids: list[int]) -> list[model
         .filter(models.MediaEntry.username == username, models.MediaEntry.id.in_(entry_ids))
         .all()
     )
+
+
+def _title_language(db: Session, username: str) -> Literal["en", "de"]:
+    user = db.query(models.User).filter(models.User.username == username).one()
+    return "de" if user.title_language == "de" else "en"
 
 
 @router.get("/streaming", response_model=schemas.LibraryStreamingResponse)
@@ -96,8 +101,7 @@ def preview_repair(
 ):
     """Fetch details for a few of the user's entries and report what would be filled. Saves nothing."""
     entries = _own_entries(db, username, body.entry_ids)
-    user = db.query(models.User).filter(models.User.username == username).one()
-    language = "de" if user.title_language == "de" else "en"
+    language = _title_language(db, username)
     with ThreadPoolExecutor(max_workers=PREVIEW_WORKERS) as executor:
         results = list(executor.map(lambda entry: library_repair.preview_entry(entry, language), entries))
     found = {entry.id for entry in entries}
@@ -153,3 +157,25 @@ def apply_repair(
             detail="Another entry already uses one of these titles; nothing was saved",
         )
     return schemas.RepairApplyResponse(updated=updated, skipped=skipped)
+
+
+@router.post("/titles/preview", response_model=List[schemas.TitlePreviewItem])
+def preview_titles(
+    body: schemas.RepairPreviewRequest,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """What a few of the user's movies and shows are called in their title language. Saves nothing."""
+    return title_language.preview(_own_entries(db, username, body.entry_ids), _title_language(db, username))
+
+
+@router.post("/titles/apply", response_model=schemas.TitleApplyResponse)
+def apply_titles(
+    body: schemas.TitleApplyRequest,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Rename the user's own movies and shows; nothing else about them changes."""
+    updated = title_language.apply(db, username, body.items)
+    db.commit()
+    return schemas.TitleApplyResponse(updated=updated)

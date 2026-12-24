@@ -193,6 +193,38 @@ def _season_summaries(seasons: list[dict[str, Any]] | None, language: Language =
     ]
 
 
+def fetch_names(tmdb_id: int, is_movie: bool, language: Language) -> dict[str, Any]:
+    """Title and season names in one language, and the other names TMDB itself uses for them."""
+    url = TMDB_MOVIE_DETAILS_URL if is_movie else TMDB_TV_DETAILS_URL
+    data = _details_or_lookup_error(url, tmdb_id, _in_language({"append_to_response": "translations"}, language))
+    title = data.get("title") or data.get("name")
+    original = data.get("original_title") or data.get("original_name")
+    known = [title, original]
+    translated: dict[str, str] = {}
+    for translation in (data.get("translations") or {}).get("translations") or []:
+        found = translation.get("data") or {}
+        name, code = found.get("title") or found.get("name"), translation.get("iso_639_1")
+        if name and code in ("en", "de"):
+            known.append(name)
+            translated.setdefault(code, name)
+    # Without a translation TMDB gives the original title; English is more useful than Korean or Spanish.
+    if title == original and language not in translated and data.get("original_language") != language:
+        title = translated.get("en") or title
+
+    seasons: dict[int, dict[str, Any]] = {}
+    if not is_movie:
+        other: Language = "en" if language == "de" else "de"
+        answers = {language: data, other: _details_or_lookup_error(url, tmdb_id, _in_language({}, other))}
+        for code, answer in answers.items():
+            for season in _season_summaries(answer.get("seasons"), code):
+                number = season["season_number"]
+                names = seasons.setdefault(
+                    number, {"name": season["name"], "known_names": [f"Season {number}", f"Staffel {number}"]}
+                )
+                names["known_names"].append(season["name"])
+    return {"title": title, "known_titles": [name for name in known if name], "seasons": seasons}
+
+
 def _day(value: str | None) -> date | None:
     """TMDB "YYYY-MM-DD" as a date; None when it is missing or malformed."""
     try:
@@ -201,9 +233,9 @@ def _day(value: str | None) -> date | None:
         return None
 
 
-def _details_or_lookup_error(url: str, tmdb_id: int) -> dict[str, Any]:
+def _details_or_lookup_error(url: str, tmdb_id: int, params: dict[str, Any] | None = None) -> dict[str, Any]:
     try:
-        return _get_tmdb(url.format(tmdb_id=tmdb_id), {})
+        return _get_tmdb(url.format(tmdb_id=tmdb_id), params or {})
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
             raise LookupError(f"No TMDB title found with ID {tmdb_id}") from e

@@ -7,6 +7,7 @@ import { useGetLibraryStreamingQuery, useGetMediaEntriesQuery, useGetOwnSettings
 import { TYPE_FILTERS } from '@/types/media';
 import { countServices } from '@/utils/streaming';
 import { useSaveSettings } from './SaveFeedback';
+import { TitleLanguageRow } from './libraryCheck/TitleLanguageRow';
 import { MultiSelectRow, SelectRow, SettingGroup, SwitchRow } from './parts';
 
 const TYPES = TYPE_FILTERS.filter((type) => type !== 'All');
@@ -89,6 +90,7 @@ export function LibraryMediaPage() {
           options={(['en', 'de'] as const).map((id) => ({ value: id, label: t(`settings.media.${id}`) }))}
           onChange={(title_language) => save({ title_language })}
         />
+        <TitleLanguageRow language={settings.title_language} />
         <SwitchRow
           title={t('settings.media.endDate')}
           hint={t('settings.media.endDateHint')}

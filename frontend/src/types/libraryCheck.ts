@@ -44,3 +44,13 @@ export interface UnpricedGame {
   reason: 'no_id' | 'no_steam_page' | 'no_price';
   steam_app_id: number | null;
 }
+
+// What an entry is called in the chosen title language. "edited": its current name is the user's own.
+export interface TitlePreviewItem {
+  entry_id: number;
+  status: 'ok' | 'edited' | 'same' | 'error';
+  title: string | null;
+  season_name: string | null;
+}
+
+export type TitleApplyItem = Pick<TitlePreviewItem, 'entry_id' | 'season_name'> & { title: string };

@@ -4,6 +4,8 @@ import type {
   RepairApplyItem,
   RepairApplyResponse,
   RepairPreviewItem,
+  TitleApplyItem,
+  TitlePreviewItem,
   UnpricedGame,
 } from '@/types/libraryCheck';
 import type { LibraryStreaming, StreamingInfo } from '@/types/streaming';
@@ -46,6 +48,21 @@ export const libraryEndpoints = mediaApi.injectEndpoints({
       query: (items) => ({ url: '/library/repair/apply', method: 'POST', body: { items }, timeout: LONG_TIMEOUT_MS }),
       invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan', 'Streaming'],
     }),
+
+    // Max 10 ids per call; saves nothing.
+    previewTitles: builder.mutation<TitlePreviewItem[], number[]>({
+      query: (entryIds) => ({
+        url: '/library/titles/preview',
+        method: 'POST',
+        body: { entry_ids: entryIds },
+        timeout: LONG_TIMEOUT_MS,
+      }),
+    }),
+
+    applyTitles: builder.mutation<{ updated: number }, TitleApplyItem[]>({
+      query: (items) => ({ url: '/library/titles/apply', method: 'POST', body: { items }, timeout: LONG_TIMEOUT_MS }),
+      invalidatesTags: ['MediaEntries', 'MediaLists', 'ProfileStats', 'YearRecap', 'LibraryScan', 'Notifications'],
+    }),
   }),
 });
 
@@ -56,4 +73,6 @@ export const {
   useGetUnpricedGamesQuery,
   usePreviewLibraryRepairMutation,
   useApplyLibraryRepairMutation,
+  usePreviewTitlesMutation,
+  useApplyTitlesMutation,
 } = libraryEndpoints;

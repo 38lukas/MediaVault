@@ -303,3 +303,31 @@ def test_german_search_shows_english_names_instead_of_foreign_ones(tmdb_api):
         "results": (german if params.get("language") == "de-DE" else english) if params["page"] == 1 else []
     }
     assert {r["id"]: r["name"] for r in tmdb.lookup_titles("x", "Anime", "de")} == {1: "Attack", 2: "Haus des Geldes"}
+
+
+def test_names_come_in_one_language_with_the_other_ones_known(tmdb_api):
+    responses, _ = tmdb_api
+    url = tmdb.TMDB_TV_DETAILS_URL.format(tmdb_id=5)
+    seasons = {"de-DE": ["Staffel 1", "Rebellion"], None: ["Season 1", "Uprising"]}
+    responses[url] = lambda params: {
+        "id": 5, "original_name": "La casa de papel", "original_language": "es",
+        "name": "Haus des Geldes" if params.get("language") else "Money Heist",
+        "seasons": [{"season_number": n, "name": name} for n, name in enumerate(seasons[params.get("language")], 1)],
+        "translations": {"translations": [
+            {"iso_639_1": "en", "data": {"name": "Money Heist"}}, {"iso_639_1": "de", "data": {"name": "Haus des Geldes"}},
+        ]},
+    }
+    names = tmdb.fetch_names(5, False, "de")
+    assert names["title"] == "Haus des Geldes"
+    assert {"Money Heist", "La casa de papel", "Haus des Geldes"} == set(names["known_titles"])
+    assert names["seasons"][2] == {"name": "Rebellion", "known_names": ["Season 2", "Staffel 2", "Rebellion", "Uprising"]}
+
+
+def test_a_title_without_translation_stays_english(tmdb_api):
+    responses, _ = tmdb_api
+    movie = {"id": 1, "title": "El hoyo", "original_title": "El hoyo", "original_language": "es"}
+    english = {"translations": {"translations": [{"iso_639_1": "en", "data": {"title": "The Platform"}}]}}
+    responses[tmdb.TMDB_MOVIE_DETAILS_URL.format(tmdb_id=1)] = {**movie, **english}
+    assert tmdb.fetch_names(1, True, "de")["title"] == "The Platform"
+    responses[tmdb.TMDB_MOVIE_DETAILS_URL.format(tmdb_id=2)] = {"id": 2, "title": "Up", "original_title": "Up", "original_language": "en"}
+    assert tmdb.fetch_names(2, True, "de")["title"] == "Up"

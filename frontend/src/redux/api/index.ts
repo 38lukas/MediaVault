@@ -18,6 +18,7 @@ export type {
   RepairApplyResponse,
   RepairFields,
   RepairPreviewItem,
+  TitlePreviewItem,
   RepairSeverity,
 } from '@/types/libraryCheck';
 export type {
@@ -122,6 +123,8 @@ export {
   useGetUnpricedGamesQuery,
   usePreviewLibraryRepairMutation,
   useApplyLibraryRepairMutation,
+  usePreviewTitlesMutation,
+  useApplyTitlesMutation,
 } from './libraryEndpoints';
 
 export {
