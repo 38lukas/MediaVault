@@ -69,6 +69,8 @@ export {
   useCreateMediaEntryMutation,
   useUpdateMediaEntryMutation,
   useDeleteMediaEntryMutation,
+  useGetDeletedEntriesQuery,
+  useRestoreMediaEntryMutation,
 } from './entriesEndpoints';
 
 export {

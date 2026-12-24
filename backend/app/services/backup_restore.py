@@ -76,7 +76,7 @@ def _why(error: ValidationError) -> str:
     return ": ".join(filter(None, (".".join(str(part) for part in first["loc"]), first["msg"])))[:300]
 
 
-def _column_values(entry: schemas.MediaEntryBase) -> dict[str, Any]:
+def column_values(entry: schemas.MediaEntryBase) -> dict[str, Any]:
     """The checked fields as the columns store them."""
     values = {name: getattr(entry, name) for name in ENTRY_FIELDS}
     for name, value in values.items():
@@ -154,7 +154,7 @@ class Restore:
             seen.add(key)
             row = saved.get(key)
             if row is None:
-                row = entry(username=self.username, created_at=wanted.created_at, **_column_values(wanted))
+                row = entry(username=self.username, created_at=wanted.created_at, **column_values(wanted))
                 self.db.add(row)
                 counts.added += 1
                 if wanted.created_at is None:
@@ -180,7 +180,7 @@ class Restore:
         except ValidationError as error:
             self._problem("entry", row.title, _why(error))
             return
-        before, after = _column_values(now), _column_values(wanted)
+        before, after = column_values(now), column_values(wanted)
         fields = [name for name in ENTRY_FIELDS if (before[name] or None) != (after[name] or None)]
         if not fields:
             counts.unchanged += 1

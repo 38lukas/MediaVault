@@ -15,6 +15,7 @@ import { AccountPage } from './AccountPage';
 import { DesignPage } from './DesignPage';
 import { InfoMark } from './parts';
 import { LibraryCardsPage } from './LibraryCardsPage';
+import { LibraryHistoryPage } from './LibraryHistoryPage';
 import { LibraryMediaPage } from './LibraryMediaPage';
 import { LibraryViewPage } from './LibraryViewPage';
 import { NotificationsPage } from './NotificationsPage';
@@ -38,6 +39,7 @@ const PAGES: Record<Exclude<SettingsPageId, 'library' | 'steam'>, ComponentType>
   'library-media': LibraryMediaPage,
   'library-cards': LibraryCardsPage,
   'library-check': LibraryCheckPage,
+  'library-history': LibraryHistoryPage,
   notifications: NotificationsPage,
   'steam-connection': SteamConnectionPage,
   'steam-sync': SteamSyncPage,

@@ -1,4 +1,4 @@
-import type { MediaEntryPayload, MediaItem } from '@/types/media';
+import type { DeletedEntry, MediaEntryPayload, MediaItem } from '@/types/media';
 import { mediaApi } from './baseApi';
 
 // Writes the server's answer into the cached library, so one save doesn't reload every entry.
@@ -72,7 +72,31 @@ export const entriesEndpoints = mediaApi.injectEndpoints({
           // A failed delete leaves the library unchanged.
         }
       },
-      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap', 'Notifications'],
+      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap', 'Notifications', 'DeletedEntries', 'SteamIgnored'],
+    }),
+
+    getDeletedEntries: builder.query<DeletedEntry[], void>({
+      query: () => '/entries/deleted',
+      providesTags: ['DeletedEntries'],
+    }),
+
+    restoreMediaEntry: builder.mutation<MediaItem, number>({
+      query: (id) => ({ url: `/entries/deleted/${id}/restore`, method: 'POST' }),
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(patchEntries((draft) => void draft.unshift(data))); // Newest id first.
+          dispatch(
+            entriesEndpoints.util.updateQueryData('getDeletedEntries', undefined, (draft) =>
+              draft.filter((entry) => entry.id !== id),
+            ),
+          );
+        } catch {
+          // A failed restore leaves the library unchanged.
+        }
+      },
+      // Also after an error: another tab may have restored it.
+      invalidatesTags: ['MediaLists', 'ProfileStats', 'YearRecap', 'Streaming', 'DeletedEntries', 'SteamIgnored'],
     }),
   }),
 });
@@ -83,4 +107,6 @@ export const {
   useCreateMediaEntryMutation,
   useUpdateMediaEntryMutation,
   useDeleteMediaEntryMutation,
+  useGetDeletedEntriesQuery,
+  useRestoreMediaEntryMutation,
 } = entriesEndpoints;

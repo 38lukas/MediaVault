@@ -17,7 +17,7 @@ export const SETTINGS_AREAS = [
   { id: 'privacy', icon: VisibilityIcon, pages: [] },
   { id: 'design', icon: PaletteIcon, pages: [] },
   { id: 'profile', icon: PersonOutlinedIcon, pages: [] },
-  { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-media', 'library-cards', 'library-check'] },
+  { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-media', 'library-cards', 'library-check', 'library-history'] },
   { id: 'notifications', icon: NotificationsOutlinedIcon, pages: [] },
   { id: 'steam', icon: SyncIcon, pages: ['steam-connection', 'steam-sync', 'steam-ignored'] },
   { id: 'about', icon: InfoOutlinedIcon, pages: [] },

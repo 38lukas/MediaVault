@@ -30,6 +30,7 @@ from app.schemas.lists import (
     MediaListWrite,
 )
 from app.schemas.media import (
+    DeletedEntryResponse,
     MediaEntryBase,
     MediaEntryCreate,
     MediaEntryResponse,
@@ -134,6 +135,7 @@ __all__ = [
     "StatSection",
     "StatTable",
     "LoginRequest",
+    "DeletedEntryResponse",
     "MediaEntryBase",
     "MediaEntryCreate",
     "MediaEntryResponse",

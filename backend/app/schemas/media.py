@@ -232,3 +232,17 @@ class MediaEntryResponse(MediaEntryBase):
 
     # Configuration to allow Pydantic to read data directly from SQLAlchemy models
     model_config = ConfigDict(from_attributes=True)
+
+
+class DeletedEntryResponse(BaseModel):
+    """A deleted entry that can still be restored: what is needed to recognise it."""
+
+    id: int  # Of the deletion, not of the entry.
+    deleted_at: datetime
+    created_at: Optional[datetime] = None
+    title: str
+    media_type: str
+    external_id: str
+    season_number: Optional[int] = None
+    season_name: Optional[str] = None
+    poster_path: Optional[str] = None

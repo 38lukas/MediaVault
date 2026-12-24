@@ -44,6 +44,12 @@ export interface MediaItem {
   notes?: string | null; // Private notes / review; always null in friend view.
 }
 
+// A deleted entry the server can still restore; id is that of the deletion.
+export type DeletedEntry = Pick<
+  MediaItem,
+  'id' | 'created_at' | 'title' | 'media_type' | 'external_id' | 'season_number' | 'season_name' | 'poster_path'
+> & { deleted_at: string };
+
 export const NOTES_MAX_LENGTH = 5000; // Mirrors backend NOTES_MAX_LENGTH.
 
 export function hasRewatch(item: MediaItem): boolean {

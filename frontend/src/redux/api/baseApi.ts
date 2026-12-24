@@ -141,6 +141,7 @@ const baseQueryWithViewGuard: BaseQueryFn<
 
 export const TAG_TYPES = [
   'MediaEntries',
+  'DeletedEntries',
   'MediaLists',
   'UserSettings',
   'ProfileStats',

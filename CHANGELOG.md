@@ -22,6 +22,8 @@ benannt wird.
 - Verständlichere Meldung ohne Verbindung, mit „Erneut versuchen“.
 - Profil: Letzte Aktivitäten füllen immer ganze Reihen.
 - Profil: „Unbewertet“ bei den Bewertungen zählt geplante Titel (Backlog, Watchlist, Wunschliste) nicht mehr mit.
+- Verlauf unter Einstellungen › Bibliothek: zeigt, was in den letzten 90 Tagen hinzugefügt und gelöscht wurde.
+  Gelöschte Titel lassen sich dort mit Bewertung, Notizen, Tagebuch und Listen wiederherstellen.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.

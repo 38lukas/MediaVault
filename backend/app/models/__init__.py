@@ -1,4 +1,5 @@
 from app.models.achievement import AchievementUnlock
+from app.models.deleted_entry import DeletedEntry
 from app.models.friendship import Friendship
 from app.models.media import MediaEntry
 from app.models.media_list import MediaList, MediaListItem
@@ -12,6 +13,7 @@ from app.models.user import User
 
 __all__ = [
     "AchievementUnlock",
+    "DeletedEntry",
     "Friendship",
     "LinkedAccount",
     "MediaEntry",

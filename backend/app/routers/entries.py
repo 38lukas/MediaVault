@@ -15,6 +15,7 @@ from app.enums import MediaType
 from app.models.media import UNIQUE_ENTRY_INDEX
 from app.schemas.media import fields_over_limit, limit_message
 from app.schemas.media import tidy_saved_entry
+from app.services import deleted_entries
 
 router = APIRouter(prefix="/entries", tags=["entries"])
 
@@ -24,10 +25,15 @@ EPISODE_TYPES = {MediaType.SERIES, MediaType.ANIME}
 ENTRY_CHANGED_DETAIL = "This entry was changed in the meantime"
 
 
-def _save_entry(db: Session, entry: models.MediaEntry) -> schemas.MediaEntryResponse:
+def _save_entry(
+    db: Session, entry: models.MediaEntry, restored_from: models.DeletedEntry | None = None
+) -> schemas.MediaEntryResponse:
     """Commit and return the entry as saved; a duplicate title (same user, title id and season) is a 409."""
     try:
         db.flush()
+        if restored_from is not None:
+            deleted_entries.reconnect(db, restored_from, entry)  # Needs the entry's new id.
+            db.flush()
         db.refresh(entry)  # Before the commit: afterwards it would need a transaction of its own.
         saved = schemas.MediaEntryResponse.model_validate(entry)
         db.commit()
@@ -236,12 +242,39 @@ def delete_entry(
     if entry is None:
         raise HTTPException(status_code=404, detail="Entry not found")
 
-    # A deleted synced game stays out of the library: its sync link becomes ignored
-    # (undo in Settings, Steam Sync) instead of the next sync adding it again.
-    db.query(models.PlaytimeSource).filter(
-        models.PlaytimeSource.username == username,
-        models.PlaytimeSource.entry_id == entry.id,
-    ).update({"entry_id": None, "ignored": True}, synchronize_session=False)
-    db.delete(entry)
+    deleted_entries.delete(db, entry)
     db.commit()
     return None
+
+
+@router.get("/deleted", response_model=List[schemas.DeletedEntryResponse])
+def get_deleted_entries(
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """The logged-in user's deleted entries that can still be restored, newest first."""
+    return [{**row.entry, "id": row.id, "deleted_at": row.deleted_at} for row in deleted_entries.restorable(db, username)]
+
+
+@router.post(
+    "/deleted/{deleted_id}/restore",
+    response_model=schemas.MediaEntryResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def restore_entry(
+    deleted_id: int,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Bring a deleted entry back with everything it had."""
+    row = (
+        db.query(models.DeletedEntry)
+        .filter(models.DeletedEntry.id == deleted_id, models.DeletedEntry.username == username)
+        .with_for_update()  # A second click waits here and then finds nothing.
+        .first()
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    entry = deleted_entries.restored_entry(row)
+    db.add(entry)
+    return _save_entry(db, entry, restored_from=row)

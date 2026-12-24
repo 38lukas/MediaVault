@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from pydantic import TypeAdapter
@@ -250,3 +250,50 @@ def test_update_with_the_id_in_the_body(client, db):
     assert response.status_code == 200 and response.json()["id"] == mine.id and mine.title == "Hades"
     assert client.put("/api/entries", json={**NEW_ENTRY, "id": other.id}, headers=headers("alice")).status_code == 404
     assert client.put("/api/entries", json=NEW_ENTRY, headers=headers("alice")).status_code == 422
+
+
+def test_a_deleted_entry_can_be_restored_with_everything(client, db):
+    setup_users(db)
+    created = datetime(2025, 3, 1, 12, tzinfo=timezone.utc)
+    entry = add_entry(
+        db, "alice", rating=8, notes="Great", playtime=90, created_at=created,
+        played_dates=[date(2025, 3, 2)], played_minutes={"2025-03-02": 60},
+    )
+    link = models.PlaytimeSource(
+        username="alice", source="steam", source_game_id="1", entry_id=entry.id, minutes=90, ignored=False
+    )
+    mine = models.MediaList(username="alice", name="Best")
+    db.add_all([link, mine])
+    db.add(models.MediaListItem(list_id=mine.id, entry_id=entry.id, position=4))
+
+    assert client.delete(f"/api/entries/{entry.id}", headers=headers("alice")).status_code == 204
+    assert (link.entry_id, link.ignored) == (None, True)
+    for item in db.rows(models.MediaListItem):  # The database does this by itself.
+        db.delete(item)
+    (deleted,) = client.get("/api/entries/deleted", headers=headers("alice")).json()
+    assert deleted["title"] == "Some Game"
+    assert client.get("/api/entries/deleted", headers=headers("bob")).json() == []
+    address = f"/api/entries/deleted/{deleted['id']}/restore"
+    assert client.post(address, headers=headers("bob")).status_code == 404
+
+    saved = client.post(address, headers=headers("alice"))
+    assert saved.status_code == 201
+    body = saved.json()
+    assert (body["rating"], body["notes"], body["playtime"]) == (8, "Great", 90)
+    assert body["played_minutes"] == {"2025-03-02": 60}
+    (back,) = db.rows(models.MediaEntry)
+    assert (back.created_at, back.played_dates) == (created, [date(2025, 3, 2)])
+    assert (link.entry_id, link.ignored) == (back.id, False)
+    assert [(item.list_id, item.entry_id) for item in db.rows(models.MediaListItem)] == [(mine.id, back.id)]
+    assert client.post(address, headers=headers("alice")).status_code == 404
+
+
+def test_deleted_entries_are_kept_for_90_days(client, db):
+    setup_users(db)
+    for title in ("Old", "New"):
+        entry = add_entry(db, "alice", title=title, external_id=title)
+        client.delete(f"/api/entries/{entry.id}", headers=headers("alice"))
+        if title == "Old":
+            db.rows(models.DeletedEntry)[0].deleted_at -= timedelta(days=91)
+            assert client.get("/api/entries/deleted", headers=headers("alice")).json() == []
+    assert [row.entry["title"] for row in db.rows(models.DeletedEntry)] == ["New"]

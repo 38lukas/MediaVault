@@ -16,7 +16,7 @@ from typing import Any
 import bcrypt
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.sql import functions, operators
-from sqlalchemy.sql.elements import BinaryExpression, BindParameter, BooleanClauseList, False_, Null, UnaryExpression
+from sqlalchemy.sql.elements import BinaryExpression, BindParameter, BooleanClauseList, False_, Null, True_, UnaryExpression
 
 from app import models
 from app.core.security import create_access_token, hash_password
@@ -41,6 +41,8 @@ def _value(expr: Any, row: Row) -> Any:
         return expr.effective_value
     if isinstance(expr, False_):
         return False
+    if isinstance(expr, True_):
+        return True
     if isinstance(expr, Null):
         return None
     if isinstance(expr, functions.Function) and expr.name == "lower":
