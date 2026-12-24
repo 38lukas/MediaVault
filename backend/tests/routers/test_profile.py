@@ -27,9 +27,18 @@ def test_stats_only_use_own_entries(client, db):
     assert body["finished_by_year"] == {str(THIS_YEAR): body["finished_this_year"]}
     assert {b["rating"]: b["count"] for b in body["rating_distribution"]}[8] == 1
     assert sum(b["count"] for b in body["rating_distribution"]) == 1
-    assert body["unrated_count"] == 1
+    assert body["unrated_count"] == 0
     assert body["hidden_sections"] == ["achievements"]
     assert [g["category"] for g in body["favorites"]] == ["All", "Game", "Movie", "Series", "Anime", "Book"]
+
+
+def test_unrated_count_leaves_out_planned_titles(client, db):
+    add_user(db, "alice")
+    add_entry(db, "alice", status="Finished")
+    for status in ("Backlog", "Wishlist"):
+        add_entry(db, "alice", title=status, status=status)
+    add_entry(db, "alice", title="Up", media_type="Movie", status="Watchlist")
+    assert client.get("/api/profile/stats", headers=ALICE).json()["unrated_count"] == 1
 
 
 def test_stored_zero_rating_counts_as_unrated(client, db):

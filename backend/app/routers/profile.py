@@ -17,6 +17,7 @@ from app.services import achievements, game_prices, library_stats, privacy, prof
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
+PLANNED_STATUSES = {"Backlog", "Watchlist", "Wishlist"}
 StatsTypeFilter = Literal["All", "Game/DLC", "Movie", "Series", "Anime", "Book"]  # Like the library's type filter.
 
 
@@ -149,7 +150,8 @@ def build_profile_stats(db: Session, username: str, friend_view: bool = False) -
         for rating in range(1, 11)
     ]
 
-    unrated_count = sum(1 for entry in entries if not entry.rating)
+    # Planned titles have nothing to rate yet.
+    unrated_count = sum(1 for entry in entries if not entry.rating and entry.status not in PLANNED_STATUSES)
 
     # get the 8 entries with the most recent activity
     active_entries = [

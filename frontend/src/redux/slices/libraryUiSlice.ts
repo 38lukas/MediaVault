@@ -7,7 +7,7 @@ import {
   type SortField,
   type TypeFilter,
 } from '@/types/media';
-import { CARD_SIZE_DEFAULT, SORT_FIELDS, TYPE_FILTERS, statusesForTypeFilter } from '@/types/media';
+import { CARD_SIZE_DEFAULT, SORT_FIELDS, TYPE_FILTERS, UNIFIED_STATUS_FILTERS, statusesForTypeFilter } from '@/types/media';
 import type { GenreKey, GenreMode } from '@/utils/genres';
 import { SORT_FIELD_DEFAULT_DIRECTION } from '@/utils/mediaSort';
 import { clearUsername, enterFriendView, exitFriendView } from './authSlice';
@@ -167,8 +167,10 @@ const libraryUiSlice = createSlice({
       state.ratingFilter = [action.payload];
       state.filtersOpen = true;
     },
+    // Without planned titles, like the number in the profile chart.
     showOnlyUnrated(state) {
       clearFilters(state);
+      state.statusFilter = UNIFIED_STATUS_FILTERS.filter((status) => status !== 'Queue' && status !== 'Wishlist');
       state.ratingFilter = [RATING_FILTER_UNRATED];
       state.filtersOpen = true;
     },

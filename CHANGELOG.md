@@ -21,6 +21,7 @@ benannt wird.
   Anmeldung.
 - Verständlichere Meldung ohne Verbindung, mit „Erneut versuchen“.
 - Profil: Letzte Aktivitäten füllen immer ganze Reihen.
+- Profil: „Unbewertet“ bei den Bewertungen zählt geplante Titel (Backlog, Watchlist, Wunschliste) nicht mehr mit.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.
