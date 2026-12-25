@@ -33,6 +33,9 @@ benannt wird.
   hinzufügen, die Suche beim Bearbeiten findet auch Titel außerhalb der Bibliothek.
 - Listen neu aufgebaut: Prozentzahl für den Anteil in der Bibliothek (grün bei 100 %), eigenes Fenster zum
   Hinzufügen mit Covern und einzelnen Staffeln, Sortieren per Ziehen (auch am Handy) oder mit der Platznummer.
+- Titelsuche beim Hinzufügen: kleine Cover, Treffer passen sich beim Tippen sofort an, Enter nimmt den ersten
+  Treffer statt den halben Titel zu speichern. Sehr kurze Titel wie „Up“ oder „Es“ werden besser gefunden.
+- Hinter offenen Fenstern und Menüs scrollt die Seite nicht mehr mit.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.

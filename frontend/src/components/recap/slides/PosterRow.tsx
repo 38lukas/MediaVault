@@ -74,6 +74,8 @@ export function DragScroll({ children }: { children: ReactNode }) {
         userSelect: 'none',
         '& > *': { flexShrink: 0, scrollSnapAlign: 'center' },
         // Slim rounded scrollbar in the accent color (WebKit/Blink).
+        // The page's inherited scrollbar color would switch the styles below off.
+        scrollbarColor: 'auto',
         '&::-webkit-scrollbar': { height: 6 },
         '&::-webkit-scrollbar-track': { backgroundColor: palette.borderSubtle, borderRadius: 3, mx: '10%' },
         '&::-webkit-scrollbar-thumb': { backgroundColor: thumb, borderRadius: 3 },

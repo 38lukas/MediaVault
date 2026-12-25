@@ -31,6 +31,8 @@ APPEND_LIMIT = 20
 TMDB_PAGE_SIZE = 20
 SEARCH_RESULT_LIMIT = 100
 LOOKUP_PAGES = 2
+SHORT_TITLE = 3  # Up to this many letters a title drowns in longer ones, so the lookup reads more pages.
+SHORT_LOOKUP_PAGES = 4
 LOOKUP_RESPELLINGS = 8
 
 # Shared, because setting up a connection per request costs several times the CPU time of the request itself.
@@ -404,15 +406,27 @@ def lookup_titles(name: str, media_type: MediaType, language: Language = "en") -
 
     is_movie = media_type == "Movie"
     url = TMDB_SEARCH_MOVIE_URL if is_movie else TMDB_SEARCH_TV_URL
-    english_pages = [{"query": trimmed, "page": page} for page in range(1, LOOKUP_PAGES + 1)]
+    is_short = len("".join(raw_words(trimmed))) <= SHORT_TITLE
+    page_count = SHORT_LOOKUP_PAGES if is_short else LOOKUP_PAGES
+    english_pages = [{"query": trimmed, "page": page} for page in range(1, page_count + 1)]
     pages = [_in_language(params, language) for params in english_pages]
     hits, errors = _search_all(url, pages)
     if len(errors) == len(pages):
         raise errors[0]
+    # "Es" and "It" are the same film: short titles are compared in both languages.
+    translated: dict[int, str | None] = {}
+    if is_short:
+        other_pages = english_pages if language == "de" else [_in_language(params, "de") for params in english_pages]
+        translated = {item["id"]: item.get("title") or item.get("name") for item in _search_all(url, other_pages)[0]}
 
     def fit(item: dict[str, Any]) -> int:
         return match_title(
-            trimmed, [item.get("title") or item.get("name"), item.get("original_title") or item.get("original_name")]
+            trimmed,
+            [
+                item.get("title") or item.get("name"),
+                item.get("original_title") or item.get("original_name"),
+                translated.get(item["id"]),
+            ],
         )
 
     if len(hits) < FEW_RESULTS and not any(fit(item) == EXACT for item in hits):

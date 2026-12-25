@@ -13,12 +13,20 @@
 /* Keep layout width identical whether or not a page scrolls. */
 html {
   scrollbar-gutter: stable;
+  /* Inherited, so lists and dialogs get dark scrollbars too. */
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
 
 /* clip (not hidden) keeps position: sticky working. */
 html,
 body {
   overflow-x: clip;
+}
+
+/* MUI locks scrolling behind dialogs and menus on body only. Because of the clip on html that no longer
+   reaches the page, so html has to follow. */
+html:has(> body[style*='overflow: hidden']) {
+  overflow: hidden;
 }
 
 /* The stable gutter already reserves the scrollbar space, so skip the

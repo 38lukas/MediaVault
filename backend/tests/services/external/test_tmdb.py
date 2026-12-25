@@ -180,13 +180,36 @@ def movie(movie_id, title, popularity=1.0, **fields):
     return {"id": movie_id, "title": title, "popularity": popularity, **fields}
 
 
-def test_lookup_loads_two_pages_and_puts_the_best_fit_first(tmdb_api):
+def test_lookup_puts_the_best_fit_first(tmdb_api):
     responses, calls = tmdb_api
     responses[tmdb.TMDB_SEARCH_MOVIE_URL] = lookup_answers({
         ("up", 1): [movie(1, "Upgrade", 90), movie(2, "Translated", 99), movie(3, "Step Up", 50)],
         ("up", 2): [movie(4, "Up", 40), movie(1, "Upgrade", 90)],
     })
     assert [r["name"] for r in tmdb.lookup_titles("up", "Movie")] == ["Up", "Upgrade", "Step Up", "Translated"]
+    # Two letters: more pages, each in both languages.
+    assert sorted(params["page"] for _, params in calls) == [1, 1, 2, 2, 3, 3, 4, 4]
+
+
+def test_lookup_finds_a_short_title_by_its_name_in_the_other_language(tmdb_api):
+    responses, _ = tmdb_api
+
+    def answer(params):
+        german = params.get("language") == "de-DE"
+        return {"results": [
+            movie(1, "Escape Room", 90),
+            movie(2, "Es" if german else "It", 50, original_title="It"),
+        ] if params["page"] == 1 else []}
+
+    responses[tmdb.TMDB_SEARCH_MOVIE_URL] = answer
+    assert [r["name"] for r in tmdb.lookup_titles("es", "Movie", "en")] == ["It", "Escape Room"]
+    assert [r["name"] for r in tmdb.lookup_titles("it", "Movie", "de")] == ["Es", "Escape Room"]
+
+
+def test_lookup_loads_two_pages_for_longer_titles(tmdb_api):
+    responses, calls = tmdb_api
+    responses[tmdb.TMDB_SEARCH_MOVIE_URL] = lookup_answers({("dune", 1): [movie(1, "Dune")]})
+    tmdb.lookup_titles("dune", "Movie")
     assert sorted(params["page"] for _, params in calls) == [1, 2]
 
 
