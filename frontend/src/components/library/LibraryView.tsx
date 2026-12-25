@@ -190,37 +190,51 @@ export function LibraryView() {
   );
 
   const byRarity = useRatingDisplay() === 'rarity';
+  const droppedLast = useAppSelector((state) => state.settings.cardDetails.dropped);
   const sections = useMemo(() => {
-    const inOrder = (groups: LibrarySection[]) =>
-      groups.map((group) => ({ ...group, items: bestMatchesFirst(group.items) }));
-    if (deferredSortField === 'status') {
-      return inOrder(groupConsecutive(visibleItems, (item) =>
-        statusSectionKey(item, deferredTypeFilter)
-      ));
+    // Dropped titles get a section of their own at the very end. A search keeps its best matches on top instead.
+    const kept = droppedLast && !searchScores ? visibleItems.filter((item) => item.status !== 'Dropped') : visibleItems;
+    if (kept.length > 0 && kept.length < visibleItems.length) {
+      const dropped = visibleItems.filter((item) => item.status === 'Dropped');
+      return [
+        ...(groupItems(kept) ?? [{ key: 'kept', label: '', items: kept }]),
+        { key: 'Dropped', label: 'Dropped', items: dropped },
+      ];
     }
-    if (deferredSortField === 'months') {
-      return inOrder(groupConsecutive(visibleItems, finishedMonthKey, (key) =>
-        formatFinishedMonthLabel(key, t, locale)
-      ));
+    return groupItems(visibleItems);
+
+    function groupItems(list: MediaItem[]): LibrarySection[] | null {
+      const inOrder = (groups: LibrarySection[]) =>
+        groups.map((group) => ({ ...group, items: bestMatchesFirst(group.items) }));
+      if (deferredSortField === 'status') {
+        return inOrder(groupConsecutive(list, (item) =>
+          statusSectionKey(item, deferredTypeFilter)
+        ));
+      }
+      if (deferredSortField === 'months') {
+        return inOrder(groupConsecutive(list, finishedMonthKey, (key) =>
+          formatFinishedMonthLabel(key, t, locale)
+        ));
+      }
+      if (deferredSortField === 'year') {
+        return inOrder(groupConsecutive(list, finishedYearKey, (key) => formatFinishedYearLabel(key, t)));
+      }
+      if (deferredSortField === 'rating') {
+        return inOrder(groupConsecutive(
+          list,
+          byRarity ? raritySectionKey : ratingSectionKey,
+          (key) => formatRatingLabel(key, t),
+          (item) => item.rating
+        ));
+      }
+      if (deferredSortField === 'last_played') {
+        return inOrder(groupConsecutive(list, lastPlayedSectionKey, (key) =>
+          formatLastPlayedLabel(key, t)
+        ));
+      }
+      return null;
     }
-    if (deferredSortField === 'year') {
-      return inOrder(groupConsecutive(visibleItems, finishedYearKey, (key) => formatFinishedYearLabel(key, t)));
-    }
-    if (deferredSortField === 'rating') {
-      return inOrder(groupConsecutive(
-        visibleItems,
-        byRarity ? raritySectionKey : ratingSectionKey,
-        (key) => formatRatingLabel(key, t),
-        (item) => item.rating
-      ));
-    }
-    if (deferredSortField === 'last_played') {
-      return inOrder(groupConsecutive(visibleItems, lastPlayedSectionKey, (key) =>
-        formatLastPlayedLabel(key, t)
-      ));
-    }
-    return null;
-  }, [visibleItems, deferredSortField, deferredTypeFilter, byRarity, t, locale, bestMatchesFirst]);
+  }, [visibleItems, deferredSortField, deferredTypeFilter, byRarity, droppedLast, searchScores, t, locale, bestMatchesFirst]);
 
   const ungroupedItems = useMemo(() => bestMatchesFirst(visibleItems), [visibleItems, bestMatchesFirst]);
 
@@ -365,7 +379,7 @@ export function LibraryView() {
                         <SectionDivider
                           label={section.label}
                           rating={section.rating}
-                          statusStyle={hideStatus}
+                          statusStyle={hideStatus || section.key === 'Dropped'}
                           collapsed={collapsed}
                           count={section.items.length}
                           onLabelClick={() => toggleSection(sectionId, collapsed)}

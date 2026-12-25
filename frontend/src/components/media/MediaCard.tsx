@@ -48,6 +48,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
   const byRarity = ratingFormat.display === 'rarity';
   const rarity = byRarity && item.rating != null ? rarityOf(item.rating) : null;
   const rating = show.rating ? (item.rating ?? null) : null;
+  const dimmed = show.dropped && item.status === 'Dropped';
   const showFavoriteBadge = show.badges && item.is_favorite;
   const showRewatchBadge = show.badges && hasRewatch(item);
   // Everything below the title; narrow cards leave it out.
@@ -103,7 +104,14 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
           transition: 'opacity 0.22s',
           pointerEvents: 'none',
         },
-        '& .media-card-cover': { height: '100%', transition: `transform 0.35s ${EASE}` },
+        '& .media-card-cover': { height: '100%', transition: `transform 0.35s ${EASE}, filter 0.22s` },
+        '& .media-card-frame': { position: 'absolute', inset: 0, borderRadius: 'inherit', transition: 'filter 0.22s' },
+        // Only cover and frame turn gray, the status dot keeps its color.
+        ...(dimmed && {
+          '&:not(:hover, :focus-visible, .media-card-revealed)': {
+            '& .media-card-cover, & .media-card-frame': { filter: 'grayscale(0.75) brightness(0.72)' },
+          },
+        }),
         '& .media-card-overlay, & .media-card-badges': { opacity: 0, transition: 'opacity 0.22s' },
         '& .media-card-text': { transform: 'translateY(8px)', transition: `transform 0.22s ${EASE}` },
         '& .media-cover-title': { transition: 'opacity 0.22s' },
@@ -131,7 +139,11 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
         },
       }}
     >
-      {rarity && <RarityFrame rarity={rarity} />}
+      {rarity && (
+        <Box className="media-card-frame">
+          <RarityFrame rarity={rarity} />
+        </Box>
+      )}
       <Box
         sx={{
           position: 'relative',
@@ -147,7 +159,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
         </Box>
         {rarity && <RarityShine rarity={rarity} />}
         {/* The frame no longer tells the status; finished and planned titles are clear without a mark. */}
-        {byRarity && MARKED_STATUSES.includes(unifiedStatusLabel(item.status)) && (
+        {show.dot && byRarity && MARKED_STATUSES.includes(unifiedStatusLabel(item.status)) && (
           <Box
             aria-hidden
             sx={{

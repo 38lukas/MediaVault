@@ -464,6 +464,18 @@ export const settingsMessages = {
   },
   'settings.cards.badges': { en: 'Symbols', de: 'Symbole' },
   'settings.cards.badgesHint': { en: 'Heart and rewatch sign.', de: 'Herz und Wiederholungszeichen.' },
+  'settings.cards.groupLook': { en: 'Status', de: 'Status' },
+  'settings.cards.groupHover': { en: 'On hover', de: 'Beim Drüberfahren' },
+  'settings.cards.dot': { en: 'Status dots', de: 'Statuspunkte' },
+  'settings.cards.dotHint': {
+    en: 'The colored dot at the top left of active, played, shelved and dropped titles.',
+    de: 'Der farbige Punkt oben links bei aktiven, gespielten, pausierten und abgebrochenen Titeln.',
+  },
+  'settings.cards.dropped': { en: 'Gray out dropped titles', de: 'Abgebrochene ausgrauen' },
+  'settings.cards.droppedHint': {
+    en: 'They turn gray and always come last in the library, whatever you sort by.',
+    de: 'Sie werden grau und stehen in der Bibliothek immer ganz hinten, egal wonach du sortierst.',
+  },
   'settings.cards.touchHint': {
     en: 'With a mouse, cards also show title, rating and status when you point at them.',
     de: 'Mit einer Maus zeigen die Karten beim Drüberfahren auch Titel, Bewertung und Status.',

@@ -4,8 +4,9 @@ import { Box, Typography, useMediaQuery } from '@mui/material';
 import { MediaCard } from '@/components/media/MediaCard';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { useT } from '@/i18n';
+import { useRatingDisplay } from '@/lib/useRatingFormat';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { CARD_DETAILS, setCardDetails } from '@/redux/slices/settingsSlice';
+import { setCardDetails, type CardDetail } from '@/redux/slices/settingsSlice';
 import { unifiedStatusLabel, type MediaItem } from '@/types/media';
 import { SettingGroup, SwitchRow } from './parts';
 
@@ -28,14 +29,34 @@ function previewItem(entries: MediaItem[], fallbackTitle: string): MediaItem {
   };
 }
 
-// What library cards show on hover; applies at once and stays on this device.
+// A dropped title, so the preview shows the gray look and the dot.
+function droppedItem(entries: MediaItem[], fallback: MediaItem): MediaItem {
+  return entries.find((entry) => entry.status === 'Dropped' && entry.poster_path) ?? { ...fallback, status: 'Dropped' };
+}
+
+const HOVER_DETAILS = ['title', 'rating', 'status', 'fact', 'badges'] as const satisfies readonly CardDetail[];
+
+// How library cards look; applies at once and stays on this device.
 export function LibraryCardsPage() {
   const t = useT();
   const dispatch = useAppDispatch();
   const details = useAppSelector((state) => state.settings.cardDetails);
   // Touch screens cannot hover: only the symbols ever show there.
   const touch = useMediaQuery('(hover: none)', { noSsr: true });
+  // With stars and points the glow around the card tells the status, there is no dot to switch.
+  const byRarity = useRatingDisplay() === 'rarity';
   const { data: entries = [] } = useGetMediaEntriesQuery();
+  const sample = previewItem(entries, t('settings.cards.previewTitle'));
+
+  const row = (id: CardDetail, hint: boolean) => (
+    <SwitchRow
+      key={id}
+      title={t(`settings.cards.${id}`)}
+      hint={hint ? t(`settings.cards.${id as 'fact' | 'badges' | 'dot' | 'dropped'}Hint`) : undefined}
+      checked={details[id]}
+      onChange={(checked) => dispatch(setCardDetails({ [id]: checked }))}
+    />
+  );
 
   return (
     <Box
@@ -46,28 +67,28 @@ export function LibraryCardsPage() {
         gap: { xs: 2, md: 3 },
       }}
     >
-      <Box sx={{ width: { xs: 132, md: 200 }, mx: { xs: 'auto', md: 1 }, flexShrink: 0 }}>
-        <Box role="img" aria-label={t('settings.cards.preview')}>
-          <MediaCard item={previewItem(entries, t('settings.cards.previewTitle'))} revealed={!touch} />
+      <Box
+        role="img"
+        aria-label={t('settings.cards.preview')}
+        sx={{ display: 'flex', gap: 2.5, justifyContent: 'center', flexShrink: 0, px: 0.5, pt: { xs: 1.5, md: 0 }, '& > *': { width: { xs: 132, md: 140 } } }}
+      >
+        <Box>
+          <MediaCard item={sample} revealed={!touch} />
         </Box>
-        <Typography variant="body2" aria-hidden sx={{ display: { xs: 'none', md: 'block' }, textAlign: 'center', color: 'text.secondary', mt: 1.5 }}>
-          {t('settings.cards.preview')}
-        </Typography>
+        <Box>
+          <MediaCard item={droppedItem(entries, sample)} />
+        </Box>
       </Box>
-      <Box sx={{ flex: 1, minWidth: 0, }}>
-        <SettingGroup>
-          {CARD_DETAILS.filter((id) => !touch || id === 'badges').map((id) => (
-            <SwitchRow
-              key={id}
-              title={t(`settings.cards.${id}`)}
-              hint={id === 'fact' || id === 'badges' ? t(`settings.cards.${id}Hint`) : undefined}
-              checked={details[id]}
-              onChange={(checked) => dispatch(setCardDetails({ [id]: checked }))}
-            />
-          ))}
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+        <SettingGroup title={t('settings.cards.groupLook')}>
+          {byRarity && row('dot', true)}
+          {row('dropped', true)}
+        </SettingGroup>
+        <SettingGroup title={touch ? undefined : t('settings.cards.groupHover')}>
+          {HOVER_DETAILS.filter((id) => !touch || id === 'badges').map((id) => row(id, id === 'fact' || id === 'badges'))}
         </SettingGroup>
         {touch && (
-          <Typography variant="body2" color="textSecondary" sx={{ pt: 1.5 }}>
+          <Typography variant="body2" color="textSecondary">
             {t('settings.cards.touchHint')}
           </Typography>
         )}

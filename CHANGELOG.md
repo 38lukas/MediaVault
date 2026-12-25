@@ -38,6 +38,8 @@ benannt wird.
 - Hinter offenen Fenstern und Menüs scrollt die Seite nicht mehr mit.
 - Bewertungen als Seltenheit: unter Einstellungen › Bewertung wählbar neben Sternen und Punkten, mit
   fünf Stufen und passendem Kartenrahmen. Gespeichert bleibt die Bewertung wie bisher, Umstellen ändert nichts daran.
+- Abgebrochene Titel sind grau und stehen in der Bibliothek immer ganz hinten. Das und die Statuspunkte auf den
+  Karten lassen sich unter Einstellungen › Karten ausschalten.
 - Bei Freunden stehen Bewertungen jetzt so da, wie die Freunde sie eingestellt haben.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
