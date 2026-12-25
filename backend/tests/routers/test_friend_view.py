@@ -28,6 +28,13 @@ def test_friend_data_is_readable(client, db):
     assert client.get("/api/friends/bob/profile/stats", headers=ALICE).json()["unrated_count"] == 1
 
 
+def test_visitors_see_ratings_the_way_the_owner_does(client, db):
+    setup(db)
+    db.query(models.User).filter(models.User.username == "bob").first().rating_display = "rarity"
+    assert client.get("/api/friends/bob/settings", headers=ALICE).json()["rating_display"] == "rarity"
+    assert client.get("/api/users/me", headers=ALICE).json()["rating_display"] == "stars"
+
+
 @pytest.mark.parametrize("path", READ_PATHS)
 def test_strangers_are_not_viewable(client, db, path):
     setup(db)

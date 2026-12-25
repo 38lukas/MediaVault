@@ -8,6 +8,7 @@ import { useSteamSync } from '@/components/steam/useSteamSync';
 import { SyncIcon } from '@/lib/icons';
 import { useLocale, useT, type TranslationKey } from '@/i18n';
 import {
+  useGetLinkedAccountsQuery,
   useLinkSteamMutation,
   useUnlinkSteamMutation,
   useUpdateSteamSettingsMutation,
@@ -18,7 +19,8 @@ import { useAppDispatch } from '@/redux/hooks';
 import { openSteamDialog } from '@/redux/slices/steamSyncSlice';
 import { ApplyBar, SettingGroup, SettingRow } from '../parts';
 import { useSettingsDraft } from '../useSettingsDraft';
-import { useSteamAccount } from './SteamConnected';
+import { IgnoredGames } from './IgnoredGames';
+import { SyncSettings } from './SyncSettings';
 
 // Message for a failed Steam request, by HTTP status (server details are English-only).
 function steamErrorKey(error: unknown): TranslationKey {
@@ -132,11 +134,12 @@ function ApiKeyRow({
   );
 }
 
-// Connect Steam, or the connected account with sync, change, disconnect and the own API key.
-export function SteamConnectionPage() {
+// Connect Steam, or everything about the connected account: sync, what a sync may do, and ignored games.
+export function SteamPage() {
   const t = useT();
   const locale = useLocale();
-  const { steam, isLoading } = useSteamAccount();
+  const { data: accounts, isLoading } = useGetLinkedAccountsQuery();
+  const steam = accounts?.find((account) => account.provider === 'steam');
   const [linkSteam, linkState] = useLinkSteamMutation();
   const [unlinkSteam, unlinkState] = useUnlinkSteamMutation();
   const [runSync, syncState] = useSteamSync();
@@ -147,7 +150,7 @@ export function SteamConnectionPage() {
   const [lastRun, setLastRun] = useState<PlaytimeSyncResponse | null>(null);
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const { current, changes, dirty, change, discard } = useSettingsDraft<{ api_key?: string | null }>(
-    'steam-connection',
+    'steam',
     { api_key: undefined },
   );
 
@@ -221,10 +224,12 @@ export function SteamConnectionPage() {
 
   if (!steam) {
     return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2.5 }}>
-        {profileForm}
-        {messages}
-      </Box>
+      <SettingGroup>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 1.5 }}>
+          {profileForm}
+          {messages}
+        </Box>
+      </SettingGroup>
     );
   }
 
@@ -280,6 +285,8 @@ export function SteamConnectionPage() {
           }
         />
       </SettingGroup>
+      <SyncSettings steam={steam} />
+      <IgnoredGames />
       <ApplyBar
         dirty={dirty}
         errorText={t('steam.settings.saveFailed')}

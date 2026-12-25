@@ -11,9 +11,9 @@ import {
   type SteamSyncSettings,
 } from '@/redux/api';
 import { formatDuration } from '@/utils/duration';
+import { SyncIcon } from '@/lib/icons';
 import { useSaveFeedback } from '../SaveFeedback';
 import { SelectRow, SettingGroup, SwitchRow } from '../parts';
-import { SteamConnected } from './SteamConnected';
 
 const MIN_MINUTES_OPTIONS = [0, 5, 15, 30, 60, 120];
 
@@ -24,7 +24,8 @@ const JOURNAL_MODES: JournalMode[] = ['off', 'new', 'all'];
 
 type FarReaching = 'addGames' | 'journal';
 
-function SyncSettings({ steam }: { steam: LinkedAccount }) {
+// What a Steam sync may do.
+export function SyncSettings({ steam }: { steam: LinkedAccount }) {
   const t = useT();
   const [update] = useUpdateSteamSettingsMutation();
   const report = useSaveFeedback();
@@ -39,7 +40,12 @@ function SyncSettings({ steam }: { steam: LinkedAccount }) {
 
   return (
     <>
-      <SettingGroup title={t('settings.steam.groupFlow')}>
+      <SettingGroup
+        icon={SyncIcon}
+        title={t('settings.steam.sync')}
+        hint={t('settings.steam.syncHint')}
+        summary={t(steam.auto_sync ? 'settings.steam.automatic' : 'settings.steam.manual')}
+      >
         <SwitchRow
           title={t('steam.settings.review')}
           hint={t('steam.settings.reviewHint')}
@@ -52,8 +58,6 @@ function SyncSettings({ steam }: { steam: LinkedAccount }) {
           checked={steam.auto_sync}
           onChange={(auto_sync) => save({ auto_sync })}
         />
-      </SettingGroup>
-      <SettingGroup title={t('settings.steam.groupChanges')}>
         <SelectRow
           title={t('steam.settings.addGames')}
           value={steam.add_games}
@@ -113,9 +117,4 @@ function SyncSettings({ steam }: { steam: LinkedAccount }) {
       />
     </>
   );
-}
-
-// What a Steam sync may do.
-export function SteamSyncPage() {
-  return <SteamConnected>{(steam) => <SyncSettings steam={steam} />}</SteamConnected>;
 }

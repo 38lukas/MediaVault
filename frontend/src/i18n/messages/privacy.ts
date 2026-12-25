@@ -50,8 +50,8 @@ export const privacyMessages = {
 
   'privacy.duration': { en: 'How long data is kept', de: 'Wie lange Daten bleiben' },
   'privacy.duration.text': {
-    en: 'Your data stays until you delete it. Titles you delete from your library can be restored for 90 days under Settings › Library › History; after that they are removed for good. You can delete your whole account yourself at any time: Settings › Account › Delete account. A message to {email} works too. The daily backups of the database are deleted automatically after 30 days. Emails are kept only as long as needed to deal with your request.',
-    de: 'Deine Daten bleiben, bis du sie löschst. Titel, die du aus der Bibliothek löschst, lassen sich 90 Tage lang unter Einstellungen › Bibliothek › Verlauf wiederherstellen; danach werden sie endgültig entfernt. Dein ganzes Konto kannst du jederzeit selbst löschen: Einstellungen › Konto › Konto löschen. Eine Nachricht an {email} geht auch. Die täglichen Backups der Datenbank werden nach 30 Tagen automatisch gelöscht. E-Mails werden nur so lange aufbewahrt, wie es für dein Anliegen nötig ist.',
+    en: 'Your data stays until you delete it. Titles you delete from your library can be restored for 90 days under Settings › History; after that they are removed for good. You can delete your whole account yourself at any time: Settings › Account › Delete account. A message to {email} works too. The daily backups of the database are deleted automatically after 30 days. Emails are kept only as long as needed to deal with your request.',
+    de: 'Deine Daten bleiben, bis du sie löschst. Titel, die du aus der Bibliothek löschst, lassen sich 90 Tage lang unter Einstellungen › Verlauf wiederherstellen; danach werden sie endgültig entfernt. Dein ganzes Konto kannst du jederzeit selbst löschen: Einstellungen › Konto › Konto löschen. Eine Nachricht an {email} geht auch. Die täglichen Backups der Datenbank werden nach 30 Tagen automatisch gelöscht. E-Mails werden nur so lange aufbewahrt, wie es für dein Anliegen nötig ist.',
   },
 
   'privacy.rights': { en: 'Your rights', de: 'Deine Rechte' },

@@ -8,6 +8,7 @@ import { StarRating } from '@/components/common/StarRating';
 import { useT } from '@/i18n';
 import { ratingWord } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
+import { RARITIES, RARITY } from '@/lib/rarity';
 import { useAppDispatch } from '@/redux/hooks';
 import { showOnlyRating, showOnlyUnrated } from '@/redux/slices/libraryUiSlice';
 import type { RatingBucket } from '@/types/profile';
@@ -116,7 +117,7 @@ function RatingBar({
   );
 }
 
-// Interactive bar chart of rating distribution (DB ratings 1–10).
+// Interactive bar chart of rating distribution: one bar per DB rating (1–10), or per rarity.
 export function RatingDistributionChart({
   distribution,
   unratedCount,
@@ -126,8 +127,8 @@ export function RatingDistributionChart({
   const router = useRouter();
   const [showUnrated, setShowUnrated] = useState(false);
 
-  const openLibraryForRating = (rating: number) => {
-    dispatch(showOnlyRating(rating));
+  const openLibraryForRatings = (ratings: number[]) => {
+    dispatch(showOnlyRating(ratings));
     router.push('/library');
   };
 
@@ -136,13 +137,23 @@ export function RatingDistributionChart({
     router.push('/library');
   };
 
-  const ratedMax = Math.max(0, ...distribution.map((bucket) => bucket.count));
+  const ratingFormat = useRatingFormat();
+  const byRarity = ratingFormat.display === 'rarity';
+  const bars = byRarity
+    ? RARITIES.map((rarity) => {
+        const { ratings, ink } = RARITY[rarity];
+        const count = distribution.reduce((sum, b) => sum + (ratings.includes(b.rating) ? b.count : 0), 0);
+        return { rating: ratings[0], ratings: [...ratings], count, color: ink };
+      })
+    : distribution.map(({ rating, count }) => ({ rating, ratings: [rating], count, color: palette.primary }));
+
+  const ratedMax = Math.max(0, ...bars.map((bar) => bar.count));
   const hasRated = ratedMax > 0;
   const hasUnrated = unratedCount > 0;
 
   const average = averageStars(distribution);
-  const ratingFormat = useRatingFormat();
-  const averageText = average == null ? undefined : ratingFormat.number(average * 2, { least: 1 });
+  // A rarity as the average would say next to nothing.
+  const averageText = average == null || byRarity ? undefined : ratingFormat.number(average * 2, { least: 1 });
 
   const maxCount = Math.max(ratedMax, showUnrated ? unratedCount : 0);
 
@@ -235,9 +246,9 @@ export function RatingDistributionChart({
           />
         )}
 
-        {distribution.map((bucket) => {
+        {bars.map((bucket) => {
           const stars = toStars(bucket.rating) ?? 0;
-          const label = ratingWord(t, stars) ?? ratingFormat.label(bucket.rating);
+          const label = byRarity ? null : (ratingWord(t, stars) ?? ratingFormat.label(bucket.rating));
 
           return (
             <RatingBar
@@ -250,12 +261,12 @@ export function RatingDistributionChart({
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, py: 0.25, px: 0.5 }}>
                   <StarRating value={bucket.rating} readOnly size="small" />
                   <Typography variant="caption" sx={{ color: palette.textOnDark, lineHeight: 1.2 }}>
-                    {bucket.count} · {label}
+                    {[bucket.count, label].filter((part) => part != null).join(' · ')}
                   </Typography>
                 </Box>
               }
-              onActivate={() => openLibraryForRating(bucket.rating)}
-              barColor={palette.primary}
+              onActivate={() => openLibraryForRatings(bucket.ratings)}
+              barColor={bucket.color}
             />
           );
         })}

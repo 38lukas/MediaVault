@@ -7,11 +7,27 @@ import { InfoMark } from '@/components/settings/parts';
 import { useLocale, useT } from '@/i18n';
 import { ExpandMoreIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { rarityOf } from '@/lib/rarity';
+import { useRatingDisplay } from '@/lib/useRatingFormat';
 import type { StatRow, StatTable } from '@/types/profile';
 import { EntryButton, useCoverage } from './StatFigures';
 import { statText, useStatFormat } from './format';
 
 const VISIBLE_ROWS = 7;
+
+// Ratings that share a rarity become one row; counts and shares add up.
+function mergeRarities(rows: StatRow[]): StatRow[] {
+  const merged = new Map<string, StatRow>();
+  for (const row of rows) {
+    const rarity = rarityOf(Number(row.name));
+    const before = merged.get(rarity);
+    merged.set(
+      rarity,
+      before ? { ...before, values: before.values.map((value, i) => (value ?? 0) + (row.values[i] ?? 0)) } : row,
+    );
+  }
+  return [...merged.values()];
+}
 
 interface StatTableProps {
   table: StatTable;
@@ -25,7 +41,10 @@ function StatTableView({ table, onOpenEntry }: StatTableProps) {
   const format = useStatFormat();
   const coverage = useCoverage();
   const [open, setOpen] = useState(false);
-  const { key, names, columns, rows, size } = table;
+  const rarities = useRatingDisplay() === 'rarity' && table.names === 'rating';
+  const { key, names, columns } = table;
+  const rows = rarities ? mergeRarities(table.rows) : table.rows;
+  const size = rarities ? rows.length : table.size;
   // One more row takes no more space than the button that would hide it.
   // The gaps are the only table of their section, so there is nothing to keep level with.
   const visible = names === 'gap' || rows.length <= VISIBLE_ROWS + 1 ? rows : rows.slice(0, VISIBLE_ROWS);

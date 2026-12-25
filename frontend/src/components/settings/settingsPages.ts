@@ -1,49 +1,64 @@
 import type { ElementType } from 'react';
 import {
-  BookshelfIcon,
+  BadgeOutlinedIcon,
+  FactCheckOutlinedIcon,
+  GridViewOutlinedIcon,
+  HistoryOutlinedIcon,
   ImportExportIcon,
   InfoOutlinedIcon,
+  MovieOutlinedIcon,
   NotificationsOutlinedIcon,
-  PaletteIcon,
-  PersonIcon,
+  PaletteOutlinedIcon,
   PersonOutlinedIcon,
+  StarBorderIcon,
+  StyleOutlinedIcon,
   SyncIcon,
-  VisibilityIcon,
+  VisibilityOutlinedIcon,
 } from '@/lib/icons';
 
-// The settings in two levels: areas, and inside them pages with one topic each. An area without pages is a
-// page itself. The ids are the ?page= values; labels: "settings.page.<id>", explanations: "settings.hint.<id>".
-export const SETTINGS_AREAS = [
-  { id: 'account', icon: PersonIcon, pages: [] },
-  { id: 'privacy', icon: VisibilityIcon, pages: [] },
-  { id: 'design', icon: PaletteIcon, pages: [] },
-  { id: 'profile', icon: PersonOutlinedIcon, pages: [] },
-  { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-media', 'library-cards', 'library-check', 'library-history'] },
-  { id: 'notifications', icon: NotificationsOutlinedIcon, pages: [] },
-  { id: 'steam', icon: SyncIcon, pages: ['steam-connection', 'steam-sync', 'steam-ignored'] },
-  { id: 'data', icon: ImportExportIcon, pages: [] },
-  { id: 'about', icon: InfoOutlinedIcon, pages: [] },
-] as const satisfies { id: string; icon: ElementType; pages: string[] }[];
+// All settings pages in one list, in groups with a line between them. The ids are the ?page= values;
+// labels: "settings.page.<id>", explanations: "settings.hint.<id>".
+export const SETTINGS_GROUPS = [
+  [
+    { id: 'account', icon: PersonOutlinedIcon },
+    { id: 'privacy', icon: VisibilityOutlinedIcon },
+    { id: 'notifications', icon: NotificationsOutlinedIcon },
+    { id: 'data', icon: ImportExportIcon },
+  ],
+  [
+    { id: 'design', icon: PaletteOutlinedIcon },
+    { id: 'profile', icon: BadgeOutlinedIcon },
+  ],
+  [
+    { id: 'library-view', icon: GridViewOutlinedIcon },
+    { id: 'library-media', icon: MovieOutlinedIcon },
+    { id: 'library-rating', icon: StarBorderIcon },
+    { id: 'library-cards', icon: StyleOutlinedIcon },
+    { id: 'library-check', icon: FactCheckOutlinedIcon },
+    { id: 'library-history', icon: HistoryOutlinedIcon },
+  ],
+  [
+    { id: 'steam', icon: SyncIcon },
+    { id: 'about', icon: InfoOutlinedIcon },
+  ],
+] as const satisfies { id: string; icon: ElementType }[][];
 
-export type SettingsArea = (typeof SETTINGS_AREAS)[number];
-export type SettingsPageId = SettingsArea['id'] | SettingsArea['pages'][number];
+export type SettingsPageId = (typeof SETTINGS_GROUPS)[number][number]['id'];
 
 // Pages whose choices all stay on this device; everything else belongs to the account.
 export const DEVICE_PAGES: readonly SettingsPageId[] = ['library-cards'];
 
-const areaPages = (area: SettingsArea): readonly SettingsPageId[] => area.pages;
-
-export function areaOf(id: SettingsPageId): SettingsArea {
-  return SETTINGS_AREAS.find((area) => area.id === id || areaPages(area).includes(id)) ?? SETTINGS_AREAS[0];
-}
-
-// The page an area opens with where the area itself has nothing to show (desktop).
-export function firstPageOf(area: SettingsArea): SettingsPageId {
-  return areaPages(area)[0] ?? area.id;
-}
+// Addresses from before the pages were one list; bookmarks and the browser history still have them.
+const OLD_IDS: Record<string, SettingsPageId> = {
+  library: 'library-view',
+  'steam-connection': 'steam',
+  'steam-sync': 'steam',
+  'steam-ignored': 'steam',
+};
 
 // The page for a ?page= value.
 export function parseSettingsPage(value: string | null): SettingsPageId | null {
-  const all = SETTINGS_AREAS.flatMap((area): readonly SettingsPageId[] => [area.id, ...area.pages]);
-  return all.find((page) => page === value) ?? null;
+  if (!value) return null;
+  const pages = SETTINGS_GROUPS.flatMap((group): SettingsPageId[] => group.map(({ id }) => id));
+  return pages.find((page) => page === value) ?? OLD_IDS[value] ?? null;
 }

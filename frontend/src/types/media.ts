@@ -160,11 +160,16 @@ export interface UserSettings {
   profile_avatar_frame: string | null;
   // What friends never get (sections above have their own list); null = nothing hidden.
   hidden_from_others: HiddenData[] | null;
+  // How ratings are shown; visitors see them the way the owner does.
+  rating_display: RatingDisplay;
 }
 
 export type HiddenData = 'journal' | 'lists' | 'library_value';
 export type Visibility = 'everyone' | 'mutual' | 'nobody';
 export type TitleLanguage = 'en' | 'de';
+
+export const RATING_DISPLAYS = ['stars', 'points', 'rarity'] as const;
+export type RatingDisplay = (typeof RATING_DISPLAYS)[number];
 
 // Only sent for the logged-in user, never for a friend.
 export interface OwnSettings extends UserSettings {
@@ -176,7 +181,6 @@ export interface OwnSettings extends UserSettings {
   streaming_services: string[] | null;
   new_entry_status: 'active' | 'planned';
   title_language: TitleLanguage;
-  rating_display: 'stars' | 'points';
   // Reading pace: seconds per page.
   book_page_seconds: number;
   manga_page_seconds: number;
@@ -246,6 +250,11 @@ export function countsAsFinished(status: string): boolean {
 }
 
 // Map stored type-specific statuses to a unified section/filter label
+// Not finished yet, or not even started.
+export function isOngoing(status: string): boolean {
+  return ['Active', 'Queue', 'Wishlist'].includes(unifiedStatusLabel(status));
+}
+
 export function unifiedStatusLabel(status: string): string {
   if (ACTIVE_STATUSES.has(status)) return 'Active';
   if (FINISHED_STATUSES.has(status)) return 'Finished';

@@ -22,11 +22,11 @@ benannt wird.
 - Verständlichere Meldung ohne Verbindung, mit „Erneut versuchen“.
 - Profil: Letzte Aktivitäten füllen immer ganze Reihen.
 - Profil: „Unbewertet“ bei den Bewertungen zählt geplante Titel (Backlog, Watchlist, Wunschliste) nicht mehr mit.
-- Verlauf unter Einstellungen › Bibliothek: zeigt, was in den letzten 90 Tagen hinzugefügt und gelöscht wurde.
+- Verlauf unter Einstellungen › Verlauf: zeigt, was in den letzten 90 Tagen hinzugefügt und gelöscht wurde.
   Gelöschte Titel lassen sich dort mit Bewertung, Notizen, Tagebuch und Listen wiederherstellen.
-- „Vorhandene Titel umstellen“ unter Einstellungen › Bibliothek › Medien: holt die Titel von Filmen, Serien und
+- „Vorhandene Titel umstellen“ unter Einstellungen › Medien: holt die Titel von Filmen, Serien und
   Anime auf Deutsch oder Englisch, mit Liste vorher. Selbst vergebene Namen bleiben, außer man hakt sie an.
-- Lesezeit: Bücher haben eine Seitenzahl, und mit dem Lesetempo aus Einstellungen › Bibliothek › Medien (eigener Wert
+- Lesezeit: Bücher haben eine Seitenzahl, und mit dem Lesetempo aus Einstellungen › Medien (eigener Wert
   für Manga) zählen gelesene Bücher bei den Stunden in Profil, Statistik und Jahresrückblick mit.
 - Neuer Bereich Einstellungen › Daten: Bibliothek und Listen getrennt als Datei exportieren und importieren.
 - Listen: Titel müssen nicht mehr in der Bibliothek sein. Fehlende sind grau und lassen sich mit einem Klick
@@ -36,6 +36,9 @@ benannt wird.
 - Titelsuche beim Hinzufügen: kleine Cover, Treffer passen sich beim Tippen sofort an, Enter nimmt den ersten
   Treffer statt den halben Titel zu speichern. Sehr kurze Titel wie „Up“ oder „Es“ werden besser gefunden.
 - Hinter offenen Fenstern und Menüs scrollt die Seite nicht mehr mit.
+- Bewertungen als Seltenheit: unter Einstellungen › Bewertung wählbar neben Sternen und Punkten, mit
+  fünf Stufen und passendem Kartenrahmen. Gespeichert bleibt die Bewertung wie bisher, Umstellen ändert nichts daran.
+- Bei Freunden stehen Bewertungen jetzt so da, wie die Freunde sie eingestellt haben.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.
@@ -52,8 +55,8 @@ benannt wird.
 - Suche verzeiht falsche oder fehlende Leerzeichen, Tippfehler und römische Zahlen; die Titelsuche
   startet ab dem ersten Buchstaben und findet auch halbe Wörter.
 - Neues Logo: ein M mit leuchtendem V, in Kopfzeile, Anmeldung, Browser-Tab und als App-Icon.
-- Einstellungen neu geordnet: feste Bereiche links, Unterseiten als Reiter,
-  Erklärungen hinter einem kleinen i. Neuer Bereich „Design“ mit Akzentfarbe, Hintergründen und
+- Einstellungen neu geordnet: alle Seiten in einer Liste links, jedes Thema in einer Karte, volle Karten
+  zum Aufklappen mit dem aktuellen Wert, Erklärungen hinter einem kleinen i. Neuer Bereich „Design“ mit Akzentfarbe, Hintergründen und
   Avatar-Rahmen an einem Ort.
 - Einstellungen › Über: Datenquellen mit den Hinweisen, die TMDB und JustWatch verlangen.
 - Einstellungen › Konto › Konto löschen: entfernt das Konto und alle Daten endgültig, mit Passwortabfrage.
@@ -62,7 +65,7 @@ benannt wird.
   geänderte Details bleiben.
 - Einstellungen › Konto › Backup: alle Einträge, Listen, Favoriten und Einstellungen als Datei
   herunterladen.
-- Einstellungen › Bibliothek › Karten: Titel, Bewertung, Status, Datum und Symbole auf den Karten
+- Einstellungen › Karten: Titel, Bewertung, Status, Datum und Symbole auf den Karten
   einzeln ein- und ausschalten, mit Vorschau.
 - Profil › Alle Statistiken: neue Unterseite mit allen Zahlen aus der Bibliothek (Bewertungen, Zeit, Tagebuch,
   Tempo, Genres, Studios, Erscheinungsjahre, Geplantes, Lücken und mehr), nach Medientyp filterbar, auch bei
@@ -70,7 +73,7 @@ benannt wird.
 - Profil: Bewertungen ohne Kasten, „Abgeschlossen“ mit Jahresauswahl und „Bibliothek nach
   Status“ als kompakte Karten mit Anteilsbalken nebeneinander, neuer Hover bei den Favoriten.
 - Profil: Bibliothekswert, also was deine Spiele ohne Rabatt bei Steam kosten, auch bei Freunden.
-  „Ohne Steam-Preis“ unter Einstellungen › Bibliothek prüfen zeigt, welche Spiele fehlen und warum.
+  „Ohne Steam-Preis“ unter Einstellungen › Prüfen zeigt, welche Spiele fehlen und warum.
 - Aufklappbare Abschnitte in Bibliothek und Erfolgen ruhiger gestaltet, mit Animation beim Auf- und
   Zuklappen; die ganze Zeile ist klickbar.
 - Neuer Profil-Hintergrund „Eisnacht“ mit passendem Avatar-Rahmen „Eis“.

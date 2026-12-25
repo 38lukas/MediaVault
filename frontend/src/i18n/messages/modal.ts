@@ -8,8 +8,8 @@ export const modalMessages = {
   'modal.removing': { en: 'Deleting…', de: 'Wird gelöscht…' },
   'modal.deleteTitle': { en: 'Delete entry?', de: 'Eintrag löschen?' },
   'modal.deleteConfirm': {
-    en: '“{title}” will be deleted with its journal and notes. You can restore it for 90 days under Settings › Library › History.',
-    de: '„{title}“ wird samt Tagebuch und Notizen gelöscht. Unter Einstellungen › Bibliothek › Verlauf kannst du den Titel 90 Tage lang wiederherstellen.',
+    en: '“{title}” will be deleted with its journal and notes. You can restore it for 90 days under Settings › History.',
+    de: '„{title}“ wird samt Tagebuch und Notizen gelöscht. Unter Einstellungen › Verlauf kannst du den Titel 90 Tage lang wiederherstellen.',
   },
   'modal.discardTitle': { en: 'Discard changes?', de: 'Änderungen verwerfen?' },
   'modal.discardConfirm': {

@@ -11,7 +11,7 @@ export const settingsMessages = {
   'settings.deviceOnly': { en: 'Only on this device', de: 'Nur auf diesem Gerät' },
   'settings.loadFailed': { en: 'The settings could not be loaded.', de: 'Die Einstellungen konnten nicht geladen werden.' },
 
-  // Areas and their pages (ids: components/settings/settingsPages.ts) with one line of explanation.
+  // The pages (ids: components/settings/settingsPages.ts) with one line of explanation.
   'settings.page.account': { en: 'Account', de: 'Konto' },
   'settings.hint.account': {
     en: 'Username, password, language and logging out.',
@@ -22,7 +22,7 @@ export const settingsMessages = {
     en: 'Who can see you, and what they see. Your notes are never shown to anyone.',
     de: 'Wer dich sehen darf und was dabei zu sehen ist. Deine Notizen sieht nie jemand.',
   },
-  'settings.page.profile': { en: 'Profile', de: 'Profil' },
+  'settings.page.profile': { en: 'Profile page', de: 'Profilseite' },
   'settings.hint.profile': {
     en: 'What your profile page shows, to you and to others.',
     de: 'Was auf deiner Profilseite zu sehen ist, für dich und für andere.',
@@ -32,24 +32,24 @@ export const settingsMessages = {
     en: 'Color, backgrounds, profile picture and its frame. Every choice applies right away.',
     de: 'Farbe, Hintergründe, Profilbild und Bildrahmen. Jede Auswahl gilt sofort.',
   },
-  'settings.page.library': { en: 'Library', de: 'Bibliothek' },
-  'settings.hint.library': {
-    en: 'View, media, cards, check and history.',
-    de: 'Ansicht, Medien, Karten, Prüfung und Verlauf.',
-  },
-  'settings.page.library-view': { en: 'Default view', de: 'Standardansicht' },
+  'settings.page.library-view': { en: 'Library', de: 'Bibliothek' },
   'settings.hint.library-view': { en: 'How your library opens.', de: 'So öffnet sich deine Bibliothek.' },
   'settings.page.library-media': { en: 'Media', de: 'Medien' },
   'settings.hint.library-media': {
-    en: 'What you use, how you rate, and what new titles start with.',
-    de: 'Was du nutzt, wie du bewertest und womit neue Titel starten.',
+    en: 'What you use, and what new titles start with.',
+    de: 'Was du nutzt und womit neue Titel starten.',
+  },
+  'settings.page.library-rating': { en: 'Ratings', de: 'Bewertung' },
+  'settings.hint.library-rating': {
+    en: 'Stars, points or rarities. Friends who open your library see your choice too.',
+    de: 'Sterne, Punkte oder Seltenheit. Auch Freunde sehen in deiner Bibliothek deine Auswahl.',
   },
   'settings.page.library-cards': { en: 'Cards', de: 'Karten' },
   'settings.hint.library-cards': {
     en: 'What a card shows besides its cover.',
     de: 'Was eine Karte außer dem Cover zeigt.',
   },
-  'settings.page.library-check': { en: 'Check library', de: 'Bibliothek prüfen' },
+  'settings.page.library-check': { en: 'Check', de: 'Prüfen' },
   'settings.hint.library-check': {
     en: 'Find missing details and fill them in.',
     de: 'Fehlende Details finden und ergänzen.',
@@ -99,18 +99,9 @@ export const settingsMessages = {
   'settings.notifications.anyDiscount': { en: 'Any discount', de: 'Jeder Rabatt' },
   'settings.notifications.fromDiscount': { en: 'From {percent}%', de: 'Ab {percent} %' },
   'settings.page.steam': { en: 'Steam', de: 'Steam' },
-  'settings.hint.steam': { en: 'Bring in your playtime automatically.', de: 'Spielzeit automatisch übernehmen.' },
-  'settings.page.steam-connection': { en: 'Connection', de: 'Verbindung' },
-  'settings.hint.steam-connection': {
-    en: 'Playtime is read from your public Steam profile.',
-    de: 'Die Spielzeit wird aus deinem öffentlichen Steam-Profil gelesen.',
-  },
-  'settings.page.steam-sync': { en: 'Synchronization', de: 'Synchronisierung' },
-  'settings.hint.steam-sync': { en: 'What a sync may do.', de: 'Was eine Synchronisierung darf.' },
-  'settings.page.steam-ignored': { en: 'Ignored games', de: 'Ignorierte Spiele' },
-  'settings.hint.steam-ignored': {
-    en: 'Never synced. Games you delete from your library land here too.',
-    de: 'Werden nie synchronisiert. Auch aus der Bibliothek gelöschte Spiele landen hier.',
+  'settings.hint.steam': {
+    en: 'Brings in your playtime from your public Steam profile.',
+    de: 'Übernimmt deine Spielzeit aus deinem öffentlichen Steam-Profil.',
   },
 
   'settings.account.username': { en: 'Username', de: 'Benutzername' },
@@ -253,8 +244,8 @@ export const settingsMessages = {
   },
   'settings.privacy.shared': { en: 'What others see', de: 'Was andere sehen' },
   'settings.privacy.sharedHint': {
-    en: 'Your profile and your library are always part of it. You hide single parts of your profile page under Profile › Sections.',
-    de: 'Dein Profil und deine Bibliothek gehören immer dazu. Einzelne Teile deiner Profilseite blendest du unter Profil › Bereiche aus.',
+    en: 'Your profile and your library are always part of it. You hide single parts of your profile page under Profile page.',
+    de: 'Dein Profil und deine Bibliothek gehören immer dazu. Einzelne Teile deiner Profilseite blendest du unter Profilseite aus.',
   },
   'settings.privacy.journal': { en: 'Journal', de: 'Tagebuch' },
   'settings.privacy.journalHint': {
@@ -352,13 +343,13 @@ export const settingsMessages = {
     de: 'Die übrigen starten eingeklappt und laden ihre Cover erst später. So öffnet sich die Bibliothek schneller.',
   },
 
-  'settings.media.types': { en: 'Media types I use', de: 'Medientypen, die ich nutze' },
+  'settings.media.types': { en: 'Media types', de: 'Medientypen' },
   'settings.media.typesHint': {
     en: 'The others disappear from filters and pickers. Titles you already have stay in your library under “All”.',
     de: 'Die anderen verschwinden aus Filtern und Auswahlen. Titel, die du schon hast, bleiben in deiner Bibliothek unter „Alle“.',
   },
   'settings.media.allTypes': { en: 'All', de: 'Alle' },
-  'settings.media.streaming': { en: 'My streaming services', de: 'Meine Streamingdienste' },
+  'settings.media.streaming': { en: 'Streaming services', de: 'Streamingdienste' },
   'settings.media.streamingHint': {
     en: 'Yours come first for movies and shows. With none chosen, all are shown. The list has every service with a title from your library.',
     de: 'Deine stehen bei Filmen und Serien vorn. Ohne Auswahl werden alle gezeigt. In der Liste steht jeder Dienst, der einen Titel aus deiner Bibliothek hat.',
@@ -368,13 +359,22 @@ export const settingsMessages = {
     en: 'No services known for your library yet',
     de: 'Für deine Bibliothek sind noch keine Dienste bekannt',
   },
-  'settings.media.rating': { en: 'Show ratings as', de: 'Bewertungen anzeigen als' },
-  'settings.media.ratingHint': {
-    en: 'Only the display changes, your ratings stay the same.',
-    de: 'Nur die Anzeige ändert sich, deine Bewertungen bleiben gleich.',
+  'settings.rating.stars': { en: '5 stars', de: '5 Sterne' },
+  'settings.rating.points': { en: '10 points', de: '10 Punkte' },
+  'settings.rating.rarity': { en: 'Rarity', de: 'Seltenheit' },
+  'settings.rating.note': {
+    en: 'Only the display changes. Your ratings stay stored exactly as they are, so you can switch back at any time.',
+    de: 'Nur die Anzeige wechselt. Deine Bewertungen bleiben genau so gespeichert, du kannst jederzeit zurück.',
   },
-  'settings.media.stars': { en: '5 stars', de: '5 Sterne' },
-  'settings.media.points': { en: '10 points', de: '10 Punkte' },
+  'settings.rating.preview.stars': { en: 'What stars look like', de: 'So sehen Sterne aus' },
+  'settings.rating.preview.points': { en: 'What points look like', de: 'So sehen Punkte aus' },
+  'settings.rating.preview.rarity': { en: 'What rarities look like', de: 'So sieht Seltenheit aus' },
+  'settings.rating.previewHint': {
+    en: 'Every rarity stands for the stars below it. New ones are stored as 2, 3, 3.5, 4 or 5 stars. Titles without a rating are only asked about once they are finished.',
+    de: 'Jede Stufe steht für die Sterne darunter. Neu vergebene zählen als 2, 3, 3,5, 4 oder 5 Sterne. Bei Titeln ohne Bewertung wird erst gefragt, wenn sie abgeschlossen sind.',
+  },
+  'settings.rating.count': { en: '{count} titles', de: '{count} Titel' },
+  'settings.rating.count_one': { en: '{count} title', de: '{count} Titel' },
   'settings.media.readingPace': { en: 'Reading pace', de: 'Lesetempo' },
   'settings.media.readingPaceHint': {
     en: 'Turns the pages of your read books into hours, for your profile, statistics and year recap.',
@@ -389,6 +389,7 @@ export const settingsMessages = {
   'settings.media.secondsPerPage': { en: '{count} seconds', de: '{count} Sekunden' },
   'settings.media.minutesPerPage_one': { en: '1 minute', de: '1 Minute' },
   'settings.media.minutesPerPage': { en: '{count} minutes', de: '{count} Minuten' },
+  'settings.media.perPage': { en: '{time} per page', de: '{time} pro Seite' },
   'settings.media.newEntries': { en: 'New titles', de: 'Neue Titel' },
   'settings.media.newStatus': { en: 'Start with status', de: 'Beginnen mit Status' },
   'settings.media.newStatusHint': {
@@ -470,11 +471,6 @@ export const settingsMessages = {
   'settings.cards.preview': { en: 'Preview', de: 'Vorschau' },
   'settings.cards.previewTitle': { en: 'Sample title', de: 'Beispieltitel' },
 
-  'settings.steam.notConnected': { en: 'Steam is not connected', de: 'Steam ist nicht verbunden' },
-  'settings.steam.notConnectedHint': {
-    en: 'Connect your account first.',
-    de: 'Verbinde zuerst dein Konto.',
-  },
   'settings.steam.changeHint': { en: 'Connect a different Steam profile.', de: 'Ein anderes Steam-Profil verbinden.' },
   'settings.steam.apiKeyHint': {
     en: 'Steam only tells a key of your own account when you last played. Without it, journal days may be missing.',
@@ -486,8 +482,15 @@ export const settingsMessages = {
     en: 'Playtime already in your library is kept.',
     de: 'Die Spielzeit in deiner Bibliothek bleibt erhalten.',
   },
-  'settings.steam.groupFlow': { en: 'Process', de: 'Ablauf' },
-  'settings.steam.groupChanges': { en: 'What Steam may change', de: 'Was Steam ändern darf' },
+  'settings.steam.sync': { en: 'Synchronization', de: 'Synchronisierung' },
+  'settings.steam.syncHint': { en: 'What a sync may do.', de: 'Was eine Synchronisierung darf.' },
+  'settings.steam.automatic': { en: 'Automatic', de: 'Automatisch' },
+  'settings.steam.manual': { en: 'Only when you start it', de: 'Nur wenn du sie startest' },
+  'settings.steam.ignored': { en: 'Ignored games', de: 'Ignorierte Spiele' },
+  'settings.steam.ignoredHint': {
+    en: 'Never synced. Games you delete from your library land here too.',
+    de: 'Werden nie synchronisiert. Auch aus der Bibliothek gelöschte Spiele landen hier.',
+  },
 
   'settings.page.data': { en: 'Data', de: 'Daten' },
   'settings.hint.data': {
@@ -516,8 +519,6 @@ export const settingsMessages = {
     en: 'Games missing from the library value on your profile, and why. Click one to open the entry.',
     de: 'Spiele, die im Bibliothekswert auf deinem Profil fehlen, und warum. Ein Klick öffnet den Eintrag.',
   },
-  'settings.unpriced.show': { en: 'Show', de: 'Anzeigen' },
-  'settings.unpriced.hide': { en: 'Hide', de: 'Ausblenden' },
   'settings.unpriced.loading': { en: 'Checking prices…', de: 'Preise werden geprüft…' },
   'settings.unpriced.failed': {
     en: 'The prices could not be loaded. Please try again.',

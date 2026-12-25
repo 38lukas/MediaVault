@@ -3,16 +3,18 @@
 import { memo, type KeyboardEvent } from 'react';
 import { Box, Typography } from '@mui/material';
 import { FavoriteIcon, ReplayIcon } from '@/lib/icons';
-import { hasRewatch, mediaDisplayTitle, type MediaItem } from '@/types/media';
+import { hasRewatch, mediaDisplayTitle, unifiedStatusLabel, type MediaItem, type RatingDisplay } from '@/types/media';
 import { useLocale, useT } from '@/i18n';
 import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
+import { RARITY, rarityOf } from '@/lib/rarity';
 import { useRatingFormat } from '@/lib/useRatingFormat';
 import { useAppSelector } from '@/redux/hooks';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { StarRating } from '@/components/common/StarRating';
 import { cardFact } from './cardFact';
 import { MediaCover } from './MediaCover';
+import { RarityFrame, RarityShine } from './RarityFrame';
 
 export type { MediaItem };
 
@@ -23,15 +25,18 @@ interface MediaCardProps {
   onSelect?: (item: MediaItem) => void;
   // Keeps the hover look on, for the settings preview.
   revealed?: boolean;
+  // Shows ratings this way instead of the user's own, for the settings preview.
+  display?: RatingDisplay;
 }
 
+const MARKED_STATUSES = ['Active', 'Played', 'Shelved', 'Dropped'];
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 // Cards this narrow only have room for the title.
 const SMALL_CARD = '@container (max-width: 109.9px)';
 
-// Poster card with a status-colored glow; hover or keyboard focus brightens it and fades in the details
+// Poster card with a glow in the color of its status, or with the frame of its rarity; hover or keyboard focus brightens it and fades in the details
 // that are switched on in the settings.
-export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, revealed = false }: MediaCardProps) {
+export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, revealed = false, display }: MediaCardProps) {
   const t = useT();
   const locale = useLocale();
   const show = useAppSelector((state) => state.settings.cardDetails);
@@ -39,7 +44,9 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
   const title = mediaDisplayTitle(item);
   const status = show.status && statusLabel(t, item.status);
   const fact = show.fact && cardFact(item, t, locale);
-  const ratingFormat = useRatingFormat();
+  const ratingFormat = useRatingFormat(display);
+  const byRarity = ratingFormat.display === 'rarity';
+  const rarity = byRarity && item.rating != null ? rarityOf(item.rating) : null;
   const rating = show.rating ? (item.rating ?? null) : null;
   const showFavoriteBadge = show.badges && item.is_favorite;
   const showRewatchBadge = show.badges && hasRewatch(item);
@@ -69,14 +76,17 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
 
   return (
     <Box
-      className={revealed ? 'media-card-revealed' : undefined}
+      className={revealed ? 'media-card media-card-revealed' : 'media-card'}
       {...(activate && { role: 'button', tabIndex: 0, 'aria-label': label, onClick: activate, onKeyDown })}
       sx={{
         position: 'relative',
         width: '100%',
-        borderRadius: 2,
+        '--card-radius': (theme) => `${Number(theme.shape.borderRadius) * 2}px`,
+        borderRadius: 'var(--card-radius)',
         cursor: activate ? 'pointer' : 'default',
-        boxShadow: `0 0 0 1.5px ${color}55, 0 0 12px ${color}40, 0 4px 10px rgba(0, 0, 0, 0.35)`,
+        boxShadow: byRarity
+          ? `0 0 0 1px ${palette.borderSubtle}, 0 4px 10px rgba(0, 0, 0, 0.35)`
+          : `0 0 0 1.5px ${color}55, 0 0 12px ${color}40, 0 4px 10px rgba(0, 0, 0, 0.35)`,
         transition: `transform 0.22s ${EASE}`,
         // Stronger glow on its own layer, so only its opacity animates.
         '&::before': {
@@ -84,7 +94,11 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
           position: 'absolute',
           inset: 0,
           borderRadius: 'inherit',
-          boxShadow: `0 0 0 1.5px ${color}, 0 0 26px ${color}99`,
+          boxShadow: rarity
+            ? RARITY[rarity].hoverGlow
+            : byRarity
+              ? `0 0 0 1px ${palette.borderStrong}`
+              : `0 0 0 1.5px ${color}, 0 0 26px ${color}99`,
           opacity: 0,
           transition: 'opacity 0.22s',
           pointerEvents: 'none',
@@ -117,6 +131,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
         },
       }}
     >
+      {rarity && <RarityFrame rarity={rarity} />}
       <Box
         sx={{
           position: 'relative',
@@ -130,6 +145,23 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
         <Box className="media-card-cover">
           <MediaCover src={item.poster_path} title={title} mediaType={item.media_type} lazy />
         </Box>
+        {rarity && <RarityShine rarity={rarity} />}
+        {/* The frame no longer tells the status; finished and planned titles are clear without a mark. */}
+        {byRarity && MARKED_STATUSES.includes(unifiedStatusLabel(item.status)) && (
+          <Box
+            aria-hidden
+            sx={{
+              position: 'absolute',
+              top: 8,
+              left: 8,
+              width: 9,
+              height: 9,
+              borderRadius: '50%',
+              backgroundColor: color,
+              boxShadow: `0 0 0 2px rgba(0, 0, 0, 0.55), 0 0 8px ${color}`,
+            }}
+          />
+        )}
 
         {(showFavoriteBadge || showRewatchBadge) && (
           <Box
@@ -202,7 +234,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
                 >
                   {rating != null && (
                     <Box sx={{ ml: '-2px', display: 'flex' }}>
-                      <StarRating value={rating} readOnly size="small" />
+                      <StarRating value={rating} readOnly size="small" display={display} />
                     </Box>
                   )}
                   {(status || fact) && (

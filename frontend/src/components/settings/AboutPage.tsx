@@ -42,7 +42,7 @@ export function AboutPage() {
           </Box>
         ))}
       </SettingGroup>
-      <Link component={NextLink} href="/privacy" variant="body2" color="text.secondary" underline="hover" sx={{ display: 'inline-block', mt: 1.5, py: 1 }}>
+      <Link component={NextLink} href="/privacy" variant="body2" color="text.secondary" underline="hover" sx={{ alignSelf: 'flex-start', px: 2, py: 1 }}>
         {t('privacy.title')}
       </Link>
     </>

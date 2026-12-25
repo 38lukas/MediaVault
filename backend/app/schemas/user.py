@@ -28,7 +28,7 @@ HiddenData = Literal["journal", "lists", "library_value"]
 MediaTypeGroup = Literal["Game/DLC", "Movie", "Series", "Anime", "Book"]
 NewEntryStatus = Literal["active", "planned"]
 TitleLanguage = Literal["en", "de"]
-RatingDisplay = Literal["stars", "points"]
+RatingDisplay = Literal["stars", "points", "rarity"]  # Only how ratings look; stored are 1 to 10.
 # Same values as in the frontend's LibraryMediaPage.
 BookPageSeconds = Literal[45, 60, 75, 90, 105, 120, 150, 180]
 MangaPageSeconds = Literal[5, 10, 15, 20, 30, 45, 60]
@@ -106,6 +106,7 @@ class FriendSettingsResponse(BaseModel):
     profile_background: Optional[ProfileBackground] = None  # None = no background.
     profile_avatar_frame: Optional[AvatarFrame] = None  # None = no frame.
     hidden_from_others: Optional[list[HiddenData]] = None  # None = nothing hidden.
+    rating_display: RatingDisplay = "stars"  # Visitors see ratings the way the owner does.
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -132,7 +133,6 @@ class UserSettingsResponse(FriendSettingsResponse):
     streaming_services: Optional[list[str]] = None  # Names; None = none chosen.
     new_entry_status: NewEntryStatus = "active"
     title_language: TitleLanguage = "en"
-    rating_display: RatingDisplay = "stars"
     book_page_seconds: BookPageSeconds = 90
     manga_page_seconds: MangaPageSeconds = 15
 

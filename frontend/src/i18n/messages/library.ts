@@ -8,6 +8,7 @@ export const libraryMessages = {
   'library.addMedia': { en: 'Add title', de: 'Titel hinzufügen' },
   'library.status': { en: 'Status', de: 'Status' },
   'library.rating': { en: 'Rating', de: 'Bewertung' },
+  'library.rarity': { en: 'Rarity', de: 'Seltenheit' },
   'library.favorites': { en: 'Favorites', de: 'Favoriten' },
   'library.sortBy': { en: 'Sort by', de: 'Sortieren nach' },
   'library.ascendingAria': { en: 'Ascending, switch to descending', de: 'Aufsteigend, zu absteigend wechseln' },

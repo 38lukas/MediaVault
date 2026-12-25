@@ -1,5 +1,6 @@
 import type { TFunction } from '@/i18n';
 import { ratingWord } from '@/i18n/labels';
+import { RARITIES, rarityOf } from '@/lib/rarity';
 import type { MediaItem, TypeFilter } from '@/types/media';
 import { unifiedStatusLabel } from '@/types/media';
 import { dateValue, maxDateValue } from '@/utils/date';
@@ -87,9 +88,16 @@ export function ratingSectionKey(item: MediaItem): string {
   return String(item.rating);
 }
 
+// Build a section key from the rarity of the rating
+export function raritySectionKey(item: MediaItem): string {
+  return item.rating == null ? NO_RATING_KEY : rarityOf(item.rating);
+}
+
 // Format a rating group key for UI display
 export function formatRatingLabel(key: string, t: TFunction): string {
   if (key === NO_RATING_KEY) return t('rating.unrated');
+  const rarity = RARITIES.find((id) => id === key);
+  if (rarity) return t(`rating.rarity.${rarity}`);
   const stars = toStars(Number(key));
   if (stars == null) return t('rating.unrated');
   return ratingWord(t, stars) ?? `${stars}`;

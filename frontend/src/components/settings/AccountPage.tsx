@@ -127,8 +127,12 @@ export function AccountPage() {
             </>
           )}
         </SettingRow>
+      </SettingGroup>
+      <SettingGroup>
         <LanguageRow />
         <StartPageRow />
+      </SettingGroup>
+      <SettingGroup>
         <SettingRow
           title={t('settings.account.logout')}
           hint={t('settings.account.logoutHint')}

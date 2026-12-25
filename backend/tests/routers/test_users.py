@@ -209,6 +209,14 @@ def test_unknown_stored_settings_never_break_reading_them(client, db):
     assert {name: body[name] for name in lists} == {name: [known] for name, (_, known) in lists.items()}
 
 
+def test_rarity_is_only_a_way_to_show_ratings(client, db):
+    add_user(db, "alice")
+    entry = add_entry(db, "alice", external_id="1", rating=9)
+    for display in ("rarity", "points", "stars", "rarity"):
+        response = client.patch("/api/users/me/settings", json={"rating_display": display}, headers=ALICE)
+        assert (response.status_code, response.json()["rating_display"], entry.rating) == (200, display, 9)
+
+
 def test_remove_avatar_deletes_the_file(client, db, monkeypatch):
     removed = []
     monkeypatch.setattr(users_router, "delete_avatar_file", removed.append)

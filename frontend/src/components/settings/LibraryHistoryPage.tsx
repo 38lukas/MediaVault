@@ -173,7 +173,7 @@ export function LibraryHistoryPage() {
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mt: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {t('settings.history.range', { days: DAYS_SHOWN })}
         </Typography>
@@ -188,7 +188,7 @@ export function LibraryHistoryPage() {
         />
       </Box>
       {restoring.isError && (
-        <Alert severity="error" sx={{ mt: 2 }}>
+        <Alert severity="error">
           {getApiErrorMessage(restoring.error, t('settings.history.restoreFailed'), t)}
         </Alert>
       )}
@@ -212,7 +212,7 @@ export function LibraryHistoryPage() {
         </SettingGroup>
       ))}
       {rows.length > shown && (
-        <Button fullWidth onClick={() => setShown(shown + PAGE_SIZE)} sx={{ mt: 2 }}>
+        <Button fullWidth onClick={() => setShown(shown + PAGE_SIZE)}>
           {t('settings.history.more')}
         </Button>
       )}

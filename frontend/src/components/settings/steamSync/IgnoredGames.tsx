@@ -1,30 +1,31 @@
 'use client';
 
 import { Button, Typography } from '@mui/material';
-import { Loader } from '@/components/layout/Loader';
 import { formatDuration } from '@/utils/duration';
-import { ReplayIcon } from '@/lib/icons';
+import { BlockIcon, ReplayIcon } from '@/lib/icons';
 import { useT } from '@/i18n';
 import { useGetSteamIgnoredQuery, useUnignoreSteamGameMutation } from '@/redux/api';
 import { SettingGroup, SettingRow } from '../parts';
-import { SteamConnected } from './SteamConnected';
 
-function IgnoredGames() {
+// Games a Steam sync leaves alone.
+export function IgnoredGames() {
   const t = useT();
-  const { data: ignored = [], isLoading } = useGetSteamIgnoredQuery();
+  const { data: ignored } = useGetSteamIgnoredQuery();
   const [unignore, unignoreState] = useUnignoreSteamGameMutation();
 
-  if (isLoading) return <Loader label={t('loading.steamIgnored')} size="section" />;
-  if (ignored.length === 0) {
-    return (
-      <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', py: 5 }}>
-        {t('steam.ignored.empty')}
-      </Typography>
-    );
-  }
   return (
-    <SettingGroup>
-      {ignored.map((game) => (
+    <SettingGroup
+      icon={BlockIcon}
+      title={t('settings.steam.ignored')}
+      hint={t('settings.steam.ignoredHint')}
+      summary={ignored ? String(ignored.length) : ''}
+    >
+      {ignored?.length === 0 && (
+        <Typography variant="body2" sx={{ color: 'text.secondary', py: 1.5 }}>
+          {t('steam.ignored.empty')}
+        </Typography>
+      )}
+      {ignored?.map((game) => (
         <SettingRow
           key={game.source_game_id}
           title={game.title ?? `Steam app ${game.source_game_id}`}
@@ -44,9 +45,4 @@ function IgnoredGames() {
       ))}
     </SettingGroup>
   );
-}
-
-// Games a Steam sync leaves alone.
-export function SteamIgnoredPage() {
-  return <SteamConnected>{() => <IgnoredGames />}</SteamConnected>;
 }

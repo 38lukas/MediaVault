@@ -150,6 +150,16 @@ export { default as EventAvailableOutlinedIcon } from '@mui/icons-material/Event
 export { default as LocalFireDepartmentOutlinedIcon } from '@mui/icons-material/LocalFireDepartmentOutlined';
 export { default as WhatshotOutlinedIcon } from '@mui/icons-material/WhatshotOutlined';
 export { default as SportsEsportsOutlinedIcon } from '@mui/icons-material/SportsEsportsOutlined';
+export { default as AddCircleOutlinedIcon } from '@mui/icons-material/AddCircleOutlined';
+export { default as BadgeOutlinedIcon } from '@mui/icons-material/BadgeOutlined';
+export { default as CategoryOutlinedIcon } from '@mui/icons-material/CategoryOutlined';
+export { default as FactCheckOutlinedIcon } from '@mui/icons-material/FactCheckOutlined';
+export { default as GridViewOutlinedIcon } from '@mui/icons-material/GridViewOutlined';
+export { default as LiveTvOutlinedIcon } from '@mui/icons-material/LiveTvOutlined';
+export { default as PaletteOutlinedIcon } from '@mui/icons-material/PaletteOutlined';
+export { default as StyleOutlinedIcon } from '@mui/icons-material/StyleOutlined';
+export { default as VisibilityOutlinedIcon } from '@mui/icons-material/VisibilityOutlined';
+export { default as SellOutlinedIcon } from '@mui/icons-material/SellOutlined';
 export { default as StarBorderIcon } from '@mui/icons-material/StarBorder';
 export { default as TvOutlinedIcon } from '@mui/icons-material/TvOutlined';
 export { default as VisibilityIcon } from '@mui/icons-material/Visibility';

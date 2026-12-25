@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ExpandMoreIcon } from '@/lib/icons';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
+import { useRatingDisplay } from '@/lib/useRatingFormat';
 import { useT } from '@/i18n';
 import { statusLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
@@ -39,7 +40,9 @@ export function SectionDivider({
 }: SectionDividerProps) {
   const t = useT();
   const colors = statusStyle ? getStatusColor(label) : null;
-  const text = statusStyle ? statusLabel(t, label) : label;
+  // A rarity shows its own name.
+  const named = useRatingDisplay() === 'rarity' && rating != null;
+  const text = named ? null : statusStyle ? statusLabel(t, label) : label;
 
   if (onLabelClick) {
     return (

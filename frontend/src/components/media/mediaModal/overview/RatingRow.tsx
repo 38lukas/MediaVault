@@ -1,9 +1,11 @@
 'use client';
 
-import { Box, IconButton } from '@mui/material';
+import { Box, IconButton, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
 import { FavoriteBorderIcon, FavoriteIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { useRatingDisplay } from '@/lib/useRatingFormat';
+import { isOngoing } from '@/types/media';
 import { useT } from '@/i18n';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { patchForm } from '@/redux/slices/mediaModalSlice';
@@ -14,6 +16,10 @@ export function RatingRow() {
   const t = useT();
   const rating = useAppSelector((state) => state.mediaModal.form.rating);
   const readOnly = useAppSelector((state) => Boolean(state.auth.viewingAs));
+  const status = useAppSelector((state) => state.mediaModal.form.status);
+  const display = useRatingDisplay();
+  // Rarities are given once a title is done, so nobody has to think about them before.
+  const later = display === 'rarity' && rating == null && !readOnly && isOngoing(status);
   const isFavorite = useAppSelector((state) => state.mediaModal.form.isFavorite);
   const Heart = isFavorite ? FavoriteIcon : FavoriteBorderIcon;
   return (
@@ -22,7 +28,13 @@ export function RatingRow() {
       aria-label={t('modal.rating')}
       sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', '& .MuiRating-root': { fontSize: '1.4rem' } }}
     >
-      <StarRating value={rating} readOnly={readOnly} onChange={(value) => dispatch(patchForm({ rating: value }))} />
+      {later ? (
+        <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
+          {t('rating.later')}
+        </Typography>
+      ) : (
+        <StarRating value={rating} readOnly={readOnly} onChange={(value) => dispatch(patchForm({ rating: value }))} />
+      )}
       <IconButton
         aria-label={isFavorite ? t('modal.removeFavorite') : t('modal.markFavorite')}
         aria-pressed={isFavorite}

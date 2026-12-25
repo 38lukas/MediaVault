@@ -161,10 +161,10 @@ const libraryUiSlice = createSlice({
     setFavoritesOnly(state, action: PayloadAction<boolean>) {
       state.favoritesOnly = action.payload;
     },
-    // Shows every entry with one rating, clearing the other filters (profile chart drill-down).
-    showOnlyRating(state, action: PayloadAction<number>) {
+    // Shows every entry with these ratings, clearing the other filters (profile chart drill-down).
+    showOnlyRating(state, action: PayloadAction<number[]>) {
       clearFilters(state);
-      state.ratingFilter = [action.payload];
+      state.ratingFilter = action.payload;
       state.filtersOpen = true;
     },
     // Without planned titles, like the number in the profile chart.

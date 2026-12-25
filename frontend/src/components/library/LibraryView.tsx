@@ -17,6 +17,7 @@ import {
   formatRatingLabel,
   groupConsecutive,
   lastPlayedSectionKey,
+  raritySectionKey,
   ratingSectionKey,
   statusSectionKey,
   type LibrarySection,
@@ -36,6 +37,7 @@ import type { RootState } from '@/redux/store';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetFilters, setFolded, setScrollTop, setTypeFilter } from '@/redux/slices/libraryUiSlice';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
+import { useRatingDisplay } from '@/lib/useRatingFormat';
 import { useGetLibraryStreamingQuery, useGetMediaEntriesQuery, useGetUserSettingsQuery } from '@/redux/api';
 import {
   UNIFIED_STATUS_FILTERS,
@@ -187,6 +189,7 @@ export function LibraryView() {
     [genreItems, deferredGenreFilter, deferredGenreMode, deferredSortField, deferredSortDirection]
   );
 
+  const byRarity = useRatingDisplay() === 'rarity';
   const sections = useMemo(() => {
     const inOrder = (groups: LibrarySection[]) =>
       groups.map((group) => ({ ...group, items: bestMatchesFirst(group.items) }));
@@ -206,7 +209,7 @@ export function LibraryView() {
     if (deferredSortField === 'rating') {
       return inOrder(groupConsecutive(
         visibleItems,
-        ratingSectionKey,
+        byRarity ? raritySectionKey : ratingSectionKey,
         (key) => formatRatingLabel(key, t),
         (item) => item.rating
       ));
@@ -217,7 +220,7 @@ export function LibraryView() {
       ));
     }
     return null;
-  }, [visibleItems, deferredSortField, deferredTypeFilter, t, locale, bestMatchesFirst]);
+  }, [visibleItems, deferredSortField, deferredTypeFilter, byRarity, t, locale, bestMatchesFirst]);
 
   const ungroupedItems = useMemo(() => bestMatchesFirst(visibleItems), [visibleItems, bestMatchesFirst]);
 

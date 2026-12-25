@@ -79,7 +79,7 @@ export function useStatFormat(): StatFormat {
             timeZone: 'UTC',
           });
         case 'rating':
-          return rating.short(Number(text), { least: rating.points ? 0 : 1 });
+          return rating.short(Number(text), { least: rating.display === 'stars' ? 1 : 0 });
         case 'gap':
           return statText(t, 'gap', text) ?? text;
         case 'rarity':

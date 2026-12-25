@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, useEffect, useId, useState, type ReactNode } from 'react';
+import { Children, useEffect, useId, useState, type ElementType, type ReactNode } from 'react';
 import {
   Alert,
   Box,
@@ -15,9 +15,10 @@ import {
   Typography,
 } from '@mui/material';
 import { Select } from '@/components/common/Select';
-import { CheckIcon, InfoOutlinedIcon } from '@/lib/icons';
+import { Unfold } from '@/components/common/Unfold';
+import { CheckIcon, ExpandMoreIcon, InfoOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
-import { MOBILE_NAV_HEIGHT } from '@/lib/theme';
+import { CONTROL_RADIUS, MOBILE_NAV_HEIGHT, visuallyHidden } from '@/lib/theme';
 import { useT } from '@/i18n';
 import { getApiErrorMessage } from '@/utils/apiError';
 
@@ -80,23 +81,98 @@ export function InfoMark({ text }: { text: ReactNode }) {
   );
 }
 
-// Rows of one topic, separated by thin lines; the title is only needed when a page has several topics.
-export function SettingGroup({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
+// Rows of one topic in a card. With a summary the card folds, and the summary says what is set while it is closed.
+export function SettingGroup({
+  title,
+  hint,
+  icon: Icon,
+  summary,
+  defaultOpen = false,
+  children,
+}: {
+  title?: string;
+  hint?: string;
+  icon?: ElementType;
+  summary?: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const folds = summary !== undefined;
+  const [open, setOpen] = useState(!folds || defaultOpen);
+  const name = (
+    <Typography component="span" sx={{ fontWeight: 600, textAlign: 'left' }}>
+      {title}
+    </Typography>
+  );
+  const rows = <Box sx={{ px: 2, pb: title ? 1 : 0.5, pt: title ? 0 : 0.5 }}>{children}</Box>;
+
   return (
-    <Box component="section" sx={{ mt: title ? 2.5 : 0, '& + &': { mt: 4 } }}>
+    <Box
+      component="section"
+      sx={{
+        borderRadius: 2,
+        border: `1px solid ${palette.borderSubtle}`,
+        // Phones have no window around the cards, so they hide the moving background themselves.
+        backgroundColor: { xs: palette.surface, sm: palette.fieldBg },
+      }}
+    >
       {title && (
-        <Typography component="h3" variant="body2" sx={{ fontWeight: 700, color: palette.primary }}>
-          {title} {hint && <InfoMark text={hint} />}
-        </Typography>
+        <Box
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.25,
+            minHeight: 56,
+            px: 2,
+            borderRadius: 2,
+            transition: 'background-color 150ms',
+            ...(folds && { '&:hover': { backgroundColor: palette.fieldBg } }),
+          }}
+        >
+          {Icon && <Icon sx={{ fontSize: 20, color: palette.primary }} />}
+          <Box component="h3" sx={{ m: 0, display: 'flex', flexShrink: 0 }}>
+            {folds ? (
+              <ButtonBase
+                disableRipple
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                sx={{
+                  fontFamily: 'inherit',
+                  // The whole header is the button; the i lies above it.
+                  '&::after': { content: '""', position: 'absolute', inset: 0, borderRadius: 2 },
+                  '&.Mui-focusVisible::after': { outline: `2px solid ${palette.primary}`, outlineOffset: -2 },
+                }}
+              >
+                {name}
+              </ButtonBase>
+            ) : (
+              name
+            )}
+          </Box>
+          {hint && (
+            <Box sx={{ position: 'relative', zIndex: 1, flexShrink: 0 }}>
+              <InfoMark text={hint} />
+            </Box>
+          )}
+          {folds && (
+            <>
+              <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0, textAlign: 'right', color: 'text.secondary' }}>
+                {summary}
+              </Typography>
+              <ExpandMoreIcon
+                sx={{
+                  fontSize: 20,
+                  color: 'text.secondary',
+                  transform: open ? 'rotate(180deg)' : 'none',
+                  transition: 'transform 200ms',
+                }}
+              />
+            </>
+          )}
+        </Box>
       )}
-      <Box
-        sx={{
-          '& > *': { borderBottom: `1px solid ${palette.borderSubtle}` },
-          '& > *:last-child': { borderBottom: 'none' },
-        }}
-      >
-        {children}
-      </Box>
+      {folds ? <Unfold open={open}>{rows}</Unfold> : rows}
     </Box>
   );
 }
@@ -117,7 +193,7 @@ interface SettingRowProps {
 // The one row layout of the settings: label left, control right.
 export function SettingRow({ title, hint, note, control, wide = false, children }: SettingRowProps) {
   return (
-    <Box sx={{ py: 1.75 }}>
+    <Box sx={{ py: 1 }}>
       <Box
         sx={{
           display: 'flex',
@@ -130,7 +206,7 @@ export function SettingRow({ title, hint, note, control, wide = false, children 
         }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography component="div" sx={{ fontWeight: 600, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+          <Typography component="div" sx={{ fontWeight: 500, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
             {title} {hint && <InfoMark text={hint} />}
           </Typography>
           {note && (
@@ -195,7 +271,68 @@ interface Option<T> {
   disabled?: boolean;
 }
 
-// Choice from a short list.
+// Two choices side by side, both visible at once. Native radios bring the arrow keys along.
+function Segments<T extends string | number>({
+  name,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  value: T;
+  options: Option<T>[];
+  disabled: boolean;
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  return (
+    <Box
+      role="radiogroup"
+      aria-label={name}
+      sx={{ display: 'flex', p: '3px', borderRadius: `${CONTROL_RADIUS + 2}px`, backgroundColor: palette.borderSubtle }}
+    >
+      {options.map((option) => (
+        <Box
+          component="label"
+          key={option.value}
+          sx={{
+            position: 'relative',
+            flex: 1,
+            minWidth: 0,
+            px: 1,
+            height: 34,
+            display: 'grid',
+            placeItems: 'center',
+            borderRadius: `${CONTROL_RADIUS}px`,
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            color: 'text.secondary',
+            cursor: disabled ? 'default' : 'pointer',
+            opacity: disabled ? 0.5 : 1,
+            transition: 'background-color 150ms, color 150ms',
+            '&:hover': { color: 'text.primary' },
+            '&:has(:checked)': { color: palette.primaryContrast, backgroundColor: palette.primary },
+            '&:has(:focus-visible)': { outline: `2px solid ${palette.primary}`, outlineOffset: 2 },
+          }}
+        >
+          <Box
+            component="input"
+            type="radio"
+            name={id}
+            checked={option.value === value}
+            disabled={disabled}
+            onChange={() => onChange(option.value)}
+            sx={visuallyHidden}
+          />
+          {option.label}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+// Choice from a short list; two options are shown side by side instead of in a menu.
 export function SelectRow<T extends string | number>({
   title,
   hint,
@@ -221,25 +358,29 @@ export function SelectRow<T extends string | number>({
       hint={hint ?? chosen?.hint}
       note={note}
       control={
-        <Select
-          fullWidth
-          size="small"
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value as T)}
-          renderValue={() => chosen?.label}
-          SelectDisplayProps={{ 'aria-label': title }}
-        >
-          {options.map((option) => (
-            <MenuItem
-              key={option.value}
-              value={option.value}
-              sx={option.hint ? { maxWidth: 380, whiteSpace: 'normal' } : undefined}
-            >
-              {option.hint ? <ListItemText primary={option.label} secondary={option.hint} /> : option.label}
-            </MenuItem>
-          ))}
-        </Select>
+        options.length === 2 ? (
+          <Segments name={title} value={value} options={options} disabled={disabled} onChange={onChange} />
+        ) : (
+          <Select
+            fullWidth
+            size="small"
+            value={value}
+            disabled={disabled}
+            onChange={(event) => onChange(event.target.value as T)}
+            renderValue={() => chosen?.label}
+            SelectDisplayProps={{ 'aria-label': title }}
+          >
+            {options.map((option) => (
+              <MenuItem
+                key={option.value}
+                value={option.value}
+                sx={option.hint ? { maxWidth: 380, whiteSpace: 'normal' } : undefined}
+              >
+                {option.hint ? <ListItemText primary={option.label} secondary={option.hint} /> : option.label}
+              </MenuItem>
+            ))}
+          </Select>
+        )
       }
     />
   );
@@ -252,8 +393,6 @@ export function MultiSelectRow({
   values,
   options,
   summary,
-  empty,
-  onOpen,
   onChange,
 }: {
   title: string;
@@ -262,9 +401,6 @@ export function MultiSelectRow({
   options: Option<string>[];
   // What the closed field says.
   summary: string;
-  // Shown in the menu when there is nothing to choose from.
-  empty?: string;
-  onOpen?: () => void;
   // Gets the chosen ones in the order of the options.
   onChange: (values: string[]) => void;
 }) {
@@ -280,7 +416,6 @@ export function MultiSelectRow({
           displayEmpty
           size="small"
           value={[...values]}
-          onOpen={onOpen}
           onChange={(event) => {
             const chosen = event.target.value;
             onChange(options.map((option) => option.value).filter((value) => chosen.includes(value)));
@@ -289,7 +424,6 @@ export function MultiSelectRow({
           renderValue={() => summary}
           MenuProps={{ slotProps: { paper: { sx: { maxHeight: 400 } } } }}
         >
-          {options.length === 0 && <MenuItem disabled>{empty}</MenuItem>}
           {options.map((option) => (
             <MenuItem key={option.value} value={option.value} disabled={option.disabled} sx={{ py: 0.25 }}>
               <Checkbox checked={values.includes(option.value)} size="small" tabIndex={-1} aria-hidden />

@@ -249,29 +249,31 @@ export function ImportButton({ scope }: { scope: DataScope }) {
         </Box>
         <Problems result={first} />
         {(somethingDiffers || first.settings.length > 0) && (
-          <SettingGroup>
-            {somethingDiffers && (
-              <Box>
+          <Box sx={{ mt: 2 }}>
+            <SettingGroup>
+              {somethingDiffers && (
+                <Box>
+                  <SwitchRow
+                    title={t('settings.restore.overwrite')}
+                    note={t('settings.restore.overwriteNote')}
+                    checked={overwrite}
+                    disabled={busy != null}
+                    onChange={(value) => void changeOverwrite(value)}
+                  />
+                  {first.entries.different > 0 && <DifferentTitles result={first} />}
+                </Box>
+              )}
+              {first.settings.length > 0 && (
                 <SwitchRow
-                  title={t('settings.restore.overwrite')}
-                  note={t('settings.restore.overwriteNote')}
-                  checked={overwrite}
-                  disabled={busy != null}
-                  onChange={(value) => void changeOverwrite(value)}
+                  title={t('settings.restore.settings')}
+                  note={t('settings.restore.settingsNote')}
+                  checked={withSettings}
+                  disabled={busy === 'applying'}
+                  onChange={setWithSettings}
                 />
-                {first.entries.different > 0 && <DifferentTitles result={first} />}
-              </Box>
-            )}
-            {first.settings.length > 0 && (
-              <SwitchRow
-                title={t('settings.restore.settings')}
-                note={t('settings.restore.settingsNote')}
-                checked={withSettings}
-                disabled={busy === 'applying'}
-                onChange={setWithSettings}
-              />
-            )}
-          </SettingGroup>
+              )}
+            </SettingGroup>
+          </Box>
         )}
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
           {t(changes || withSettings ? 'settings.restore.safe' : 'settings.restore.upToDate')}

@@ -18,38 +18,33 @@ import { InfoMark } from './parts';
 import { LibraryCardsPage } from './LibraryCardsPage';
 import { LibraryHistoryPage } from './LibraryHistoryPage';
 import { LibraryMediaPage } from './LibraryMediaPage';
+import { LibraryRatingPage } from './LibraryRatingPage';
 import { LibraryViewPage } from './LibraryViewPage';
 import { NotificationsPage } from './NotificationsPage';
 import { PrivacyPage } from './PrivacyPage';
 import { ProfileSectionsPage } from './ProfileSectionsPage';
-import { SettingsList, SettingsSidebar, SettingsTabs } from './SettingsNav';
+import { SettingsList, SettingsSidebar } from './SettingsNav';
 import { LibraryCheckPage } from './libraryCheck/LibraryCheck';
-import { DEVICE_PAGES, areaOf, firstPageOf, type SettingsPageId } from './settingsPages';
-import { SteamConnectionPage } from './steamSync/SteamConnectionPage';
-import { SteamIgnoredPage } from './steamSync/SteamIgnoredPage';
-import { SteamSyncPage } from './steamSync/SteamSyncPage';
+import { DEVICE_PAGES, type SettingsPageId } from './settingsPages';
+import { SteamPage } from './steamSync/SteamPage';
 import { useSettingsPage } from './useSettingsPage';
 
-// Areas with pages of their own have no content themselves.
-const PAGES: Record<Exclude<SettingsPageId, 'library' | 'steam'>, ComponentType> = {
+const PAGES: Record<SettingsPageId, ComponentType> = {
   account: AccountPage,
   privacy: PrivacyPage,
-  profile: ProfileSectionsPage,
+  notifications: NotificationsPage,
+  data: DataPage,
   design: DesignPage,
+  profile: ProfileSectionsPage,
   'library-view': LibraryViewPage,
   'library-media': LibraryMediaPage,
+  'library-rating': LibraryRatingPage,
   'library-cards': LibraryCardsPage,
   'library-check': LibraryCheckPage,
   'library-history': LibraryHistoryPage,
-  notifications: NotificationsPage,
-  'steam-connection': SteamConnectionPage,
-  'steam-sync': SteamSyncPage,
-  'steam-ignored': SteamIgnoredPage,
-  data: DataPage,
+  steam: SteamPage,
   about: AboutPage,
 };
-
-const hasContent = (page: SettingsPageId): page is keyof typeof PAGES => page in PAGES;
 
 function DeviceNote() {
   const t = useT();
@@ -60,18 +55,18 @@ function DeviceNote() {
   );
 }
 
-// Settings in two levels. Phones tap through lists; larger screens have a sidebar next to the page.
+// Settings: phones tap through a list, larger screens have list and page in one window.
 export function SettingsView() {
   const t = useT();
   const isMobile = useIsMobile();
-  const { page: urlPage, parent, linkTo, up } = useSettingsPage();
+  const { page: urlPage, linkTo, up } = useSettingsPage();
   const { data: settings, isLoading, refetch } = useGetOwnSettingsQuery();
   const hasDrafts = useAppSelector((state) => Object.keys(state.settings.drafts).length > 0);
   const content = useRef<HTMLDivElement>(null);
 
-  // Larger screens always show a page: the first one of the area, or of all.
-  const page = isMobile || (urlPage && hasContent(urlPage)) ? urlPage : firstPageOf(areaOf(urlPage ?? 'account'));
-  const Page = page && hasContent(page) ? PAGES[page] : null;
+  // Larger screens always show a page.
+  const page = urlPage ?? (isMobile ? null : 'account');
+  const Page = page && PAGES[page];
 
   // Drafts survive moving around in the app, but not closing or reloading it.
   useEffect(() => {
@@ -92,9 +87,11 @@ export function SettingsView() {
   const body = isLoading ? (
     <Loader label={t('loading.settings')} size="section" />
   ) : !Page ? (
-    <SettingsList area={page ? areaOf(page) : null} linkTo={linkTo} />
+    <SettingsList linkTo={linkTo} />
   ) : settings ? (
-    <Page key={page} />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+      <Page key={page} />
+    </Box>
   ) : (
     // Without them the controls would show defaults as if they were saved.
     <Alert
@@ -121,13 +118,13 @@ export function SettingsView() {
               <IconButton
                 edge="start"
                 onClick={up}
-                aria-label={t('settings.backTo', { name: t(parent ? `settings.page.${parent}` : 'settings.title') })}
+                aria-label={t('settings.backTo', { name: t('settings.title') })}
               >
                 <ArrowBackIcon />
               </IconButton>
             )
           }
-          endAction={Page && page && <InfoMark text={t(`settings.hint.${page}`)} />}
+          endAction={page && <InfoMark text={t(`settings.hint.${page}`)} />}
         />
         <Box ref={content} tabIndex={-1} sx={{ outline: 'none' }}>
           {onDeviceOnly && <DeviceNote />}
@@ -140,33 +137,21 @@ export function SettingsView() {
   return (
     <Box sx={{ maxWidth: 1080, mx: 'auto' }}>
       <SectionDivider level="page" label={t('settings.title')} />
-      <Box sx={{ display: 'flex', gap: { sm: 2, md: 4 }, alignItems: 'flex-start' }}>
+      {/* One window; at least as tall as the list, so short pages do not make it jump. */}
+      <Paper sx={{ ...panelSx, display: 'flex' }}>
         {page && <SettingsSidebar page={page} linkTo={linkTo} />}
-        <Paper
-          ref={content}
-          tabIndex={-1}
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            p: 3,
-            ...panelSx,
-            outline: 'none',
-          }}
-        >
+        <Box ref={content} tabIndex={-1} sx={{ flex: 1, minWidth: 0, p: { sm: 2, md: 2.5 }, outline: 'none' }}>
           {page && (
-            <Box sx={{ mb: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2 }}>
-                <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>
-                  {t(`settings.page.${areaOf(page).id}`)} <InfoMark text={t(`settings.hint.${page}`)} />
-                </Typography>
-                {onDeviceOnly && <DeviceNote />}
-              </Box>
-              {areaOf(page).pages.length > 0 && <SettingsTabs area={areaOf(page)} page={page} linkTo={linkTo} />}
+            <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+              <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>
+                {t(`settings.page.${page}`)} <InfoMark text={t(`settings.hint.${page}`)} />
+              </Typography>
+              {onDeviceOnly && <DeviceNote />}
             </Box>
           )}
           {body}
-        </Paper>
-      </Box>
+        </Box>
+      </Paper>
     </Box>
   );
 }

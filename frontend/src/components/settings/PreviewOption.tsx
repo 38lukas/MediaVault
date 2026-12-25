@@ -12,7 +12,7 @@ export function PreviewGrid({ children }: { children: ReactNode }) {
         display: 'grid',
         gridTemplateColumns: { xs: 'repeat(3, minmax(0, 1fr))', lg: 'repeat(6, minmax(0, 1fr))' },
         gap: { xs: 1, sm: 1.5 },
-        pt: 1.5,
+        pb: 1,
       }}
     >
       {children}

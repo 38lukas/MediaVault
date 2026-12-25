@@ -1,22 +1,21 @@
 'use client';
 
-import { Box, ButtonBase, List, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
+import { Box, List, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import { SideNavItem } from '@/components/common/SideNavItem';
 import { ChevronRightIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { panelSx } from '@/lib/theme';
 import { useT } from '@/i18n';
 import { useAppSelector } from '@/redux/hooks';
-import { SETTINGS_AREAS, areaOf, firstPageOf, type SettingsArea, type SettingsPageId } from './settingsPages';
+import { SETTINGS_GROUPS, type SettingsPageId } from './settingsPages';
 import type { useSettingsPage } from './useSettingsPage';
 
 type LinkTo = ReturnType<typeof useSettingsPage>['linkTo'];
 
-const focusSx = { '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: -2 } } as const;
-
-// Dot on every page with changes that are not applied yet.
-function DraftDot({ pages }: { pages: readonly SettingsPageId[] }) {
+// Dot on a page with changes that are not applied yet.
+function DraftDot({ page }: { page: SettingsPageId }) {
   const t = useT();
-  const pending = useAppSelector((state) => pages.some((page) => page in state.settings.drafts));
+  const pending = useAppSelector((state) => page in state.settings.drafts);
   if (!pending) return null;
   return (
     <Box
@@ -27,96 +26,75 @@ function DraftDot({ pages }: { pages: readonly SettingsPageId[] }) {
   );
 }
 
-const pagesOf = (area: SettingsArea): readonly SettingsPageId[] => (area.pages.length > 0 ? area.pages : [area.id]);
-
-// Larger screens: all areas. Their pages are tabs in the panel, so this list never moves.
+// Larger screens: every page at the left edge of the window.
 export function SettingsSidebar({ page, linkTo }: { page: SettingsPageId; linkTo: LinkTo }) {
-  const t = useT();
-  const active = areaOf(page);
-  return (
-    <Box component="nav" aria-label={t('settings.title')} sx={{ width: { sm: 200, md: 232 }, flexShrink: 0 }}>
-      <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-        {SETTINGS_AREAS.map((area) => (
-          <li key={area.id}>
-            <SideNavItem
-              {...linkTo(firstPageOf(area))}
-              label={t(`settings.page.${area.id}`)}
-              icon={area.icon}
-              selected={area === active}
-              end={<DraftDot pages={pagesOf(area)} />}
-            />
-          </li>
-        ))}
-      </List>
-    </Box>
-  );
-}
-
-// Larger screens: the pages of an area as tabs above the open page.
-export function SettingsTabs({ area, page, linkTo }: { area: SettingsArea; page: SettingsPageId; linkTo: LinkTo }) {
   const t = useT();
   return (
     <Box
       component="nav"
-      aria-label={t(`settings.page.${area.id}`)}
-      sx={{ display: 'flex', gap: 3, mt: 1, mb: 2, overflowX: 'auto', borderBottom: `1px solid ${palette.borderSubtle}` }}
+      aria-label={t('settings.title')}
+      sx={{ width: { sm: 212, md: 236 }, flexShrink: 0, borderRight: `1px solid ${palette.border}` }}
     >
-      {area.pages.map((id) => (
-        <ButtonBase
-          key={id}
-          {...linkTo(id)}
-          aria-current={page === id ? 'page' : undefined}
-          disableRipple
-          sx={{
-            ...focusSx,
-            gap: 1,
-            minHeight: 44,
-            flexShrink: 0,
-            borderBottom: '2px solid transparent',
-            fontSize: '0.875rem',
-            fontWeight: 600,
-            color: 'text.secondary',
-            transition: 'color 150ms',
-            '&:hover': { color: 'text.primary' },
-            '&[aria-current="page"]': { color: palette.primary, borderColor: palette.primary },
-          }}
-        >
-          {t(`settings.page.${id}`)}
-          <DraftDot pages={[id]} />
-        </ButtonBase>
-      ))}
+      {/* Stays in view beside long pages. */}
+      <Box sx={{ position: 'sticky', top: 0, maxHeight: '100vh', overflowY: 'auto', p: 1.5 }}>
+        {SETTINGS_GROUPS.map((group) => (
+          <List
+            key={group[0].id}
+            disablePadding
+            sx={{ '& + &': { borderTop: `1px solid ${palette.border}`, mt: 1, pt: 1 } }}
+          >
+            {group.map(({ id, icon }) => (
+              <li key={id}>
+                <SideNavItem
+                  neutral
+                  {...linkTo(id)}
+                  label={t(`settings.page.${id}`)}
+                  icon={icon}
+                  selected={id === page}
+                  end={<DraftDot page={id} />}
+                />
+              </li>
+            ))}
+          </List>
+        ))}
+      </Box>
     </Box>
   );
 }
 
-// Phones: the areas, or the pages of one area, as a list to tap through.
-export function SettingsList({ area, linkTo }: { area: SettingsArea | null; linkTo: LinkTo }) {
+// Phones: every page as a list to tap through.
+export function SettingsList({ linkTo }: { linkTo: LinkTo }) {
   const t = useT();
-  const items: { id: SettingsPageId; icon?: SettingsArea['icon']; pages: readonly SettingsPageId[] }[] = area
-    ? area.pages.map((id) => ({ id, pages: [id] }))
-    : SETTINGS_AREAS.map((item) => ({ id: item.id, icon: item.icon, pages: pagesOf(item) }));
   return (
-    <Box component="nav" aria-label={t(area ? `settings.page.${area.id}` : 'settings.title')}>
-      <List disablePadding>
-        {items.map(({ id, icon: Icon, pages }) => (
-          <Box component="li" key={id} sx={{ '& + &': { borderTop: `1px solid ${palette.borderSubtle}` } }}>
-            <ListItemButton {...linkTo(id)} sx={{ ...focusSx, minHeight: 68, px: 0.5, gap: 1, borderRadius: 1 }}>
-              {Icon && (
-                <ListItemIcon sx={{ minWidth: 36, color: palette.primary }}>
-                  <Icon />
+    <Box component="nav" aria-label={t('settings.title')} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      {SETTINGS_GROUPS.map((group) => (
+        <List key={group[0].id} disablePadding sx={{ ...panelSx, overflow: 'hidden' }}>
+          {group.map(({ id, icon: Icon }) => (
+            <Box component="li" key={id} sx={{ '& + &': { borderTop: `1px solid ${palette.borderSubtle}` } }}>
+              <ListItemButton
+                {...linkTo(id)}
+                sx={{
+                  minHeight: 64,
+                  px: 1.75,
+                  gap: 1,
+                  '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: -2 },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 32, color: palette.primary }}>
+                  <Icon sx={{ fontSize: 22 }} />
                 </ListItemIcon>
-              )}
-              <ListItemText
-                primary={t(`settings.page.${id}`)}
-                secondary={t(`settings.hint.${id}`)}
-                slotProps={{ primary: { sx: { fontWeight: 600 } } }}
-              />
-              <DraftDot pages={pages} />
-              <ChevronRightIcon sx={{ color: 'text.secondary' }} />
-            </ListItemButton>
-          </Box>
-        ))}
-      </List>
+                <ListItemText
+                  primary={t(`settings.page.${id}`)}
+                  secondary={t(`settings.hint.${id}`)}
+                  slotProps={{ primary: { sx: { fontWeight: 600 } }, secondary: { noWrap: true } }}
+                />
+                <DraftDot page={id} />
+                <ChevronRightIcon sx={{ color: 'text.secondary' }} />
+              </ListItemButton>
+            </Box>
+          ))}
+        </List>
+      ))}
     </Box>
   );
 }

@@ -24,8 +24,8 @@ export function LibraryCheckPage() {
             </Button>
           }
         />
-        <UnpricedGames />
       </SettingGroup>
+      <UnpricedGames />
       <LibraryCheckDialog open={open} onClose={() => setOpen(false)} />
     </>
   );

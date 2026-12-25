@@ -42,6 +42,8 @@ import { CONTROL_HEIGHT, CONTROL_RADIUS, OUTLINED_IDLE, OUTLINED_SELECTED, panel
 import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { useOwnSettings } from '@/lib/useOwnSettings';
+import { RARITIES, RARITY } from '@/lib/rarity';
+import { RarityName } from '@/components/common/StarRating';
 import { useRatingFormat } from '@/lib/useRatingFormat';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
@@ -69,7 +71,14 @@ import {
 import { genreLabel } from '@/utils/genres';
 import type { StreamingOption } from '@/utils/streaming';
 
-const RATING_OPTIONS: RatingFilter[] = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, RATING_FILTER_UNRATED];
+// Each choice stands for one rating, or for all ratings of a rarity.
+const RATING_OPTIONS: RatingFilter[][] = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, RATING_FILTER_UNRATED].map((rating) => [
+  rating as RatingFilter,
+]);
+const RARITY_OPTIONS: RatingFilter[][] = [
+  ...[...RARITIES].reverse().map((rarity) => [...RARITY[rarity].ratings]),
+  [RATING_FILTER_UNRATED],
+];
 
 // Width from which the type pills and the filter pills fit in one row.
 const ONE_ROW = '@media (min-width: 1260px)';
@@ -113,15 +122,27 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
     searchQuery,
   } = useAppSelector((state) => state.libraryUi);
 
-  const activeFilterCount =
-    statusFilter.length + ratingFilter.length + genreFilter.length + streamingFilter.length + (favoritesOnly ? 1 : 0);
-
   const ratingFormat = useRatingFormat();
+  const byRarity = ratingFormat.display === 'rarity';
+  const ratingTitle = t(byRarity ? 'library.rarity' : 'library.rating');
+  const ratingOptions = byRarity ? RARITY_OPTIONS : RATING_OPTIONS;
+  const isChosen = (option: RatingFilter[]) => option.some((rating) => ratingFilter.includes(rating));
+  const chosenRatings = ratingOptions.filter(isChosen);
+  const toggleRating = (option: RatingFilter[]) => {
+    const others = ratingFilter.filter((rating) => !option.includes(rating));
+    dispatch(setRatingFilter(isChosen(option) ? others : [...others, ...option]));
+  };
+
+  const activeFilterCount =
+    statusFilter.length + chosenRatings.length + genreFilter.length + streamingFilter.length + (favoritesOnly ? 1 : 0);
+
   const ratingName = (rating: RatingFilter) =>
     rating === RATING_FILTER_UNRATED ? t('rating.unrated') : ratingFormat.label(rating);
   const ratingContent = (rating: RatingFilter) =>
     rating === RATING_FILTER_UNRATED ? (
       t('rating.unrated')
+    ) : byRarity ? (
+      <RarityName value={rating} small />
     ) : (
       <>
         {ratingFormat.number(rating)}
@@ -162,17 +183,17 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
   );
 
   const ratingPills = (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 1 }}>
-      {RATING_OPTIONS.map((rating) => (
+    <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${byRarity ? 2 : 5}, 1fr)`, gap: 1 }}>
+      {ratingOptions.map((option) => (
         <FilterPill
-          key={rating}
-          selected={ratingFilter.includes(rating)}
-          aria-pressed={ratingFilter.includes(rating)}
-          aria-label={ratingName(rating)}
-          onClick={() => dispatch(setRatingFilter(toggled(ratingFilter, rating)))}
-          sx={rating === RATING_FILTER_UNRATED ? { gridColumn: '1 / -1' } : { px: 0 }}
+          key={option[0]}
+          selected={isChosen(option)}
+          aria-pressed={isChosen(option)}
+          aria-label={ratingName(option[0])}
+          onClick={() => toggleRating(option)}
+          sx={option[0] === RATING_FILTER_UNRATED && !byRarity ? { gridColumn: '1 / -1' } : { px: 0 }}
         >
-          {ratingContent(rating)}
+          {ratingContent(option[0])}
         </FilterPill>
       ))}
     </Box>
@@ -459,7 +480,7 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
             <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2.5, overflowY: 'auto' }}>
               {drawerSection(t('library.sortBy'), sortControl)}
               {drawerSection(t('library.status'), statusPills)}
-              {drawerSection(t('library.rating'), ratingPills)}
+              {drawerSection(ratingTitle, ratingPills)}
               {showStreaming && drawerSection(t('library.streaming'), streamingPills)}
               {favoritesPill}
               {genrePicker}
@@ -493,7 +514,7 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
             <FilterPopover label={t('library.status')} count={statusFilter.length} width={380}>
               {statusPills}
             </FilterPopover>
-            <FilterPopover label={t('library.rating')} count={ratingFilter.length} width={360}>
+            <FilterPopover label={ratingTitle} count={chosenRatings.length} width={360}>
               {ratingPills}
             </FilterPopover>
             <FilterPopover label={t('library.genre')} count={genreFilter.length} width={430}>
@@ -529,12 +550,12 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
                   <StatusLabel status={status} />,
                 ),
               )}
-              {ratingFilter.map((rating) =>
+              {chosenRatings.map((option) =>
                 removablePill(
-                  `rating-${rating}`,
-                  ratingName(rating),
-                  () => dispatch(setRatingFilter(toggled(ratingFilter, rating))),
-                  ratingContent(rating),
+                  `rating-${option[0]}`,
+                  ratingName(option[0]),
+                  () => toggleRating(option),
+                  ratingContent(option[0]),
                 ),
               )}
               {genreFilter.map((genre) =>

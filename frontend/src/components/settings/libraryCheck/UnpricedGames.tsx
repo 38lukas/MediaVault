@@ -1,17 +1,15 @@
 'use client';
 
-import { useState } from 'react';
 import { Alert, Box, Button, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material';
-import { Unfold } from '@/components/common/Unfold';
 import { Loader } from '@/components/layout/Loader';
 import { useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
-import { ExpandMoreIcon, OpenInNewIcon } from '@/lib/icons';
+import { OpenInNewIcon, SellOutlinedIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
 import { useGetMediaEntriesQuery, useGetUnpricedGamesQuery } from '@/redux/api';
 import { useAppDispatch } from '@/redux/hooks';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
-import { SettingRow } from '../parts';
+import { SettingGroup } from '../parts';
 import { GroupHeader, Poster } from './parts';
 
 // The ones the user can fix come first.
@@ -24,26 +22,11 @@ const REASONS = [
 // Games the library value on the profile leaves out, grouped by the reason. A click opens the entry.
 export function UnpricedGames() {
   const t = useT();
-  const [open, setOpen] = useState(false);
   return (
-    <SettingRow
-      title={t('settings.unpriced.title')}
-      hint={t('settings.unpriced.hint')}
-      control={
-        <Button
-          variant="outlined"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          endIcon={<ExpandMoreIcon sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 200ms' }} />}
-        >
-          {t(open ? 'settings.unpriced.hide' : 'settings.unpriced.show')}
-        </Button>
-      }
-    >
-      <Unfold open={open}>
-        <UnpricedList />
-      </Unfold>
-    </SettingRow>
+    // The list is only loaded once the card opens.
+    <SettingGroup icon={SellOutlinedIcon} title={t('settings.unpriced.title')} hint={t('settings.unpriced.hint')} summary="">
+      <UnpricedList />
+    </SettingGroup>
   );
 }
 

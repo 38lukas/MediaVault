@@ -1,33 +1,27 @@
 import type { MouseEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { areaOf, parseSettingsPage, type SettingsPageId } from './settingsPages';
+import { parseSettingsPage, type SettingsPageId } from './settingsPages';
 
-// Marks history entries opened from the level above, so "up" can step back instead of adding an entry.
-const FROM_PARENT = 'mvSettingsFromParent';
+// Marks history entries opened from the list, so "up" can step back instead of adding an entry.
+const FROM_LIST = 'mvSettingsFromList';
 
-const urlOf = (page: SettingsPageId | null) => (page ? `/settings?page=${page}` : '/settings');
-
-const parentOf = (page: SettingsPageId): SettingsPageId | null => {
-  const area = areaOf(page).id;
-  return area === page ? null : area;
-};
+const urlOf = (page: SettingsPageId) => `/settings?page=${page}`;
 
 // The open settings page lives in the URL (?page=), so reload, links and the back button work.
-// Null is the overview: the list of areas on phones, the first page on larger screens.
+// Null is the overview: the list of pages on phones, the first page on larger screens.
 export function useSettingsPage() {
   const page = parseSettingsPage(useSearchParams().get('page'));
 
   // Next.js picks up native history calls; its router state is added by itself.
   const open = (next: SettingsPageId) => {
     if (next === page) return;
-    window.history.pushState({ [FROM_PARENT]: parentOf(next) === page }, '', urlOf(next));
+    window.history.pushState({ [FROM_LIST]: page === null }, '', urlOf(next));
     window.scrollTo(0, 0);
   };
 
   const up = () => {
-    if (!page) return;
-    if (window.history.state?.[FROM_PARENT]) window.history.back();
-    else window.history.replaceState(null, '', urlOf(parentOf(page)));
+    if (window.history.state?.[FROM_LIST]) window.history.back();
+    else window.history.replaceState(null, '', '/settings');
   };
 
   // A real link, so opening in a new tab works; a plain click stays in the page.
@@ -41,5 +35,5 @@ export function useSettingsPage() {
     },
   });
 
-  return { page, parent: page && parentOf(page), linkTo, up };
+  return { page, linkTo, up };
 }

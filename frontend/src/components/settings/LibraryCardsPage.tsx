@@ -43,8 +43,7 @@ export function LibraryCardsPage() {
         display: 'flex',
         flexDirection: { xs: 'column', md: 'row-reverse' },
         alignItems: { xs: 'stretch', md: 'flex-start' },
-        gap: { xs: 1, md: 6 },
-        pt: 2,
+        gap: { xs: 2, md: 3 },
       }}
     >
       <Box sx={{ width: { xs: 132, md: 200 }, mx: { xs: 'auto', md: 1 }, flexShrink: 0 }}>
@@ -55,7 +54,7 @@ export function LibraryCardsPage() {
           {t('settings.cards.preview')}
         </Typography>
       </Box>
-      <Box sx={{ flex: 1, minWidth: 0, mt: { md: -2 } }}>
+      <Box sx={{ flex: 1, minWidth: 0, }}>
         <SettingGroup>
           {CARD_DETAILS.filter((id) => !touch || id === 'badges').map((id) => (
             <SwitchRow
