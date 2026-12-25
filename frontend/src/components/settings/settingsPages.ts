@@ -1,6 +1,7 @@
 import type { ElementType } from 'react';
 import {
   BookshelfIcon,
+  ImportExportIcon,
   InfoOutlinedIcon,
   NotificationsOutlinedIcon,
   PaletteIcon,
@@ -20,6 +21,7 @@ export const SETTINGS_AREAS = [
   { id: 'library', icon: BookshelfIcon, pages: ['library-view', 'library-media', 'library-cards', 'library-check', 'library-history'] },
   { id: 'notifications', icon: NotificationsOutlinedIcon, pages: [] },
   { id: 'steam', icon: SyncIcon, pages: ['steam-connection', 'steam-sync', 'steam-ignored'] },
+  { id: 'data', icon: ImportExportIcon, pages: [] },
   { id: 'about', icon: InfoOutlinedIcon, pages: [] },
 ] as const satisfies { id: string; icon: ElementType; pages: string[] }[];
 

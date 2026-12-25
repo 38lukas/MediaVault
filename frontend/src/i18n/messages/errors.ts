@@ -149,20 +149,20 @@ export const errorMessages = {
     de: 'Dieser Bibliothekswert ist ausgeblendet',
   },
   'error.backupFile': {
-    en: 'This file is not a MediaVault backup',
-    de: 'Diese Datei ist kein Backup von MediaVault',
+    en: 'This file was not exported from MediaVault',
+    de: 'Diese Datei stammt nicht aus MediaVault',
   },
   'error.backupNewer': {
-    en: 'This backup comes from a newer version of MediaVault',
-    de: 'Dieses Backup stammt aus einer neueren Version von MediaVault',
+    en: 'This file comes from a newer version of MediaVault',
+    de: 'Diese Datei stammt aus einer neueren Version von MediaVault',
   },
   'error.backupInvalid': {
-    en: 'This backup contains invalid data',
-    de: 'Dieses Backup enthält fehlerhafte Daten',
+    en: 'This file contains invalid data',
+    de: 'Diese Datei enthält fehlerhafte Daten',
   },
   'error.backupSize': {
-    en: 'This backup must be {mb} MB or smaller',
-    de: 'Dieses Backup darf höchstens {mb} MB groß sein',
+    en: 'This file must be {mb} MB or smaller',
+    de: 'Diese Datei darf höchstens {mb} MB groß sein',
   },
   'error.libraryChanged': {
     en: 'Your library changed in the meantime. Please try again.',

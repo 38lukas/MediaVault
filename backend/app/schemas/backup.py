@@ -1,4 +1,4 @@
-"""Schemas for restoring the file that the frontend's backup download saves (frontend/src/utils/backup.ts)."""
+"""Schemas for restoring the file that the frontend's export saves (frontend/src/utils/dataExport.ts)."""
 
 from datetime import datetime, timezone
 from typing import Literal, Optional

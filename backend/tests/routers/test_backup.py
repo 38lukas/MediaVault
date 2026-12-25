@@ -131,12 +131,12 @@ def test_unusable_files_are_refused(client, db, monkeypatch):
     for content in (b"", b"{", b"[" * 100_000, b"[]", b'{"entries": []}', b"\xff\xfe", {**backup(), "app": "Other"},
                     {**backup(), "entries": {}}, backup(entries=[entry(title="a\0b")])):
         response = restore(client, content)
-        assert (response.status_code, response.json()["detail"]) == (400, "This file is not a MediaVault backup")
+        assert (response.status_code, response.json()["detail"]) == (400, "This file was not exported from MediaVault")
     response = restore(client, {**backup(), "format_version": 2})
-    assert response.json()["detail"] == "This backup comes from a newer version of MediaVault"
+    assert response.json()["detail"] == "This file comes from a newer version of MediaVault"
     monkeypatch.setattr(backup_restore, "MAX_BYTES", 1024 * 1024)
     response = restore(client, b" " * (1024 * 1024 + 1))
-    assert (response.status_code, response.json()["detail"]) == (413, "This backup must be 1 MB or smaller")
+    assert (response.status_code, response.json()["detail"]) == (413, "This file must be 1 MB or smaller")
     assert db.rows(models.MediaEntry) == [] and db.commits == 0
 
 
@@ -163,6 +163,25 @@ def test_lists_of_the_same_name_are_filled_up_and_reordered_only_on_request(clie
 
 def favorite(slot, number, **fields):
     return {"slot": slot, "title": f"Game {number}", "media_type": "Game", "external_id": f"igdb_{number}", **fields}
+
+
+def test_lists_only_takes_the_lists_and_their_titles(client, db):
+    add_user(db, "alice")
+    mine = add_entry(db, "alice", title="Mine", external_id="igdb_1", rating=5)
+    file = backup(
+        entries=[entry(1, rating=9), entry(2), entry(3), "broken"],
+        lists=[{"id": 1, "name": "Best", "entry_ids": [1002, 1001]}, {"id": 2, "name": "Odd", "entry_ids": 5}, 7],
+        favorites=[{"category": "Game", "slots": [{"slot": 0, "title": "Game 1", "media_type": "Game", "external_id": "igdb_1"}]}],
+        settings={"visible_to": "nobody"},
+    )
+    body = restore(client, file, lists_only=True, overwrite=True, restore_settings=True).json()
+    assert body["entries"] == {"total": 2, "added": 1, "unchanged": 1, "different": 0, "overwritten": 0}
+    assert (body["lists"]["added"], body["favorites"]["total"], body["settings"]) == (1, 0, [])
+    assert [problem["kind"] for problem in body["problems"]] == ["list", "list"]
+    assert (mine.title, mine.rating) == ("Mine", 5)
+    assert {row.external_id for row in db.rows(models.MediaEntry)} == {"igdb_1", "igdb_2"}
+    items = sorted(db.rows(models.MediaListItem), key=lambda item: item.position)
+    assert [item.entry_id for item in items][1] == mine.id and len(items) == 2
 
 
 def test_favorites_fill_free_places(client, db):

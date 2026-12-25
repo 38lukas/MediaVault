@@ -28,6 +28,7 @@ benannt wird.
   Anime auf Deutsch oder Englisch, mit Liste vorher. Selbst vergebene Namen bleiben, außer man hakt sie an.
 - Lesezeit: Bücher haben eine Seitenzahl, und mit dem Lesetempo aus Einstellungen › Bibliothek › Medien (eigener Wert
   für Manga) zählen gelesene Bücher bei den Stunden in Profil, Statistik und Jahresrückblick mit.
+- Neuer Bereich Einstellungen › Daten: Bibliothek und Listen getrennt als Datei exportieren und importieren.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.

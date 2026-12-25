@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Button, CircularProgress, TextField } from '@mui/material';
+import { Button, TextField } from '@mui/material';
 import { mediaApi, useGetOwnSettingsQuery, useUpdateAccountMutation } from '@/redux/api';
 import { replaceOverlayEntry } from '@/lib/useCloseOnBack';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
@@ -10,10 +10,7 @@ import { clearUsername, setUsername } from '@/redux/slices/authSlice';
 import { setLanguage } from '@/redux/slices/settingsSlice';
 import { LANGUAGES, LANGUAGE_NAMES, useLanguage, useT } from '@/i18n';
 import { getStartPage, setStartPage } from '@/lib/devicePrefs';
-import { getApiErrorMessage } from '@/utils/apiError';
-import { downloadBackup } from '@/utils/backup';
 import { DeleteAccountRow } from './DeleteAccountRow';
-import { RestoreBackupRow } from './RestoreBackupRow';
 import { useSaveFeedback } from './SaveFeedback';
 import { ApplyBar, SelectRow, SettingGroup, SettingRow } from './parts';
 import { useSettingsDraft } from './useSettingsDraft';
@@ -22,7 +19,7 @@ const MIN_PASSWORD_LENGTH = 8; // Must match MIN_PASSWORD_LENGTH in backend app/
 const START_PAGES = ['profile', 'library', 'journal', 'lists'] as const;
 const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-// Account: rename, change the password, save or restore a backup, log out, delete the account.
+// Account: rename, change the password, log out, delete the account.
 export function AccountPage() {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -132,8 +129,6 @@ export function AccountPage() {
         </SettingRow>
         <LanguageRow />
         <StartPageRow />
-        <BackupRow />
-        <RestoreBackupRow />
         <SettingRow
           title={t('settings.account.logout')}
           hint={t('settings.account.logoutHint')}
@@ -189,44 +184,5 @@ function StartPageRow() {
         report();
       }}
     />
-  );
-}
-
-// Saves everything the user has entered as one JSON file.
-function BackupRow() {
-  const t = useT();
-  const dispatch = useAppDispatch();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const download = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await downloadBackup(dispatch);
-    } catch (failure) {
-      setError(getApiErrorMessage(failure, t('settings.account.backupFailed'), t));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <SettingRow
-      title={t('settings.account.backup')}
-      hint={t('settings.account.backupHint')}
-      control={
-        <Button
-          variant="outlined"
-          disabled={busy}
-          startIcon={busy ? <CircularProgress size={16} color="inherit" /> : undefined}
-          onClick={() => void download()}
-        >
-          {t('settings.account.backupDownload')}
-        </Button>
-      }
-    >
-      {error && <Alert severity="error">{error}</Alert>}
-    </SettingRow>
   );
 }

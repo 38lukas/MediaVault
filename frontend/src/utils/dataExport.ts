@@ -5,8 +5,11 @@ import { userEndpoints } from '@/redux/api/userEndpoints';
 import type { AppDispatch } from '@/redux/store';
 import { toDateKey } from './calendar';
 
+// 'library' is everything the user has entered, 'lists' only the lists with their titles.
+export type DataScope = 'library' | 'lists';
+
 // Fetches the user's data fresh and saves it as one JSON file; throws without saving if a request fails.
-export async function downloadBackup(dispatch: AppDispatch): Promise<void> {
+export async function exportData(dispatch: AppDispatch, scope: DataScope): Promise<void> {
   const fresh = { forceRefetch: true };
   const entriesRequest = dispatch(entriesEndpoints.endpoints.getMediaEntries.initiate(undefined, fresh));
   const listsRequest = dispatch(listsEndpoints.endpoints.getMediaLists.initiate(undefined, fresh));
@@ -20,21 +23,22 @@ export async function downloadBackup(dispatch: AppDispatch): Promise<void> {
       settingsRequest.unwrap(),
     ]);
     const now = new Date();
-    const backup = {
+    const inLists = new Set(lists.flatMap((list) => list.items.map((item) => item.entry.id)));
+    const content = {
       app: 'MediaVault',
       format_version: 1,
       exported_at: now.toISOString(),
-      entries,
+      entries: scope === 'lists' ? entries.filter((entry) => inLists.has(entry.id)) : entries,
       lists: lists.map(({ id, name, description, items }) => ({
         id,
         name,
         description,
         entry_ids: [...items].sort((a, b) => a.position - b.position).map((item) => item.entry.id),
       })),
-      favorites: stats.favorites,
-      settings,
+      ...(scope === 'library' && { favorites: stats.favorites, settings }),
     };
-    saveFile(JSON.stringify(backup, null, 2), `mediavault-${toDateKey(now)}.json`);
+    const name = scope === 'lists' ? 'mediavault-lists' : 'mediavault';
+    saveFile(JSON.stringify(content, null, 2), `${name}-${toDateKey(now)}.json`);
   } finally {
     // Only drops the subscriptions made here; other components keep theirs.
     [entriesRequest, listsRequest, statsRequest, settingsRequest].forEach((request) => request.unsubscribe());

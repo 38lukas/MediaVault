@@ -3,6 +3,7 @@ export interface RestoreOptions {
   dryRun: boolean; // Answers with the same numbers but saves nothing.
   overwrite: boolean;
   restoreSettings: boolean;
+  listsOnly: boolean; // Leaves everything in the file but the lists and their titles aside.
 }
 
 export interface RestoreResult {

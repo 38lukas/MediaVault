@@ -12,6 +12,7 @@ import { useGetOwnSettingsQuery } from '@/redux/api';
 import { useAppSelector } from '@/redux/hooks';
 import { AboutPage } from './AboutPage';
 import { AccountPage } from './AccountPage';
+import { DataPage } from './DataPage';
 import { DesignPage } from './DesignPage';
 import { InfoMark } from './parts';
 import { LibraryCardsPage } from './LibraryCardsPage';
@@ -44,6 +45,7 @@ const PAGES: Record<Exclude<SettingsPageId, 'library' | 'steam'>, ComponentType>
   'steam-connection': SteamConnectionPage,
   'steam-sync': SteamSyncPage,
   'steam-ignored': SteamIgnoredPage,
+  data: DataPage,
   about: AboutPage,
 };
 

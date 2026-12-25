@@ -100,6 +100,7 @@ export { default as ContentPasteOutlinedIcon } from '@mui/icons-material/Content
 export { default as DateRangeOutlinedIcon } from '@mui/icons-material/DateRangeOutlined';
 export { default as DeleteOutlinedIcon } from '@mui/icons-material/DeleteOutlined';
 export { default as DownloadIcon } from '@mui/icons-material/Download';
+export { default as ImportExportIcon } from '@mui/icons-material/ImportExport';
 export { default as DragIndicatorIcon } from '@mui/icons-material/DragIndicator';
 export { default as EditOutlinedIcon } from '@mui/icons-material/EditOutlined';
 export { default as PaymentsOutlinedIcon } from '@mui/icons-material/PaymentsOutlined';

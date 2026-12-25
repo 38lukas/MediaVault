@@ -14,8 +14,8 @@ export const settingsMessages = {
   // Areas and their pages (ids: components/settings/settingsPages.ts) with one line of explanation.
   'settings.page.account': { en: 'Account', de: 'Konto' },
   'settings.hint.account': {
-    en: 'Username, password, language, backup and logging out.',
-    de: 'Benutzername, Passwort, Sprache, Backup und Abmelden.',
+    en: 'Username, password, language and logging out.',
+    de: 'Benutzername, Passwort, Sprache und Abmelden.',
   },
   'settings.page.privacy': { en: 'Privacy', de: 'Privatsphäre' },
   'settings.hint.privacy': {
@@ -126,42 +126,61 @@ export const settingsMessages = {
     en: 'Passwords do not match',
     de: 'Die Passwörter stimmen nicht überein',
   },
-  'settings.account.backup': { en: 'Backup', de: 'Backup' },
-  'settings.account.backupHint': {
-    en: 'One file with your titles, ratings, notes, journal, lists, favorites and account settings. Not included: password, profile picture, friends, Steam connection, notifications, easter eggs you found, and what is only set on this device.',
-    de: 'Eine Datei mit deinen Titeln, Bewertungen, Notizen, Tagebuch, Listen, Favoriten und Konto-Einstellungen. Nicht dabei: Passwort, Profilbild, Freunde, Steam-Verbindung, Benachrichtigungen, gefundene Easter Eggs und was nur auf diesem Gerät eingestellt ist.',
-  },
-  'settings.account.backupDownload': { en: 'Download', de: 'Herunterladen' },
-  'settings.account.backupFailed': {
-    en: 'The backup could not be created.',
-    de: 'Das Backup konnte nicht erstellt werden.',
-  },
   'settings.account.logout': { en: 'Log out', de: 'Abmelden' },
   'settings.account.logoutHint': { en: 'Ends the session on this device.', de: 'Beendet die Sitzung auf diesem Gerät.' },
 
-  'settings.restore.title': { en: 'Restore a backup', de: 'Backup wiederherstellen' },
-  'settings.restore.hint': {
-    en: 'Brings back what is missing in your library. You see what will happen first, and nothing is deleted.',
-    de: 'Holt zurück, was in deiner Bibliothek fehlt. Du siehst vorher, was passiert, und gelöscht wird nichts.',
+  'settings.data.export': { en: 'Export', de: 'Exportieren' },
+  'settings.data.import': { en: 'Import', de: 'Importieren' },
+  'settings.data.exportFailed': {
+    en: 'The file could not be created.',
+    de: 'Die Datei konnte nicht erstellt werden.',
   },
-  'settings.restore.open': { en: 'Restore', de: 'Wiederherstellen' },
+  'settings.data.library': { en: 'Library', de: 'Bibliothek' },
+  'settings.data.library.note': {
+    en: 'All titles with rating, notes and journal, plus lists, favorites and settings.',
+    de: 'Alle Titel mit Bewertung, Notizen und Tagebuch, dazu Listen, Favoriten und Einstellungen.',
+  },
+  'settings.data.library.hint': {
+    en: 'Not included: password, profile picture, friends, Steam connection, notifications, easter eggs you found, and what is only set on this device.',
+    de: 'Nicht dabei: Passwort, Profilbild, Freunde, Steam-Verbindung, Benachrichtigungen, gefundene Easter Eggs und was nur auf diesem Gerät eingestellt ist.',
+  },
+  'settings.data.library.export': { en: 'Export library', de: 'Bibliothek exportieren' },
+  'settings.data.library.import': { en: 'Import library', de: 'Bibliothek importieren' },
+  'settings.data.library.importNote': {
+    en: 'Adds what is missing in your library. Nothing is deleted.',
+    de: 'Ergänzt, was in deiner Bibliothek fehlt. Gelöscht wird nichts.',
+  },
+  'settings.data.library.done': { en: 'Your library is imported.', de: 'Deine Bibliothek ist importiert.' },
+  'settings.data.lists': { en: 'Lists', de: 'Listen' },
+  'settings.data.lists.note': {
+    en: 'Only your lists and the titles in them.',
+    de: 'Nur deine Listen und die Titel darin.',
+  },
+  'settings.data.lists.hint': {
+    en: 'The titles keep their rating, notes and journal in the file. Keep that in mind before you pass it on.',
+    de: 'Die Titel stehen mit Bewertung, Notizen und Tagebuch in der Datei. Denk daran, bevor du sie weitergibst.',
+  },
+  'settings.data.lists.export': { en: 'Export lists', de: 'Listen exportieren' },
+  'settings.data.lists.import': { en: 'Import lists', de: 'Listen importieren' },
+  'settings.data.lists.importNote': {
+    en: 'Adds missing lists and fills up lists of the same name. Titles you do not have yet are added to your library. A library file works too: only its lists are used.',
+    de: 'Legt fehlende Listen an und ergänzt Listen mit gleichem Namen. Titel, die du noch nicht hast, kommen in deine Bibliothek. Eine Bibliotheksdatei geht auch: Daraus werden nur die Listen genommen.',
+  },
+  'settings.data.lists.done': { en: 'Your lists are imported.', de: 'Deine Listen sind importiert.' },
+
   'settings.restore.intro': {
-    en: 'Choose a backup you downloaded from MediaVault (a file like mediavault-2026-12-24.json). You then see what would change. Nothing is saved before you confirm.',
-    de: 'Wähle ein Backup, das du bei MediaVault heruntergeladen hast (eine Datei wie mediavault-2026-12-24.json). Danach siehst du, was sich ändern würde. Gespeichert wird erst, wenn du zustimmst.',
-  },
-  'settings.restore.missing': {
-    en: 'A backup does not contain your password, profile picture, friends, Steam connection, notifications, easter eggs you found, or what is only set on this device.',
-    de: 'In einem Backup fehlen dein Passwort, Profilbild, deine Freunde, die Steam-Verbindung, Benachrichtigungen, gefundene Easter Eggs und was nur auf diesem Gerät eingestellt ist.',
+    en: 'Choose a file you exported from MediaVault. You then see what would change. Nothing is saved before you confirm.',
+    de: 'Wähle eine Datei, die du aus MediaVault exportiert hast. Danach siehst du, was sich ändern würde. Gespeichert wird erst, wenn du zustimmst.',
   },
   'settings.restore.choose': { en: 'Choose file', de: 'Datei wählen' },
   'settings.restore.otherFile': { en: 'Another file', de: 'Andere Datei' },
-  'settings.restore.checking': { en: 'Checking the backup…', de: 'Backup wird geprüft…' },
+  'settings.restore.checking': { en: 'Checking the file…', de: 'Datei wird geprüft…' },
   'settings.restore.failed': {
-    en: 'The backup could not be restored. Nothing was changed.',
-    de: 'Das Backup konnte nicht wiederhergestellt werden. Es wurde nichts geändert.',
+    en: 'The file could not be imported. Nothing was changed.',
+    de: 'Die Datei konnte nicht importiert werden. Es wurde nichts geändert.',
   },
-  'settings.restore.from': { en: 'Backup from {date}', de: 'Backup vom {date}' },
-  'settings.restore.fromUnknown': { en: 'Backup without a date', de: 'Backup ohne Datum' },
+  'settings.restore.from': { en: 'File from {date}', de: 'Datei vom {date}' },
+  'settings.restore.fromUnknown': { en: 'File without a date', de: 'Datei ohne Datum' },
   'settings.restore.entries': { en: 'Titles', de: 'Titel' },
   'settings.restore.lists': { en: 'Lists', de: 'Listen' },
   'settings.restore.favorites': { en: 'Favorites', de: 'Favoriten' },
@@ -175,20 +194,20 @@ export const settingsMessages = {
   'settings.restore.nothing': { en: 'None in the file', de: 'Keine in der Datei' },
   'settings.restore.overwrite': { en: 'Replace what is different', de: 'Abweichendes ersetzen' },
   'settings.restore.overwriteNote': {
-    en: 'Off: your current version stays. On: the version from the backup replaces it.',
-    de: 'Aus: dein jetziger Stand bleibt. An: der Stand aus dem Backup ersetzt ihn.',
+    en: 'Off: your current version stays. On: the version from the file replaces it.',
+    de: 'Aus: dein jetziger Stand bleibt. An: der Stand aus der Datei ersetzt ihn.',
   },
   'settings.restore.showDifferent': { en: 'Show what is different', de: 'Abweichendes zeigen' },
   'settings.restore.hideDifferent': { en: 'Hide what is different', de: 'Abweichendes ausblenden' },
   'settings.restore.settings': { en: 'Settings too', de: 'Auch Einstellungen' },
   'settings.restore.settingsNote': {
-    en: 'Takes over the account settings from the backup. You never become visible to more people by this.',
-    de: 'Übernimmt die Konto-Einstellungen aus dem Backup. Sichtbar für mehr Leute wirst du dadurch nie.',
+    en: 'Takes over the account settings from the file. You never become visible to more people by this.',
+    de: 'Übernimmt die Konto-Einstellungen aus der Datei. Sichtbar für mehr Leute wirst du dadurch nie.',
   },
   'settings.restore.safe': { en: 'Nothing in your library is deleted.', de: 'Aus deiner Bibliothek wird nichts gelöscht.' },
   'settings.restore.upToDate': {
-    en: 'There is nothing to add from this backup.',
-    de: 'Aus diesem Backup gibt es nichts zu ergänzen.',
+    en: 'There is nothing to add from this file.',
+    de: 'Aus dieser Datei gibt es nichts zu ergänzen.',
   },
   'settings.restore.problems': {
     en: '{count} parts of the file are damaged and will be left out:',
@@ -206,7 +225,6 @@ export const settingsMessages = {
   'settings.restore.twice': { en: 'twice in the file', de: 'doppelt in der Datei' },
   'settings.restore.more': { en: 'and {count} more', de: 'und {count} weitere' },
   'settings.restore.season': { en: 'season {number}', de: 'Staffel {number}' },
-  'settings.restore.done': { en: 'Your backup is restored.', de: 'Dein Backup ist wiederhergestellt.' },
   'settings.restore.field.rating': { en: 'rating', de: 'Bewertung' },
   'settings.restore.field.notes': { en: 'notes', de: 'Notizen' },
   'settings.restore.field.status': { en: 'status', de: 'Status' },
@@ -276,8 +294,8 @@ export const settingsMessages = {
   'settings.account.deleteOpen': { en: 'Delete…', de: 'Löschen…' },
   'settings.account.deleteTitle': { en: 'Delete account for good?', de: 'Konto endgültig löschen?' },
   'settings.account.deleteText': {
-    en: 'Your library, ratings, notes, journal, lists, achievements and Steam connection will be deleted. This cannot be undone. If you want to keep your data, download the backup first.',
-    de: 'Deine Bibliothek, Bewertungen, Notizen, Tagebuch, Listen, Erfolge und die Steam-Verbindung werden gelöscht. Das lässt sich nicht rückgängig machen. Wenn du deine Daten behalten willst, lade vorher das Backup herunter.',
+    en: 'Your library, ratings, notes, journal, lists, achievements and Steam connection will be deleted. This cannot be undone. If you want to keep your data, export it first under Settings › Data.',
+    de: 'Deine Bibliothek, Bewertungen, Notizen, Tagebuch, Listen, Erfolge und die Steam-Verbindung werden gelöscht. Das lässt sich nicht rückgängig machen. Wenn du deine Daten behalten willst, exportiere sie vorher unter Einstellungen › Daten.',
   },
   'settings.account.deleteConfirm': { en: 'Delete for good', de: 'Endgültig löschen' },
   'settings.account.deleteFailed': { en: 'The account could not be deleted.', de: 'Das Konto konnte nicht gelöscht werden.' },
@@ -470,6 +488,11 @@ export const settingsMessages = {
   'settings.steam.groupFlow': { en: 'Process', de: 'Ablauf' },
   'settings.steam.groupChanges': { en: 'What Steam may change', de: 'Was Steam ändern darf' },
 
+  'settings.page.data': { en: 'Data', de: 'Daten' },
+  'settings.hint.data': {
+    en: 'Save your library or your lists as a file, or bring one in.',
+    de: 'Bibliothek oder Listen als Datei sichern oder aus einer Datei holen.',
+  },
   'settings.page.about': { en: 'About', de: 'Über' },
   'settings.hint.about': { en: 'Data sources and privacy.', de: 'Datenquellen und Datenschutz.' },
   'settings.about.sources': { en: 'Data sources', de: 'Datenquellen' },

@@ -1,4 +1,4 @@
-"""Restores a backup file into a user's library: adds what is missing, or overwrites on request, never deletes.
+"""Imports an exported file into a user's library: adds what is missing, or overwrites on request, never deletes.
 
 Titles are recognised by external id and season, lists by name. The ids in the file only connect its lists
 with its entries; they never reach a query, so a file cannot point at anybody else's rows.
@@ -46,22 +46,32 @@ class BadBackup(ValueError):
 
 def read_file(data: bytes) -> dict[str, Any]:
     if b"\\u0000" in data:  # PostgreSQL cannot store it, so no real backup has it.
-        raise BadBackup("This file is not a MediaVault backup")
+        raise BadBackup("This file was not exported from MediaVault")
     try:
         backup = json.loads(data)
     except (ValueError, RecursionError):
-        raise BadBackup("This file is not a MediaVault backup")
+        raise BadBackup("This file was not exported from MediaVault")
     if not isinstance(backup, dict) or backup.get("app") != "MediaVault" or not isinstance(backup.get("entries"), list):
-        raise BadBackup("This file is not a MediaVault backup")
+        raise BadBackup("This file was not exported from MediaVault")
     version = backup.get("format_version")
     if not isinstance(version, int) or version > FORMAT_VERSION:
-        raise BadBackup("This backup comes from a newer version of MediaVault")
+        raise BadBackup("This file comes from a newer version of MediaVault")
     return backup
 
 
 def _items(backup: dict[str, Any], name: str) -> list[Any]:
     value = backup.get(name)
     return value if isinstance(value, list) else []
+
+
+def _only_lists(backup: dict[str, Any]) -> dict[str, Any]:
+    """The lists of the file and the titles in them, without everything else."""
+    wanted: set[int] = set()
+    for item in _items(backup, "lists"):
+        if isinstance(item, dict):
+            wanted.update(i for i in _items(item, "entry_ids") if type(i) is int)
+    entries = [e for e in _items(backup, "entries") if isinstance(e, dict) and type(e.get("id")) is int and e["id"] in wanted]
+    return {"exported_at": backup.get("exported_at"), "lists": _items(backup, "lists"), "entries": entries}
 
 
 def _date_or_none(value: object) -> datetime | None:
@@ -97,17 +107,20 @@ def _setting(name: str, value: Any) -> Any:
 class Restore:
     """One run. Everything is changed in the session only; the caller commits it or rolls it back."""
 
-    def __init__(self, db: Session, username: str, overwrite: bool, restore_settings: bool):
+    def __init__(self, db: Session, username: str, overwrite: bool, restore_settings: bool, lists_only: bool = False):
         self.db = db
         self.username = username
         self.overwrite = overwrite
         self.restore_settings = restore_settings
+        self.lists_only = lists_only
         self.problems: list[RestoreProblem] = []
         self.different: list[RestoreTitle] = []
 
     def run(self, backup: dict[str, Any]) -> RestoreResponse:
         # A second restore of the same account waits here instead of adding everything twice.
         user = self.db.query(models.User).filter(models.User.username == self.username).with_for_update(key_share=True).one()
+        if self.lists_only:
+            backup = _only_lists(backup)
         entries, by_file_id = self._entries(_items(backup, "entries"))
         lists = self._lists(_items(backup, "lists"), by_file_id)
         favorites = self._favorites(_items(backup, "favorites"))
@@ -159,6 +172,8 @@ class Restore:
                 counts.added += 1
                 if wanted.created_at is None:
                     undated.append(row)
+            elif self.lists_only:
+                counts.unchanged += 1  # Only needed for the lists; the saved title stays as it is.
             else:
                 self._merge(row, raw, counts)
             if wanted.id is not None:

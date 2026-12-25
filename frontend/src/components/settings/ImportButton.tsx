@@ -10,7 +10,8 @@ import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useRestoreBackupMutation } from '@/redux/api';
 import type { RestoreResult } from '@/types/backup';
 import { getApiErrorMessage } from '@/utils/apiError';
-import { SettingGroup, SettingRow, SwitchRow } from './parts';
+import type { DataScope } from '@/utils/dataExport';
+import { SettingGroup, SwitchRow } from './parts';
 
 const MAX_MB = 15; // MAX_BYTES in backend app/services/backup_restore.py.
 const SCROLL_SX = { maxHeight: 180, overflowY: 'auto', overflowWrap: 'anywhere' } as const;
@@ -37,8 +38,8 @@ function fieldNames(t: TFunction, fields: string[]): string {
 
 type CountKey = 'added' | 'extended' | 'overwritten' | 'unchanged' | 'different' | 'skipped';
 
-// What the restore does, or did, in three lines.
-function Numbers({ result }: { result: RestoreResult }) {
+// What the import does, or did, in a few lines.
+function Numbers({ result, scope }: { result: RestoreResult; scope: DataScope }) {
   const t = useT();
   const { entries, lists, favorites } = result;
   const line = (counts: Partial<Record<CountKey, number>>) =>
@@ -63,7 +64,7 @@ function Numbers({ result }: { result: RestoreResult }) {
   };
   return (
     <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 3, rowGap: 1, my: 2 }}>
-      {(['entries', 'lists', 'favorites'] as const).map((id) => (
+      {(scope === 'lists' ? (['lists', 'entries'] as const) : (['entries', 'lists', 'favorites'] as const)).map((id) => (
         <Box key={id} sx={{ display: 'contents' }}>
           <Typography component="dt" sx={{ fontWeight: 600 }}>
             {t(`settings.restore.${id}`)}
@@ -98,7 +99,7 @@ function Problems({ result }: { result: RestoreResult }) {
   );
 }
 
-// Which titles are not the same here and in the backup, on request.
+// Which titles are not the same here and in the file, on request.
 function DifferentTitles({ result }: { result: RestoreResult }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -132,8 +133,8 @@ function DifferentTitles({ result }: { result: RestoreResult }) {
   );
 }
 
-// Brings a backup file back: choose the file, see what would happen, confirm. The server never deletes anything.
-export function RestoreBackupRow() {
+// Imports an exported file: choose the file, see what would happen, confirm. The server never deletes anything.
+export function ImportButton({ scope }: { scope: DataScope }) {
   const t = useT();
   const locale = useLocale();
   const input = useRef<HTMLInputElement>(null);
@@ -173,7 +174,13 @@ export function RestoreBackupRow() {
     const run = ++latest.current;
     setBusy(dryRun ? 'checking' : 'applying');
     setError(null);
-    const answer = await restore({ file: source, dryRun, overwrite: replace, restoreSettings: withSettings });
+    const answer = await restore({
+      file: source,
+      dryRun,
+      overwrite: replace,
+      restoreSettings: withSettings,
+      listsOnly: scope === 'lists',
+    });
     if (run !== latest.current) return undefined;
     setBusy(null);
     if (answer.error) setError(getApiErrorMessage(answer.error, t('settings.restore.failed'), t));
@@ -225,12 +232,9 @@ export function RestoreBackupRow() {
   if (done) {
     content = (
       <>
-        <Alert severity="success">{t('settings.restore.done')}</Alert>
-        <Numbers result={done} />
+        <Alert severity="success">{t(`settings.data.${scope}.done`)}</Alert>
+        <Numbers result={done} scope={scope} />
         <Problems result={done} />
-        <Typography variant="body2" color="textSecondary">
-          {t('settings.restore.missing')}
-        </Typography>
       </>
     );
   } else if (first && preview) {
@@ -239,7 +243,7 @@ export function RestoreBackupRow() {
       <>
         <Typography>{date ? t('settings.restore.from', { date }) : t('settings.restore.fromUnknown')}</Typography>
         <Box aria-live="polite" sx={{ opacity: busy === 'checking' ? 0.5 : 1, transition: 'opacity 150ms' }}>
-          <Numbers result={preview} />
+          <Numbers result={preview} scope={scope} />
         </Box>
         <Problems result={first} />
         {(somethingDiffers || first.settings.length > 0) && (
@@ -279,7 +283,7 @@ export function RestoreBackupRow() {
       <>
         <Typography>{t('settings.restore.intro')}</Typography>
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
-          {t('settings.restore.missing')}
+          {t(`settings.data.${scope}.importNote`)}
         </Typography>
       </>
     );
@@ -287,15 +291,9 @@ export function RestoreBackupRow() {
 
   return (
     <>
-      <SettingRow
-        title={t('settings.restore.title')}
-        hint={t('settings.restore.hint')}
-        control={
-          <Button variant="outlined" onClick={() => setOpen(true)}>
-            {t('settings.restore.open')}
-          </Button>
-        }
-      />
+      <Button variant="outlined" onClick={() => setOpen(true)} aria-label={t(`settings.data.${scope}.import`)}>
+        {t('settings.data.import')}
+      </Button>
       <Dialog
         open={open}
         onClose={close}
@@ -303,7 +301,7 @@ export function RestoreBackupRow() {
         fullWidth
         slotProps={{ transition: { onExited: reset } }}
       >
-        <DialogHeader title={t('settings.restore.title')} onClose={close} closeDisabled={busy === 'applying'} />
+        <DialogHeader title={t(`settings.data.${scope}.import`)} onClose={close} closeDisabled={busy === 'applying'} />
         <DialogContent>
           {content}
           {error && (
@@ -344,7 +342,7 @@ export function RestoreBackupRow() {
                   startIcon={busy === 'applying' ? <CircularProgress size={16} color="inherit" /> : undefined}
                   onClick={() => void apply()}
                 >
-                  {t('settings.restore.open')}
+                  {t('settings.data.import')}
                 </Button>
               )}
             </>

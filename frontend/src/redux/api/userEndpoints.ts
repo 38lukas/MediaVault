@@ -5,7 +5,7 @@ import type { UserSettingsUpdate } from '@/types/user';
 
 let lastSave: PromiseLike<unknown> = Promise.resolve();
 
-// Current-user settings, avatar and backup endpoints.
+// Current-user settings, avatar, import and account endpoints.
 export const userEndpoints = mediaApi.injectEndpoints({
   endpoints: (builder) => ({
     // In friend view these are the friend's settings; components want useOwnSettings for the user's preferences.
@@ -73,13 +73,13 @@ export const userEndpoints = mediaApi.injectEndpoints({
     }),
 
     restoreBackup: builder.mutation<RestoreResult, RestoreOptions>({
-      query: ({ file, dryRun, overwrite, restoreSettings }) => {
+      query: ({ file, dryRun, overwrite, restoreSettings, listsOnly }) => {
         const body = new FormData();
         body.append('file', file);
         return {
           url: '/users/me/backup/restore',
           method: 'POST',
-          params: { dry_run: dryRun, overwrite, restore_settings: restoreSettings },
+          params: { dry_run: dryRun, overwrite, restore_settings: restoreSettings, lists_only: listsOnly },
           body,
           timeout: LONG_TIMEOUT_MS,
         };
