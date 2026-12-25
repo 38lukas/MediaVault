@@ -152,11 +152,11 @@ def names(results):
 
 def test_lookup_merges_ranks_and_dedupes_in_two_requests(lookup):
     sent, answers = lookup
-    answers["search"] = [game(1, "Hollow Heart", 2), game(2, "Hollow Knight", 900)]
+    answers["search"] = [game(1, "Hollow Heart", 2), game(2, "Hollow Knight", 900, cover={"image_id": "co1"})]
     answers["contains"] = [game(2, "Hollow Knight", 900), game(3, "Hollow Knight: Silksong", 950), game(4, "Hollow Knights", 9)]
-    assert names(igdb.lookup_games("hollow kni")) == [
-        "Hollow Knight: Silksong", "Hollow Knight", "Hollow Knights", "Hollow Heart",
-    ]
+    results = igdb.lookup_games("hollow kni")
+    assert names(results) == ["Hollow Knight: Silksong", "Hollow Knight", "Hollow Knights", "Hollow Heart"]
+    assert [result["poster_path"] for result in results[:2]] == [None, igdb.COVER_URL_TEMPLATE.format(image_id="co1")]
     assert len(sent) == 2
     contains = next(query for query in sent if not query.startswith("search"))
     assert 'where (slug ~ *"hollow"* | name ~ *"hollow"*) & (slug ~ *"kni"* | name ~ *"kni"*);' in contains

@@ -31,10 +31,11 @@ export function MissingCard({
           className="missing-add"
           sx={{
             position: 'absolute',
-            inset: 0,
+            // Small covers leave the lower part to the title.
+            inset: { xs: '0 0 38% 0', sm: 0 },
             m: 'auto',
-            width: 44,
-            height: 44,
+            width: { xs: 34, sm: 44 },
+            height: { xs: 34, sm: 44 },
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -54,7 +55,7 @@ export function MissingCard({
           position: 'absolute',
           insetInline: 0,
           bottom: 0,
-          px: 1,
+          px: { xs: 0.5, sm: 1 },
           pt: 3,
           pb: 1,
           color: '#fff',
@@ -65,7 +66,12 @@ export function MissingCard({
           background: 'linear-gradient(transparent, rgba(0,0,0,0.9))',
         }}
       >
-        {missing.title}
+        <Box
+          component="span"
+          sx={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+        >
+          {missing.title}
+        </Box>
       </Typography>
     </>
   );

@@ -124,7 +124,7 @@ def search_games_by_name(name: str, limit: int = SEARCH_RESULT_LIMIT) -> list[di
     ]
 
 
-_LOOKUP_FIELDS = "fields id,name,first_release_date,total_rating_count,hypes,alternative_names.name;"
+_LOOKUP_FIELDS = "fields id,name,cover.image_id,first_release_date,total_rating_count,hypes,alternative_names.name;"
 _lookup_times: deque[float] = deque(maxlen=REQUESTS_PER_SECOND)
 _lookup_lock = threading.Lock()
 
@@ -206,6 +206,7 @@ def lookup_games(name: str) -> list[dict[str, Any]]:
             "id": game["id"],
             "name": game.get("name", trimmed),
             "first_release_date": game.get("first_release_date"),
+            "poster_path": _cover_url(game),
         }
         for _, game in ranked[:SEARCH_RESULT_LIMIT]
     ]
@@ -267,12 +268,14 @@ def fetch_release_days(game_ids: list[int]) -> dict[int, date]:
     return found
 
 
+def _cover_url(game: dict[str, Any]) -> str | None:
+    image_id = (game.get("cover") or {}).get("image_id")
+    return COVER_URL_TEMPLATE.format(image_id=image_id) if image_id else None
+
+
 def _parse_game(game: dict[str, Any]) -> dict[str, Any]:
     """Display-ready metadata from one IGDB game row."""
     game_id = game["id"]
-    cover = game.get("cover") or {}
-    image_id = cover.get("image_id")
-
     companies = game.get("involved_companies") or []
     developers = [
         item["company"]["name"]
@@ -293,9 +296,7 @@ def _parse_game(game: dict[str, Any]) -> dict[str, Any]:
     return {
         "name": game.get("name") or f"IGDB game {game_id}",
         "external_id": f"igdb_{game['id']}",
-        "poster_path": (
-            COVER_URL_TEMPLATE.format(image_id=image_id) if image_id else None
-        ),
+        "poster_path": _cover_url(game),
         "first_release_date": game.get("first_release_date"),
         "platforms": [platform["name"] for platform in game.get("platforms", [])],
         "franchises": franchises,

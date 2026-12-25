@@ -120,10 +120,13 @@ def test_lookup_query(lookup, typed, query):
 
 def test_lookup_ranks_by_fit_and_editions(lookup):
     sent, answers = lookup
-    answers.append([book(1, "Unrelated", 900), book(2, "Dune Messiah", 101), book(3, "Dune", 7), book(4, "Children of Dune", 300)])
+    answers.append([book(1, "Unrelated", 900), book(2, "Dune Messiah", 101), {**book(3, "Dune", 7), "cover_i": 5}, book(4, "Children of Dune", 300)])
     results = ol.lookup_books("dune")
     assert [r["name"] for r in results] == ["Dune", "Children of Dune", "Dune Messiah", "Unrelated"]
-    assert results[0] == {"id": "OL3W", "name": "Dune", "first_publish_year": 2000}
+    assert results[0] == {
+        "id": "OL3W", "name": "Dune", "first_publish_year": 2000, "poster_path": ol.COVER_URL_TEMPLATE.format(cover_id=5),
+    }
+    assert results[1]["poster_path"] is None
     assert len(sent) == 1
 
 

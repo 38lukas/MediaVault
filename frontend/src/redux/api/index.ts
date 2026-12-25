@@ -104,14 +104,17 @@ export {
 
 export {
   useLazyFetchIgdbCoverQuery,
+  useSearchIgdbGamesQuery,
   useLazySearchIgdbGamesQuery,
   useLazyFetchIgdbGameQuery,
   useLazyFetchTmdbCoverQuery,
+  useSearchTmdbTitlesQuery,
   useLazySearchTmdbTitlesQuery,
   useLazyFetchTmdbTitleQuery,
   useFetchTmdbTitleQuery,
   useLazyFetchTmdbSeasonQuery,
   useLazyFetchOpenLibraryCoverQuery,
+  useSearchOpenLibraryBooksQuery,
   useLazySearchOpenLibraryBooksQuery,
   useLazyFetchOpenLibraryBookQuery,
 } from './coversEndpoints';

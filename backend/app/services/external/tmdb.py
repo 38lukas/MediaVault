@@ -326,6 +326,7 @@ def _search_item(item: dict[str, Any], trimmed: str, is_movie: bool) -> dict[str
             item.get("release_date") if is_movie else item.get("first_air_date")
         )
         or None,
+        "poster_path": _poster_url(item.get("poster_path")),
     }
 
 

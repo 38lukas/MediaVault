@@ -113,15 +113,17 @@ def test_search_loads_pages_dedupes_and_caps(tmdb_api):
     assert sorted(p["page"] for _, p in calls) == [1, 2, 3]
     assert len(results) == 45
     assert [r["id"] for r in results] == list(range(45))
-    assert results[0] == {"id": 0, "name": "Show 0", "release_date": None}
+    assert results[0] == {"id": 0, "name": "Show 0", "release_date": None, "poster_path": None}
 
 
 def test_search_movie_uses_title_and_stops_at_total_pages(tmdb_api):
     responses, calls = tmdb_api
     responses[tmdb.TMDB_SEARCH_MOVIE_URL] = {
-        "total_pages": 1, "results": [{"id": 1, "title": "Up", "release_date": "2009-05-29"}],
+        "total_pages": 1, "results": [{"id": 1, "title": "Up", "release_date": "2009-05-29", "poster_path": "/up.jpg"}],
     }
-    assert tmdb.search_titles_by_name("up", "Movie") == [{"id": 1, "name": "Up", "release_date": "2009-05-29"}]
+    assert tmdb.search_titles_by_name("up", "Movie") == [
+        {"id": 1, "name": "Up", "release_date": "2009-05-29", "poster_path": tmdb._poster_url("/up.jpg")},
+    ]
     assert len(calls) == 1
 
 
@@ -194,7 +196,7 @@ def test_lookup_retries_with_other_spaces(tmdb_api):
         ("breaking bad", 1): [{"id": 1, "name": "Breaking Bad", "first_air_date": "2008-01-20"}, {"id": 2, "name": "Bad"}],
     })
     assert tmdb.lookup_titles("breakingbad", "Series") == [
-        {"id": 1, "name": "Breaking Bad", "release_date": "2008-01-20"},
+        {"id": 1, "name": "Breaking Bad", "release_date": "2008-01-20", "poster_path": None},
     ]
     assert len(calls) <= 2 + tmdb.LOOKUP_RESPELLINGS
 

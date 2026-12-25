@@ -57,12 +57,14 @@ export interface TmdbSearchResult {
   id: number;
   name: string;
   release_date: string | null;
+  poster_path: string | null;
 }
 
 export interface OpenLibraryBookSearchResult {
   id: string;
   name: string;
   first_publish_year: number | null;
+  poster_path: string | null;
 }
 
 // first_publish_date is free text from Open Library, e.g. "1937" or "September 21, 1937".
@@ -82,4 +84,5 @@ export interface IgdbGameSearchResult {
   id: number;
   name: string;
   first_release_date: number | null;
+  poster_path: string | null;
 }

@@ -124,6 +124,7 @@ export { default as KeyboardArrowDownIcon } from '@mui/icons-material/KeyboardAr
 export { default as KeyboardArrowUpIcon } from '@mui/icons-material/KeyboardArrowUp';
 export { default as ListAltIcon } from '@mui/icons-material/ListAlt';
 export { default as MenuBookOutlinedIcon } from '@mui/icons-material/MenuBookOutlined';
+export { default as MoreHorizIcon } from '@mui/icons-material/MoreHoriz';
 export { default as MovieOutlinedIcon } from '@mui/icons-material/MovieOutlined';
 export { default as NotificationsOutlinedIcon } from '@mui/icons-material/NotificationsOutlined';
 export { default as NotesOutlinedIcon } from '@mui/icons-material/NotesOutlined';

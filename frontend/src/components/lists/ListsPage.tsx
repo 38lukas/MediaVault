@@ -1,13 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { Loader } from '@/components/layout/Loader';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -16,12 +10,10 @@ import { SectionDivider } from '@/components/common/SectionDivider';
 import { SideNavItem } from '@/components/common/SideNavItem';
 import { AddIcon, FormatListBulletedOutlinedIcon } from '@/lib/icons';
 import { panelSx } from '@/lib/theme';
-import { useUrlParam } from '@/lib/useUrlParam';
 import { useAppSelector } from '@/redux/hooks';
 import {
   useCreateMediaListMutation,
   useDeleteMediaListMutation,
-  useGetMediaEntriesQuery,
   useGetMediaListsQuery,
   useUpdateMediaListMutation,
 } from '@/redux/api';
@@ -30,9 +22,10 @@ import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
 import { ListDetail } from './ListDetail';
 import { ListFormDialog } from './ListFormDialog';
-import { titleCount } from './titleCount';
+import { TitleCount } from './TitleCount';
+import { useOpenList } from './useOpenList';
 
-// Lists page: create named collections and order library entries inside them.
+// Lists page: all lists beside the open one; phones show one of the two at a time.
 export function ListsPage() {
   const t = useT();
   const username = useAppSelector((state) => state.auth.username);
@@ -47,10 +40,11 @@ export function ListsPage() {
     error,
     refetch,
   } = useGetMediaListsQuery(undefined, { skip: !username });
-  const entriesQuery = useGetMediaEntriesQuery(undefined, { skip: !username || readOnly });
 
-  const [selectedParam, setSelectedParam] = useUrlParam('list');
-  const [formMode, setFormMode] = useState<'create' | null>(null);
+  const { id: openId, open: openList, back, setId, oneColumn } = useOpenList();
+  // The list being renamed, or "new".
+  const [form, setForm] = useState<MediaList | 'new' | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [formName, setFormName] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -62,39 +56,32 @@ export function ListsPage() {
   const [updateList, updateState] = useUpdateMediaListMutation();
   const [deleteList, deleteState] = useDeleteMediaListMutation();
 
-  const selected =
-    // Also the first one when the list in the address was deleted.
-    lists.find((list) => String(list.id) === selectedParam) ?? lists.at(0);
-  const saving = createState.isLoading;
-  const libraryError = entriesQuery.isError
-    ? getApiErrorMessage(entriesQuery.error, t('lists.libraryLoadFailed'), t)
-    : null;
+  const opened = lists.find((list) => String(list.id) === openId);
+  // Also the first one when the list in the address was deleted.
+  const selected = opened ?? lists.at(0);
+  const saving = createState.isLoading || updateState.isLoading;
 
-  const openCreate = () => {
-    setFormName('');
-    setFormDescription('');
+  const openForm = (target: MediaList | 'new') => {
+    setFormName(target === 'new' ? '' : target.name);
+    setFormDescription(target === 'new' ? '' : (target.description ?? ''));
     setFormError(null);
-    setFormMode('create');
+    setForm(target);
+    setFormOpen(true);
   };
 
-  const saveForm = () => {
+  const saveForm = async () => {
     const body = {
       name: formName.trim(),
       description: formDescription.trim() || null,
     };
-    if (!body.name || saving) return;
+    if (!form || !body.name || saving) return;
     setFormError(null);
-
-    if (formMode === 'create') {
-      void createList(body)
-        .unwrap()
-        .then((created) => {
-          setSelectedParam(String(created.id));
-          setFormMode(null);
-        })
-        .catch((saveError: unknown) => {
-          setFormError(getApiErrorMessage(saveError, t('lists.createFailed'), t));
-        });
+    try {
+      if (form === 'new') setId(String((await createList(body).unwrap()).id));
+      else await updateList({ id: form.id, body }).unwrap();
+      setFormOpen(false);
+    } catch (saveError) {
+      setFormError(getApiErrorMessage(saveError, t(form === 'new' ? 'lists.createFailed' : 'lists.updateFailed'), t));
     }
   };
 
@@ -104,7 +91,7 @@ export function ListsPage() {
       .unwrap()
       .then(() => {
         setDeleteOpen(false);
-        setSelectedParam(null);
+        setId(null);
       })
       .catch(() => {
         setDeleteOpen(false);
@@ -123,7 +110,7 @@ export function ListsPage() {
               variant="contained"
               size="small"
               startIcon={<AddIcon />}
-              onClick={openCreate}
+              onClick={() => openForm('new')}
               sx={{ minHeight: { xs: 40, sm: 'auto' } }}
             >
               {t('lists.new')}
@@ -134,12 +121,6 @@ export function ListsPage() {
       <Stack spacing={2.5}>
         {isError && (
           <LoadError message={getApiErrorMessage(error, t('lists.loadFailed'), t)} onRetry={refetch} />
-        )}
-
-        {updateState.isError && (
-          <Alert severity="error">
-            {getApiErrorMessage(updateState.error, t('lists.updateFailed'), t)}
-          </Alert>
         )}
 
         {deleteState.isError && (
@@ -159,7 +140,7 @@ export function ListsPage() {
             text={!readOnly && t('lists.createHint')}
             action={
               !readOnly && (
-                <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
+                <Button variant="contained" startIcon={<AddIcon />} onClick={() => openForm('new')}>
                   {t('lists.new')}
                 </Button>
               )
@@ -171,57 +152,57 @@ export function ListsPage() {
           <Box
             sx={{
               display: 'flex',
-              flexDirection: { xs: 'column', md: 'row' },
               gap: 2.5,
-              alignItems: 'stretch',
+              alignItems: 'flex-start',
             }}
           >
             <Box
+              component="nav"
+              aria-label={t('lists.title')}
               sx={{
+                ...panelSx,
+                display: { xs: opened ? 'none' : 'block', md: 'block' },
                 width: { xs: '100%', md: 280 },
                 flexShrink: 0,
-                ...panelSx,
                 p: 1.25,
-                alignSelf: { xs: 'stretch', md: 'flex-start' },
-                maxHeight: { xs: '35vh', md: 'none' },
-                overflowY: 'auto',
+                // Scrolls on its own beside the open list, so both stay in view with many lists.
+                position: { md: 'sticky' },
+                top: { md: 16 },
+                maxHeight: { md: 'calc(100dvh - 32px)' },
+                overflowY: { md: 'auto' },
               }}
             >
               <Stack spacing={0.5}>
-                {lists.map((list) => {
-                  const active = selected.id === list.id;
-                  return (
-                    <SideNavItem
-                      key={list.id}
-                      label={list.name}
-                      selected={active}
-                      onClick={() => setSelectedParam(String(list.id))}
-                    >
-                      <Typography component="span" variant="caption" color="textSecondary">
-                        {titleCount(t, list.items.length)}
-                      </Typography>
-                    </SideNavItem>
-                  );
-                })}
+                {lists.map((list) => (
+                  <SideNavItem
+                    key={list.id}
+                    label={list.name}
+                    selected={list.id === (oneColumn ? opened : selected)?.id}
+                    onClick={() => openList(String(list.id))}
+                  >
+                    <Typography component="span" variant="caption" color="textSecondary">
+                      <TitleCount items={list.items} />
+                    </Typography>
+                  </SideNavItem>
+                ))}
               </Stack>
             </Box>
 
             <Box
               sx={{
+                ...panelSx,
+                display: { xs: opened ? 'block' : 'none', md: 'block' },
                 flex: 1,
                 minWidth: 0,
-                ...panelSx,
                 p: { xs: 2, sm: 2.5 },
               }}
             >
               <ListDetail
                 key={selected.id}
                 list={selected}
-                library={entriesQuery.data ?? []}
-                libraryLoading={entriesQuery.isLoading}
-                libraryError={libraryError}
                 readOnly={readOnly}
-                onSave={(body) => void updateList({ id: selected.id, body })}
+                onBack={back}
+                onRename={() => openForm(selected)}
                 onDelete={() => {
                   setDeleting(selected);
                   setDeleteOpen(true);
@@ -232,17 +213,17 @@ export function ListsPage() {
         )}
 
         <ListFormDialog
-          open={formMode !== null}
-          title={t('lists.new')}
-          submitLabel={t('lists.create')}
+          open={formOpen}
+          title={form === 'new' ? t('lists.new') : t('lists.rename')}
+          submitLabel={form === 'new' ? t('lists.create') : t('common.save')}
           name={formName}
           description={formDescription}
           pending={saving}
           error={formError}
           onNameChange={setFormName}
           onDescriptionChange={setFormDescription}
-          onClose={() => setFormMode(null)}
-          onSubmit={saveForm}
+          onClose={() => setFormOpen(false)}
+          onSubmit={() => void saveForm()}
         />
 
         <ConfirmDialog

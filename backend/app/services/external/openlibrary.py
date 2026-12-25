@@ -146,7 +146,7 @@ def search_books_by_name(name: str, limit: int = SEARCH_RESULT_LIMIT) -> list[di
 
 
 def _lookup_docs(query: str) -> list[dict[str, Any]]:
-    params = {"q": query, "fields": "key,title,first_publish_year,edition_count", "limit": SEARCH_RESULT_LIMIT}
+    params = {"q": query, "fields": "key,title,first_publish_year,edition_count,cover_i", "limit": SEARCH_RESULT_LIMIT}
     return [book for book in _get_open_library(OPEN_LIBRARY_SEARCH_URL, params).get("docs") or [] if book.get("key")]
 
 
@@ -202,6 +202,7 @@ def lookup_books(name: str) -> list[dict[str, Any]]:
             "id": book["key"].rsplit("/", 1)[-1],
             "name": book.get("title") or trimmed,
             "first_publish_year": book.get("first_publish_year"),
+            "poster_path": COVER_URL_TEMPLATE.format(cover_id=book["cover_i"]) if book.get("cover_i") else None,
         }
         for book in ranked[:SEARCH_RESULT_LIMIT]
     ]

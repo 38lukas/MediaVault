@@ -76,14 +76,17 @@ export const coversEndpoints = mediaApi.injectEndpoints({
 
 export const {
   useLazyFetchIgdbCoverQuery,
+  useSearchIgdbGamesQuery,
   useLazySearchIgdbGamesQuery,
   useLazyFetchIgdbGameQuery,
   useLazyFetchTmdbCoverQuery,
+  useSearchTmdbTitlesQuery,
   useLazySearchTmdbTitlesQuery,
   useLazyFetchTmdbTitleQuery,
   useFetchTmdbTitleQuery,
   useLazyFetchTmdbSeasonQuery,
   useLazyFetchOpenLibraryCoverQuery,
+  useSearchOpenLibraryBooksQuery,
   useLazySearchOpenLibraryBooksQuery,
   useLazyFetchOpenLibraryBookQuery,
 } = coversEndpoints;

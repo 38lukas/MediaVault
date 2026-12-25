@@ -31,6 +31,8 @@ benannt wird.
 - Neuer Bereich Einstellungen › Daten: Bibliothek und Listen getrennt als Datei exportieren und importieren.
 - Listen: Titel müssen nicht mehr in der Bibliothek sein. Fehlende sind grau und lassen sich mit einem Klick
   hinzufügen, die Suche beim Bearbeiten findet auch Titel außerhalb der Bibliothek.
+- Listen neu aufgebaut: Prozentzahl für den Anteil in der Bibliothek (grün bei 100 %), eigenes Fenster zum
+  Hinzufügen mit Covern und einzelnen Staffeln, Sortieren per Ziehen (auch am Handy) oder mit der Platznummer.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.
