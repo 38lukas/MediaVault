@@ -473,8 +473,8 @@ export const settingsMessages = {
   },
   'settings.cards.dropped': { en: 'Gray out dropped titles', de: 'Abgebrochene ausgrauen' },
   'settings.cards.droppedHint': {
-    en: 'They turn gray and always come last in the library, whatever you sort by.',
-    de: 'Sie werden grau und stehen in der Bibliothek immer ganz hinten, egal wonach du sortierst.',
+    en: 'They turn gray and come last in their section of the library, for example at the end of “Epic”.',
+    de: 'Sie werden grau und stehen in der Bibliothek am Ende ihres Abschnitts, zum Beispiel ganz hinten bei „Episch“.',
   },
   'settings.cards.touchHint': {
     en: 'With a mouse, cards also show title, rating and status when you point at them.',

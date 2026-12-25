@@ -168,17 +168,22 @@ export function LibraryView() {
     [searchedItems, streaming, deferredStreamingFilter]
   );
 
+  const droppedLast = useAppSelector((state) => state.settings.cardDetails.dropped);
+  // Order inside a section. Dropped titles come last; a search puts its best matches first instead.
   // The chosen sort stays while searching; only a fully typed title moves up and franchise or studio hits move down.
-  const bestMatchesFirst = useCallback(
+  const orderInSection = useCallback(
     (list: MediaItem[]) => {
-      if (!searchScores) return list;
+      if (!searchScores) {
+        if (!droppedLast) return list;
+        return [...list].sort((a, b) => Number(a.status === 'Dropped') - Number(b.status === 'Dropped'));
+      }
       const rank = (item: MediaItem) => {
         const score = searchScores.get(item) ?? 0;
         return score >= EXACT_MATCH ? 2 : score > CREDIT_MATCH ? 1 : 0;
       };
       return [...list].sort((a, b) => rank(b) - rank(a));
     },
-    [searchScores]
+    [searchScores, droppedLast]
   );
 
   const visibleItems = useMemo(
@@ -190,53 +195,39 @@ export function LibraryView() {
   );
 
   const byRarity = useRatingDisplay() === 'rarity';
-  const droppedLast = useAppSelector((state) => state.settings.cardDetails.dropped);
   const sections = useMemo(() => {
-    // Dropped titles get a section of their own at the very end. A search keeps its best matches on top instead.
-    const kept = droppedLast && !searchScores ? visibleItems.filter((item) => item.status !== 'Dropped') : visibleItems;
-    if (kept.length > 0 && kept.length < visibleItems.length) {
-      const dropped = visibleItems.filter((item) => item.status === 'Dropped');
-      return [
-        ...(groupItems(kept) ?? [{ key: 'kept', label: '', items: kept }]),
-        { key: 'Dropped', label: 'Dropped', items: dropped },
-      ];
+    const inOrder = (groups: LibrarySection[]) =>
+      groups.map((group) => ({ ...group, items: orderInSection(group.items) }));
+    if (deferredSortField === 'status') {
+      return inOrder(groupConsecutive(visibleItems, (item) =>
+        statusSectionKey(item, deferredTypeFilter)
+      ));
     }
-    return groupItems(visibleItems);
-
-    function groupItems(list: MediaItem[]): LibrarySection[] | null {
-      const inOrder = (groups: LibrarySection[]) =>
-        groups.map((group) => ({ ...group, items: bestMatchesFirst(group.items) }));
-      if (deferredSortField === 'status') {
-        return inOrder(groupConsecutive(list, (item) =>
-          statusSectionKey(item, deferredTypeFilter)
-        ));
-      }
-      if (deferredSortField === 'months') {
-        return inOrder(groupConsecutive(list, finishedMonthKey, (key) =>
-          formatFinishedMonthLabel(key, t, locale)
-        ));
-      }
-      if (deferredSortField === 'year') {
-        return inOrder(groupConsecutive(list, finishedYearKey, (key) => formatFinishedYearLabel(key, t)));
-      }
-      if (deferredSortField === 'rating') {
-        return inOrder(groupConsecutive(
-          list,
-          byRarity ? raritySectionKey : ratingSectionKey,
-          (key) => formatRatingLabel(key, t),
-          (item) => item.rating
-        ));
-      }
-      if (deferredSortField === 'last_played') {
-        return inOrder(groupConsecutive(list, lastPlayedSectionKey, (key) =>
-          formatLastPlayedLabel(key, t)
-        ));
-      }
-      return null;
+    if (deferredSortField === 'months') {
+      return inOrder(groupConsecutive(visibleItems, finishedMonthKey, (key) =>
+        formatFinishedMonthLabel(key, t, locale)
+      ));
     }
-  }, [visibleItems, deferredSortField, deferredTypeFilter, byRarity, droppedLast, searchScores, t, locale, bestMatchesFirst]);
+    if (deferredSortField === 'year') {
+      return inOrder(groupConsecutive(visibleItems, finishedYearKey, (key) => formatFinishedYearLabel(key, t)));
+    }
+    if (deferredSortField === 'rating') {
+      return inOrder(groupConsecutive(
+        visibleItems,
+        byRarity ? raritySectionKey : ratingSectionKey,
+        (key) => formatRatingLabel(key, t),
+        (item) => item.rating
+      ));
+    }
+    if (deferredSortField === 'last_played') {
+      return inOrder(groupConsecutive(visibleItems, lastPlayedSectionKey, (key) =>
+        formatLastPlayedLabel(key, t)
+      ));
+    }
+    return null;
+  }, [visibleItems, deferredSortField, deferredTypeFilter, byRarity, t, locale, orderInSection]);
 
-  const ungroupedItems = useMemo(() => bestMatchesFirst(visibleItems), [visibleItems, bestMatchesFirst]);
+  const ungroupedItems = useMemo(() => orderInSection(visibleItems), [visibleItems, orderInSection]);
 
   const errorMessage = getApiErrorMessage(error, t('library.loadFailed'), t);
   const hideStatus = deferredSortField === 'status';
@@ -379,7 +370,7 @@ export function LibraryView() {
                         <SectionDivider
                           label={section.label}
                           rating={section.rating}
-                          statusStyle={hideStatus || section.key === 'Dropped'}
+                          statusStyle={hideStatus}
                           collapsed={collapsed}
                           count={section.items.length}
                           onLabelClick={() => toggleSection(sectionId, collapsed)}

@@ -5,7 +5,7 @@ import type { ProfileBackgroundId } from '@/types/profile';
 import { clearUsername } from './authSlice';
 
 // How library cards look, each switchable in the settings: what they show on hover, the status dot, and
-// dropped titles in gray at the end of the library.
+// dropped titles in gray at the end of their section.
 export const CARD_DETAILS = ['title', 'rating', 'status', 'fact', 'badges', 'dot', 'dropped'] as const;
 export type CardDetail = (typeof CARD_DETAILS)[number];
 export type CardDetails = Record<CardDetail, boolean>;
