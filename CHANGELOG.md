@@ -38,6 +38,10 @@ benannt wird.
 - Hinter offenen Fenstern und Menüs scrollt die Seite nicht mehr mit.
 - Bewertungen als Seltenheit: unter Einstellungen › Bewertung wählbar neben Sternen und Punkten, mit
   fünf Stufen und passendem Kartenrahmen. Gespeichert bleibt die Bewertung wie bisher, Umstellen ändert nichts daran.
+- Fragebogen für die Seltenheit: Wer einen Titel als abgeschlossen speichert, beantwortet ein paar Fragen und deckt
+  danach die Karte auf. Überspringen geht immer, weitere Fragen auch. An, aus und Anzahl stehen unter
+  Einstellungen › Bewertung.
+- Karten neigen sich zur Maus, epische und legendäre schimmern dabei. Ausschalten unter Einstellungen › Karten.
 - Abgebrochene Titel sind grau und stehen in der Bibliothek am Ende ihres Abschnitts. Das und die Statuspunkte auf den
   Karten lassen sich unter Einstellungen › Karten ausschalten.
 - Bei Freunden stehen Bewertungen jetzt so da, wie die Freunde sie eingestellt haben.

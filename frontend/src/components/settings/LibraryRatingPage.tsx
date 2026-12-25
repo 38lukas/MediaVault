@@ -1,18 +1,27 @@
 'use client';
 
+import { useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import { StarRating } from '@/components/common/StarRating';
 import { MediaCard } from '@/components/media/MediaCard';
 import { useLocale, useT } from '@/i18n';
 import { ratingWord } from '@/i18n/labels';
+import {
+  ALL_QUESTIONS,
+  getQuestionCount,
+  getRatingQuestions,
+  QUESTION_COUNTS,
+  setQuestionCount,
+  setRatingQuestions,
+} from '@/lib/devicePrefs';
 import { RARITIES, RARITY, type Rarity } from '@/lib/rarity';
 import { useGetMediaEntriesQuery, useGetOwnSettingsQuery } from '@/redux/api';
 import { useAppDispatch } from '@/redux/hooks';
 import { setRatingFilter } from '@/redux/slices/libraryUiSlice';
 import { RATING_DISPLAYS, unifiedStatusLabel, type MediaItem } from '@/types/media';
 import { PreviewOption } from './PreviewOption';
-import { useSaveSettings } from './SaveFeedback';
-import { SettingGroup } from './parts';
+import { useSaveFeedback, useSaveSettings } from './SaveFeedback';
+import { SelectRow, SettingGroup, SwitchRow } from './parts';
 
 // The rating the three choices show side by side.
 const SAMPLE_RATING = 9;
@@ -121,6 +130,45 @@ export function LibraryRatingPage() {
           })}
         </Box>
       </SettingGroup>
+      {byRarity && <QuestionSettings />}
     </>
+  );
+}
+
+// The questions that make the rarity of a finished title; kept on this device.
+function QuestionSettings() {
+  const t = useT();
+  const report = useSaveFeedback();
+  const [ask, setAsk] = useState(getRatingQuestions);
+  const [count, setCount] = useState(getQuestionCount);
+  return (
+    <SettingGroup title={t('settings.rating.questions')}>
+      <SwitchRow
+        title={t('settings.rating.ask')}
+        hint={t('settings.rating.askHint')}
+        note={t('settings.deviceOnly')}
+        checked={ask}
+        onChange={(value) => {
+          setRatingQuestions(value);
+          setAsk(value);
+          report();
+        }}
+      />
+      <SelectRow
+        title={t('settings.rating.questionCount')}
+        hint={t('settings.rating.questionCountHint')}
+        disabled={!ask}
+        value={count}
+        options={QUESTION_COUNTS.map((value) => ({
+          value,
+          label: value === ALL_QUESTIONS ? t('settings.rating.allQuestions') : String(value),
+        }))}
+        onChange={(value) => {
+          setQuestionCount(value);
+          setCount(value);
+          report();
+        }}
+      />
+    </SettingGroup>
   );
 }

@@ -69,9 +69,30 @@ export function RarityFrame({ rarity }: { rarity: Rarity }) {
 }
 
 // Light over the cover: a streak from "rare" on, and a holo shimmer for "legendary" while it is pointed at.
-export function RarityShine({ rarity }: { rarity: Rarity }) {
+// follow: the light of "epic" and "legendary" moves with the mouse (MediaCard sets --shine-x and --shine-y).
+export function RarityShine({ rarity, follow = false }: { rarity: Rarity; follow?: boolean }) {
   if (rarity === 'common' || rarity === 'uncommon') return null;
   const legendary = rarity === 'legendary';
+  if (follow && rarity === 'epic') {
+    return (
+      <Box
+        aria-hidden
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          opacity: 0,
+          mixBlendMode: 'color-dodge',
+          background: 'linear-gradient(115deg, transparent 35%, #d9b3ff 50%, transparent 65%)',
+          backgroundSize: '260% 260%',
+          backgroundPosition: 'var(--shine-x, 50%) var(--shine-y, 50%)',
+          transition: 'opacity 0.3s',
+          [HOVER]: { '.media-card:hover &': { opacity: 0.5 } },
+          [STILL]: { display: 'none' },
+        }}
+      />
+    );
+  }
   return (
     <>
       {legendary && (
@@ -84,8 +105,9 @@ export function RarityShine({ rarity }: { rarity: Rarity }) {
             opacity: 0,
             mixBlendMode: 'color-dodge',
             background: 'linear-gradient(115deg, #ff5f8f, #ffd75e 25%, #5effc3 45%, #5eb1ff 65%, #c77dff 85%, #ff5f8f)',
+            ...(follow && { backgroundSize: '260% 260%', backgroundPosition: 'var(--shine-x, 50%) var(--shine-y, 50%)' }),
             transition: 'opacity 0.3s',
-            [HOVER]: { '.media-card:hover &': { opacity: 0.28 } },
+            [HOVER]: { '.media-card:hover &': { opacity: follow ? 0.4 : 0.28 } },
             '.media-card:focus-visible &': { opacity: 0.28 },
           }}
         />

@@ -18,6 +18,7 @@ import { CoverGlow } from './CoverGlow';
 import { MediaModalTabs } from './MediaModalTabs';
 import { episodeProgress, getCoverProvider } from './constants';
 import { MediaTypeSelect } from './MediaTypeSelect';
+import { RatingQuiz } from './overview/RatingQuiz';
 import { RatingRow } from './overview/RatingRow';
 import { OverviewTab } from './overview/OverviewTab';
 import { DetailsTab } from './details/DetailsTab';
@@ -25,11 +26,13 @@ import { JournalTab } from './journal/JournalTab';
 import { FriendsTab } from './friends/FriendsTab';
 import { NotesTab } from './notes/NotesTab';
 import { palette } from '@/lib/palette';
+import { getRatingQuestions } from '@/lib/devicePrefs';
 import { CloseIcon } from '@/lib/icons';
 import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsLow, useIsMobile } from '@/lib/useIsMobile';
 import { useOwnSettings } from '@/lib/useOwnSettings';
-import { countsAsFinished, formatMediaTitle, isGameType, supportsRewatches } from '@/types/media';
+import { useRatingDisplay } from '@/lib/useRatingFormat';
+import { countsAsFinished, formatMediaTitle, isGameType, supportsRewatches, unifiedStatusLabel } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
@@ -83,6 +86,8 @@ export function MediaModal() {
     useAppSelector((state) => state.mediaModal);
   const isEdit = item != null;
   const [confirming, setConfirming] = useState<'delete' | 'discard' | null>(null);
+  const [asking, setAsking] = useState(false);
+  const ratingDisplay = useRatingDisplay();
   const [createMediaEntry, createState] = useCreateMediaEntryMutation();
   const [updateMediaEntry, updateState] = useUpdateMediaEntryMutation();
   const [deleteMediaEntry, deleteState] = useDeleteMediaEntryMutation();
@@ -135,7 +140,8 @@ export function MediaModal() {
   useCloseOnBack(open, handleClose);
 
   // overwrite: save even if the entry changed since the form was opened.
-  const save = async (overwrite: boolean) => {
+  // rating: fresh from the questions, which the form of this render does not have yet.
+  const save = async (overwrite: boolean, rating = form.rating) => {
     // !open: the buttons stay clickable while the dialog fades out; a second click would save twice.
     if (readOnly || !open) return;
     const payload = {
@@ -148,7 +154,7 @@ export function MediaModal() {
       started_at: toIsoDateOrNull(form.startedAt),
       // Shelved and dropped titles have no end date; the form keeps it in case the status is switched back.
       finished_at: countsAsFinished(form.status) ? toIsoDateOrNull(form.finishedAt) : null,
-      rating: form.rating,
+      rating,
       release_date: usesIgdb || usesTmdb ? form.releaseDate || null : null,
       platforms: usesIgdb ? form.platforms : null,
       franchises: usesIgdb || isMovie || isBook ? form.franchises : null,
@@ -202,6 +208,19 @@ export function MediaModal() {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    const finished = (status: string) => unifiedStatusLabel(status) === 'Finished';
+    if (
+      !readOnly &&
+      open &&
+      ratingDisplay === 'rarity' &&
+      form.rating == null &&
+      finished(form.status) &&
+      !(isEdit && finished(openedForm.status)) &&
+      getRatingQuestions()
+    ) {
+      setAsking(true);
+      return;
+    }
     void save(false);
   };
 
@@ -448,6 +467,19 @@ export function MediaModal() {
         </DialogActions>
       </Box>
     </Dialog>
+    <RatingQuiz
+      open={open && asking}
+      onClose={() => setAsking(false)}
+      onSkip={() => {
+        setAsking(false);
+        void save(false);
+      }}
+      onDone={(rating) => {
+        setAsking(false);
+        dispatch(patchForm({ rating }));
+        void save(false, rating);
+      }}
+    />
     <ConfirmDialog
       open={open && confirming === 'delete'}
       title={t('modal.deleteTitle')}

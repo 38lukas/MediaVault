@@ -373,6 +373,18 @@ export const settingsMessages = {
     en: 'Every rarity stands for the stars below it. New ones are stored as 2, 3, 3.5, 4 or 5 stars. Titles without a rating are only asked about once they are finished.',
     de: 'Jede Stufe steht für die Sterne darunter. Neu vergebene zählen als 2, 3, 3,5, 4 oder 5 Sterne. Bei Titeln ohne Bewertung wird erst gefragt, wenn sie abgeschlossen sind.',
   },
+  'settings.rating.questions': { en: 'Questions', de: 'Fragebogen' },
+  'settings.rating.ask': { en: 'Ask questions', de: 'Fragen stellen' },
+  'settings.rating.askHint': {
+    en: 'When you save a title as finished, a few questions come up and make its rarity. You can skip them, or start them later in the title.',
+    de: 'Speicherst du einen Titel als abgeschlossen, kommen ein paar Fragen, und daraus entsteht die Seltenheit. Du kannst sie überspringen oder später im Titel starten.',
+  },
+  'settings.rating.questionCount': { en: 'Questions per title', de: 'Fragen pro Titel' },
+  'settings.rating.questionCountHint': {
+    en: 'There are 26 to 30, depending on the type. After the last one you can always draw more.',
+    de: 'Je nach Typ gibt es 26 bis 30. Nach der letzten kannst du immer noch weitere ziehen.',
+  },
+  'settings.rating.allQuestions': { en: 'All', de: 'Alle' },
   'settings.rating.count': { en: '{count} titles', de: '{count} Titel' },
   'settings.rating.count_one': { en: '{count} title', de: '{count} Titel' },
   'settings.media.readingPace': { en: 'Reading pace', de: 'Lesetempo' },
@@ -475,6 +487,11 @@ export const settingsMessages = {
   'settings.cards.droppedHint': {
     en: 'They turn gray and come last in their section of the library, for example at the end of “Epic”.',
     de: 'Sie werden grau und stehen in der Bibliothek am Ende ihres Abschnitts, zum Beispiel ganz hinten bei „Episch“.',
+  },
+  'settings.cards.tilt': { en: 'Tilt and shimmer', de: 'Kippen und Schimmern' },
+  'settings.cards.tiltHint': {
+    en: 'Cards lean towards the mouse. With rarities, epic and legendary ones shimmer as they do.',
+    de: 'Die Karten neigen sich zur Maus. Mit Seltenheit schimmern epische und legendäre dabei.',
   },
   'settings.cards.touchHint': {
     en: 'With a mouse, cards also show title, rating and status when you point at them.',

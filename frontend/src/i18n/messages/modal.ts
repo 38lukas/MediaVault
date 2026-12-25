@@ -210,4 +210,16 @@ export const modalMessages = {
   'cover.error.notConfigured': { en: '{provider} is not configured', de: '{provider} ist nicht eingerichtet' },
   'cover.error.unavailable': { en: '{provider} unavailable', de: '{provider} nicht erreichbar' },
   'cover.error.failed': { en: '{provider} cover fetch failed', de: 'Cover von {provider} konnte nicht geladen werden' },
+
+  // Questions that make the rarity of a finished title (texts: lib/ratingQuestions.ts).
+  'quiz.start': { en: 'Answer questions', de: 'Fragen beantworten' },
+  'quiz.progress': { en: 'Progress', de: 'Fortschritt' },
+  'quiz.back': { en: 'Previous question', de: 'Vorherige Frage' },
+  'quiz.next': { en: 'Next question', de: 'Nächste Frage' },
+  'quiz.open': { en: 'Open questions', de: 'Offene Fragen' },
+  'quiz.skip': { en: 'Save without rating', de: 'Ohne Bewertung speichern' },
+  'quiz.answered': { en: '{count} of {total} questions answered', de: '{count} von {total} Fragen beantwortet' },
+  'quiz.more': { en: 'One more question', de: 'Noch eine Frage' },
+  'quiz.reveal': { en: 'Reveal', de: 'Aufdecken' },
+  'quiz.done': { en: 'Done', de: 'Fertig' },
 } satisfies Messages;

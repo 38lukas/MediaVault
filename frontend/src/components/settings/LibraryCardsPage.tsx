@@ -34,7 +34,7 @@ function droppedItem(entries: MediaItem[], fallback: MediaItem): MediaItem {
   return entries.find((entry) => entry.status === 'Dropped' && entry.poster_path) ?? { ...fallback, status: 'Dropped' };
 }
 
-const HOVER_DETAILS = ['title', 'rating', 'status', 'fact', 'badges'] as const satisfies readonly CardDetail[];
+const HOVER_DETAILS = ['tilt', 'title', 'rating', 'status', 'fact', 'badges'] as const satisfies readonly CardDetail[];
 
 // How library cards look; applies at once and stays on this device.
 export function LibraryCardsPage() {
@@ -52,7 +52,7 @@ export function LibraryCardsPage() {
     <SwitchRow
       key={id}
       title={t(`settings.cards.${id}`)}
-      hint={hint ? t(`settings.cards.${id as 'fact' | 'badges' | 'dot' | 'dropped'}Hint`) : undefined}
+      hint={hint ? t(`settings.cards.${id as 'fact' | 'badges' | 'dot' | 'dropped' | 'tilt'}Hint`) : undefined}
       checked={details[id]}
       onChange={(checked) => dispatch(setCardDetails({ [id]: checked }))}
     />
@@ -85,7 +85,7 @@ export function LibraryCardsPage() {
           {row('dropped', true)}
         </SettingGroup>
         <SettingGroup title={touch ? undefined : t('settings.cards.groupHover')}>
-          {HOVER_DETAILS.filter((id) => !touch || id === 'badges').map((id) => row(id, id === 'fact' || id === 'badges'))}
+          {HOVER_DETAILS.filter((id) => !touch || id === 'badges').map((id) => row(id, id === 'fact' || id === 'badges' || id === 'tilt'))}
         </SettingGroup>
         {touch && (
           <Typography variant="body2" color="textSecondary">

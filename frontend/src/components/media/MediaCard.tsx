@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type KeyboardEvent } from 'react';
+import { memo, type KeyboardEvent, type PointerEvent } from 'react';
 import { Box, Typography } from '@mui/material';
 import { FavoriteIcon, ReplayIcon } from '@/lib/icons';
 import { hasRewatch, mediaDisplayTitle, unifiedStatusLabel, type MediaItem, type RatingDisplay } from '@/types/media';
@@ -31,8 +31,34 @@ interface MediaCardProps {
 
 const MARKED_STATUSES = ['Active', 'Played', 'Shelved', 'Dropped'];
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
+// How far a card leans towards the mouse at its edges, in degrees.
+const TILT = 11;
+const TILT_VARS = ['--tilt-x', '--tilt-y', '--shine-x', '--shine-y'];
 // Cards this narrow only have room for the title.
 const SMALL_CARD = '@container (max-width: 109.9px)';
+
+// The card follows the mouse. Written straight to the element: a render per mouse move would be too slow.
+function tilt(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== 'mouse') return;
+  const { style } = event.currentTarget;
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+  const y = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
+  style.setProperty('--tilt-x', `${(0.5 - y) * 2 * TILT}deg`);
+  style.setProperty('--tilt-y', `${(x - 0.5) * 2 * TILT}deg`);
+  style.setProperty('--shine-x', `${x * 100}%`);
+  style.setProperty('--shine-y', `${y * 100}%`);
+}
+
+// A card that has been pointed at keeps its own layer. Otherwise the browser redraws the cover on whole pixels once
+// the movement ends, and it visibly jumps. Only touched cards, because a layer for each of hundreds costs memory.
+function keepLayer(event: PointerEvent<HTMLElement>) {
+  event.currentTarget.style.setProperty('--card-layer', 'transform');
+}
+
+function untilt(event: PointerEvent<HTMLElement>) {
+  for (const name of TILT_VARS) event.currentTarget.style.removeProperty(name);
+}
 
 // Poster card with a glow in the color of its status, or with the frame of its rarity; hover or keyboard focus brightens it and fades in the details
 // that are switched on in the settings.
@@ -78,6 +104,8 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
   return (
     <Box
       className={revealed ? 'media-card media-card-revealed' : 'media-card'}
+      onPointerEnter={keepLayer}
+      {...(show.tilt && { onPointerMove: tilt, onPointerLeave: untilt })}
       {...(activate && { role: 'button', tabIndex: 0, 'aria-label': label, onClick: activate, onKeyDown })}
       sx={{
         position: 'relative',
@@ -88,6 +116,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
         boxShadow: byRarity
           ? `0 0 0 1px ${palette.borderSubtle}, 0 4px 10px rgba(0, 0, 0, 0.35)`
           : `0 0 0 1.5px ${color}55, 0 0 12px ${color}40, 0 4px 10px rgba(0, 0, 0, 0.35)`,
+        willChange: 'var(--card-layer, auto)',
         transition: `transform 0.22s ${EASE}`,
         // Stronger glow on its own layer, so only its opacity animates.
         '&::before': {
@@ -104,7 +133,11 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
           transition: 'opacity 0.22s',
           pointerEvents: 'none',
         },
-        '& .media-card-cover': { height: '100%', transition: `transform 0.35s ${EASE}, filter 0.22s` },
+        '& .media-card-cover': {
+          height: '100%',
+          willChange: 'var(--card-layer, auto)',
+          transition: `transform 0.35s ${EASE}, filter 0.22s`,
+        },
         '& .media-card-frame': { position: 'absolute', inset: 0, borderRadius: 'inherit', transition: 'filter 0.22s' },
         // Only cover and frame turn gray, the status dot keeps its color.
         ...(dimmed && {
@@ -116,7 +149,9 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
         '& .media-card-text': { transform: 'translateY(8px)', transition: `transform 0.22s ${EASE}` },
         '& .media-cover-title': { transition: 'opacity 0.22s' },
         '&:hover, &:focus-visible, &.media-card-revealed': {
-          transform: 'translateY(-4px)',
+          transform: show.tilt
+            ? 'perspective(700px) translateY(-4px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))'
+            : 'translateY(-4px)',
           '&::before, & .media-card-overlay, & .media-card-badges': { opacity: 1 },
           '& .media-card-cover': { transform: 'scale(1.04)' },
           '& .media-card-text': { transform: 'none' },
@@ -157,7 +192,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
         <Box className="media-card-cover">
           <MediaCover src={item.poster_path} title={title} mediaType={item.media_type} lazy />
         </Box>
-        {rarity && <RarityShine rarity={rarity} />}
+        {rarity && <RarityShine rarity={rarity} follow={show.tilt} />}
         {/* The frame no longer tells the status; finished and planned titles are clear without a mark. */}
         {show.dot && byRarity && MARKED_STATUSES.includes(unifiedStatusLabel(item.status)) && (
           <Box

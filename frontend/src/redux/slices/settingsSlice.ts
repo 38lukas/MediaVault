@@ -4,9 +4,9 @@ import { DEFAULT_LANGUAGE, type Language } from '@/i18n/language';
 import type { ProfileBackgroundId } from '@/types/profile';
 import { clearUsername } from './authSlice';
 
-// How library cards look, each switchable in the settings: what they show on hover, the status dot, and
+// How library cards look, each switchable in the settings: what they show on hover, the status dot, the tilt and
 // dropped titles in gray at the end of their section.
-export const CARD_DETAILS = ['title', 'rating', 'status', 'fact', 'badges', 'dot', 'dropped'] as const;
+export const CARD_DETAILS = ['title', 'rating', 'status', 'fact', 'badges', 'dot', 'dropped', 'tilt'] as const;
 export type CardDetail = (typeof CARD_DETAILS)[number];
 export type CardDetails = Record<CardDetail, boolean>;
 
