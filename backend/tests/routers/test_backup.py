@@ -154,7 +154,7 @@ def test_lists_of_the_same_name_are_filled_up_and_reordered_only_on_request(clie
         return [i.entry_id for i in sorted(items, key=lambda i: i.position)]
 
     body = restore(client, file).json()
-    assert body["lists"] == {"total": 2, "added": 1, "extended": 1, "unchanged": 0, "added_items": 2}
+    assert body["lists"] == {"total": 2, "added": 1, "extended": 1, "unchanged": 0, "added_items": 2, "found": 0, "missing": 0}
     third = next(e for e in db.rows(models.MediaEntry) if e.external_id == "igdb_3")
     assert order() == [second.id, third.id, first.id] and row.description == "mine"
     restore(client, file, overwrite=True)
@@ -182,6 +182,26 @@ def test_lists_only_takes_the_lists_and_their_titles(client, db):
     assert {row.external_id for row in db.rows(models.MediaEntry)} == {"igdb_1", "igdb_2"}
     items = sorted(db.rows(models.MediaListItem), key=lambda item: item.position)
     assert [item.entry_id for item in items][1] == mine.id and len(items) == 2
+
+
+def test_lists_keep_titles_that_are_not_in_the_library(client, db):
+    add_user(db, "alice")
+    mine = add_entry(db, "alice", external_id="igdb_1")
+    title = lambda number, position: {  # noqa: E731
+        "external_id": f"igdb_{number}", "title": f"Game {number}", "media_type": "Game", "position": position,
+    }
+    file = backup(
+        entries=[entry(3)],
+        lists=[{"id": 1, "name": "Series", "entry_ids": [1003], "missing": [title(2, 1), title(1, 0), title(4, 3)]}],
+    )
+    body = restore(client, file, lists_only=True).json()
+    assert (body["lists"]["added"], body["lists"]["found"], body["lists"]["missing"]) == (1, 1, 2)
+    items = sorted(db.rows(models.MediaListItem), key=lambda item: item.position)
+    assert [item.external_id for item in items] == [None, "igdb_2", None, "igdb_4"]
+    assert items[0].entry_id == mine.id and items[1].title == "Game 2"
+    add_entry(db, "alice", external_id="igdb_2")  # Now in the library: still the same place.
+    again = restore(client, file, lists_only=True).json()
+    assert again["lists"]["unchanged"] == 1 and len(db.rows(models.MediaListItem)) == 4
 
 
 def test_favorites_fill_free_places(client, db):

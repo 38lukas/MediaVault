@@ -27,6 +27,7 @@ from app.schemas.library import (
     TitlePreviewItem,
 )
 from app.schemas.lists import (
+    ListTitle,
     MediaListItemCreate,
     MediaListItemResponse,
     MediaListReorder,
@@ -145,6 +146,7 @@ __all__ = [
     "MediaEntryResponse",
     "MediaEntryUpdate",
     "MediaEntryUpdateWithId",
+    "ListTitle",
     "MediaListItemCreate",
     "MediaListItemResponse",
     "MediaListReorder",

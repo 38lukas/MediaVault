@@ -2,9 +2,10 @@
 
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.schemas.media import MediaEntryResponse
+from app.enums import MediaType
+from app.schemas.media import EXTERNAL_ID_MAX_LENGTH, TEXT_MAX_LENGTH, MediaEntryResponse
 
 
 class MediaListWrite(BaseModel):
@@ -29,10 +30,28 @@ class MediaListWrite(BaseModel):
         return value
 
 
-class MediaListItemCreate(BaseModel):
-    """Library entry to append to a list."""
+class ListTitle(BaseModel):
+    """A title in a list that is not in the library."""
 
-    entry_id: int
+    external_id: str = Field(min_length=1, max_length=EXTERNAL_ID_MAX_LENGTH)
+    title: str = Field(min_length=1, max_length=TEXT_MAX_LENGTH)
+    media_type: MediaType
+    poster_path: Optional[str] = Field(default=None, max_length=TEXT_MAX_LENGTH)
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MediaListItemCreate(BaseModel):
+    """What to append to a list: a library entry, or a title that need not be in the library."""
+
+    entry_id: Optional[int] = None
+    missing: Optional[ListTitle] = None
+
+    @model_validator(mode="after")
+    def exactly_one(self):
+        if (self.entry_id is None) == (self.missing is None):
+            raise ValueError("Give either entry_id or missing")
+        return self
 
 
 class MediaListReorder(BaseModel):
@@ -42,11 +61,12 @@ class MediaListReorder(BaseModel):
 
 
 class MediaListItemResponse(BaseModel):
-    """One ordered slot in a list, with the library entry it points at."""
+    """One ordered slot in a list: a library entry, or a title that is missing in the library."""
 
     id: int
     position: int
-    entry: MediaEntryResponse
+    entry: Optional[MediaEntryResponse] = None
+    missing: Optional[ListTitle] = None
 
     model_config = ConfigDict(from_attributes=True)
 

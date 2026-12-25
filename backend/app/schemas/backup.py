@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.schemas.lists import MediaListWrite
+from app.schemas.lists import ListTitle, MediaListWrite
 from app.schemas.media import MediaEntryCreate
 
 
@@ -23,8 +23,15 @@ class BackupEntry(MediaEntryCreate):
         return value if value is None or value <= datetime.now(timezone.utc) else None
 
 
+class BackupListTitle(ListTitle):
+    """A title in a list that was not in the library, and its place among all titles of the list."""
+
+    position: int = 0
+
+
 class BackupList(MediaListWrite):
     entry_ids: list[int] = Field(default_factory=list)
+    missing: list[BackupListTitle] = Field(default_factory=list)
 
 
 class RestoreTitle(BaseModel):
@@ -57,6 +64,8 @@ class RestoreLists(BaseModel):
     extended: int = 0  # Lists of the same name that got titles (or, with overwrite, order and description).
     unchanged: int = 0
     added_items: int = 0
+    found: int = 0  # Titles the file has as missing in the library: here they are in it, or
+    missing: int = 0  # they are not here either. They still get their place in the list.
 
 
 class RestoreFavorites(BaseModel):

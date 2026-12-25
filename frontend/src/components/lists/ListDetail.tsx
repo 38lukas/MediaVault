@@ -9,6 +9,8 @@ import {
   Grid,
   IconButton,
   InputAdornment,
+  ListSubheader,
+  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -24,6 +26,7 @@ import {
   KeyboardArrowUpIcon,
   SearchIcon,
 } from '@/lib/icons';
+import { Select } from '@/components/common/Select';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StarRating } from '@/components/common/StarRating';
 import { StatusLabel } from '@/components/common/StatusLabel';
@@ -39,13 +42,16 @@ import {
   useReorderMediaListMutation,
 } from '@/redux/api';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
-import type { MediaList, MediaListItem, MediaListWrite } from '@/types/lists';
-import { mediaDisplayTitle, type MediaItem } from '@/types/media';
+import { listItemTitle, type ListTitle, type MediaList, type MediaListItem, type MediaListWrite } from '@/types/lists';
+import { MEDIA_TYPES, mediaDisplayTitle, type MediaItem, type MediaType } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
 import { useT } from '@/i18n';
 import { mediaTypeLabel } from '@/i18n/labels';
+import { CatalogSearch } from './CatalogSearch';
+import { MissingCard, missingCoverSx } from './MissingCard';
 import { titleCount } from './titleCount';
+import { useAddMissing } from './useAddMissing';
 
 const MAX_RESULTS = 50;
 
@@ -84,6 +90,9 @@ export function ListDetail({
   const [draftName, setDraftName] = useState(list.name);
   const [draftDescription, setDraftDescription] = useState(list.description ?? '');
   const [query, setQuery] = useState('');
+  // Where to look for titles to add: the library, or everything of one media type.
+  const [source, setSource] = useState<MediaType | 'library'>('library');
+  const { addMissing, loadingId } = useAddMissing();
   const [override, setOverride] = useState<MediaListItem[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
@@ -107,7 +116,12 @@ export function ListDetail({
       ? override.map((item) => freshById.get(item.id) ?? item)
       : list.items;
 
-  const inList = new Set(list.items.map((item) => item.entry.id));
+  const inList = new Set(list.items.map((item) => item.entry?.id));
+  const missingCount = items.filter((item) => item.missing).length;
+  const openItem = (item: MediaListItem) => {
+    if (item.entry) dispatch(openEditMediaModal(item.entry));
+    else if (!readOnly) void addMissing(item.missing);
+  };
   const busy = addState.isLoading || removeState.isLoading || reorderState.isLoading;
 
   const applyOrder = (next: MediaListItem[]) => {
@@ -147,18 +161,18 @@ export function ListDetail({
     if (!next) return;
     applyOrder(next);
     setAnnouncement(
-      t('lists.movedTo', { title: mediaDisplayTitle(next[to].entry), position: to + 1, count: next.length }),
+      t('lists.movedTo', { title: listItemTitle(next[to]), position: to + 1, count: next.length }),
     );
   };
 
-  const add = (entry: MediaItem) => {
+  const add = (what: { entryId: number } | { missing: ListTitle }, title: string) => {
     if (!editingEnabled || addState.isLoading) return;
     setActionError(null);
     // The next title can be typed right away, or picked from the same results.
     searchRef.current?.select();
-    void addItem({ listId: list.id, entryId: entry.id })
+    void addItem({ listId: list.id, ...what })
       .unwrap()
-      .then(() => setAnnouncement(t('lists.added', { title: mediaDisplayTitle(entry) })))
+      .then(() => setAnnouncement(t('lists.added', { title })))
       .catch((error: unknown) => {
         setActionError(getApiErrorMessage(error, t('lists.addFailed'), t));
       });
@@ -172,7 +186,7 @@ export function ListDetail({
     ((row?.nextElementSibling ?? row?.previousElementSibling) as HTMLElement | null)?.focus();
     void removeItem({ listId: list.id, itemId: item.id })
       .unwrap()
-      .then(() => setAnnouncement(t('lists.removed', { title: mediaDisplayTitle(item.entry) })))
+      .then(() => setAnnouncement(t('lists.removed', { title: listItemTitle(item) })))
       .catch((error: unknown) => {
         setActionError(getApiErrorMessage(error, t('lists.removeFailed'), t));
       });
@@ -267,6 +281,7 @@ export function ListDetail({
             {items.length > 0 && (
               <Typography variant="body2" color="textSecondary" sx={{ mt: 1.25 }}>
                 {titleCount(t, items.length)}
+                {missingCount > 0 && ` · ${t('lists.inLibraryCount', { count: items.length - missingCount })}`}
               </Typography>
             )}
           </Box>
@@ -284,79 +299,102 @@ export function ListDetail({
       )}
 
       {editingEnabled && (
-        <Autocomplete
-          options={library}
-          value={null}
-          inputValue={query}
-          onInputChange={(_event, value, reason) => {
-            if (reason === 'input' || reason === 'clear') setQuery(value);
-          }}
-          onChange={(_event, item) => {
-            if (item) add(item);
-          }}
-          onKeyDown={(event) => {
-            // Holding Enter must not add one title after the other.
-            if (event.key === 'Enter' && event.repeat) event.defaultMuiPrevented = true;
-          }}
-          getOptionKey={(item) => item.id}
-          getOptionLabel={(item) => mediaDisplayTitle(item)}
-          getOptionDisabled={(item) => inList.has(item.id)}
-          filterOptions={(options, state) =>
-            fuzzyFilter(options, state.inputValue, mediaDisplayTitle).slice(0, MAX_RESULTS)
-          }
-          isOptionEqualToValue={(option, value) => option.id === value.id}
-          autoHighlight
-          disableCloseOnSelect
-          clearOnBlur={false}
-          noOptionsText={
-            libraryLoading ? (
-              t('lists.loadingLibrary')
-            ) : (
-              <EmptyState small title={t(library.length === 0 ? 'lists.libraryEmpty' : 'lists.noMatches')} />
-            )
-          }
-          slotProps={{ listbox: { sx: { maxHeight: 320 } } }}
-          renderOption={(props, option) => {
-            const { key, ...optionProps } = props;
-            return (
-              <Box component="li" key={key} {...optionProps} sx={{ display: 'flex', gap: 1.5, minHeight: 56 }}>
-                <EntrySummary item={option} coverWidth={32} />
-                {inList.has(option.id) && (
-                  <Box
-                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0, fontSize: '0.75rem' }}
-                  >
-                    <CheckIcon sx={{ fontSize: '1rem', color: palette.primary }} />
-                    {t('lists.inList')}
-                  </Box>
-                )}
-              </Box>
-            );
-          }}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              inputRef={searchRef}
-              // An empty list is opened to fill it.
-              autoFocus={list.items.length === 0}
-              size="small"
-              placeholder={t('lists.addTitles')}
-              slotProps={{
-                ...params.slotProps,
-                input: {
-                  ...params.slotProps.input,
-                  startAdornment: (
-                    <>
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" />
-                      </InputAdornment>
-                      {params.slotProps.input.startAdornment}
-                    </>
-                  ),
-                },
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Select
+            size="small"
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+            inputProps={{ 'aria-label': t('lists.source') }}
+            sx={{ width: { xs: 128, sm: 180 }, flexShrink: 0, alignSelf: 'flex-start' }}
+          >
+            <MenuItem value="library">{t('lists.sourceLibrary')}</MenuItem>
+            <ListSubheader>{t('lists.sourceCatalog')}</ListSubheader>
+            {MEDIA_TYPES.map((type) => (
+              <MenuItem key={type} value={type}>
+                {mediaTypeLabel(t, type)}
+              </MenuItem>
+            ))}
+          </Select>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            {source === 'library' ? (
+            <Autocomplete
+              options={library}
+              value={null}
+              inputValue={query}
+              onInputChange={(_event, value, reason) => {
+                if (reason === 'input' || reason === 'clear') setQuery(value);
               }}
+              onChange={(_event, item) => {
+                if (item) add({ entryId: item.id }, mediaDisplayTitle(item));
+              }}
+              onKeyDown={(event) => {
+                // Holding Enter must not add one title after the other.
+                if (event.key === 'Enter' && event.repeat) event.defaultMuiPrevented = true;
+              }}
+              getOptionKey={(item) => item.id}
+              getOptionLabel={(item) => mediaDisplayTitle(item)}
+              getOptionDisabled={(item) => inList.has(item.id)}
+              filterOptions={(options, state) =>
+                fuzzyFilter(options, state.inputValue, mediaDisplayTitle).slice(0, MAX_RESULTS)
+              }
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              autoHighlight
+              disableCloseOnSelect
+              clearOnBlur={false}
+              noOptionsText={
+                libraryLoading ? (
+                  t('lists.loadingLibrary')
+                ) : (
+                  <EmptyState small title={t(library.length === 0 ? 'lists.libraryEmpty' : 'lists.noMatches')} />
+                )
+              }
+              slotProps={{ listbox: { sx: { maxHeight: 320 } } }}
+              renderOption={(props, option) => {
+                const { key, ...optionProps } = props;
+                return (
+                  <Box component="li" key={key} {...optionProps} sx={{ display: 'flex', gap: 1.5, minHeight: 56 }}>
+                    <EntrySummary item={option} coverWidth={32} />
+                    {inList.has(option.id) && (
+                      <Box
+                        sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0, fontSize: '0.75rem' }}
+                      >
+                        <CheckIcon sx={{ fontSize: '1rem', color: palette.primary }} />
+                        {t('lists.inList')}
+                      </Box>
+                    )}
+                  </Box>
+                );
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  inputRef={searchRef}
+                  // An empty list is opened to fill it.
+                  autoFocus={list.items.length === 0}
+                  size="small"
+                  placeholder={t('lists.addTitles')}
+                  slotProps={{
+                    ...params.slotProps,
+                    input: {
+                      ...params.slotProps.input,
+                      startAdornment: (
+                        <>
+                          <InputAdornment position="start">
+                            <SearchIcon fontSize="small" />
+                          </InputAdornment>
+                          {params.slotProps.input.startAdornment}
+                        </>
+                      ),
+                    },
+                  }}
+                />
+              )}
             />
-          )}
-        />
+            ) : (
+              <CatalogSearch key={source} mediaType={source} onPick={(missing) => add({ missing }, missing.title)} />
+            )}
+          </Box>
+        </Box>
       )}
 
       {libraryError && editingEnabled && <Alert severity="error">{libraryError}</Alert>}
@@ -389,7 +427,8 @@ export function ListDetail({
       {items.length > 0 && editingEnabled && (
         <Stack spacing={1} role="list" aria-label={t('lists.entriesAria', { name: list.name })}>
           {items.map((item, index) => {
-            const title = mediaDisplayTitle(item.entry);
+            const title = listItemTitle(item);
+            const shown = item.entry ?? item.missing;
             const dragging = dragIndex === index;
             const dropTarget = overIndex === index && dragIndex !== null && dragIndex !== index;
             return (
@@ -397,7 +436,7 @@ export function ListDetail({
                 key={item.id}
                 role="listitem"
                 tabIndex={-1}
-                onClick={() => dispatch(openEditMediaModal(item.entry))}
+                onClick={() => openItem(item)}
                 onDragOver={(event) => {
                   event.preventDefault();
                   event.dataTransfer.dropEffect = 'move';
@@ -464,12 +503,13 @@ export function ListDetail({
                     overflow: 'hidden',
                     flexShrink: 0,
                     backgroundColor: palette.paper,
+                    ...(item.missing && missingCoverSx),
                   }}
                 >
                   <MediaCover
-                    src={item.entry.poster_path}
+                    src={shown.poster_path}
                     title={title}
-                    mediaType={item.entry.media_type}
+                    mediaType={shown.media_type}
                     decorative
                   />
                 </Box>
@@ -489,10 +529,10 @@ export function ListDetail({
                   </Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', columnGap: 1, flexWrap: 'wrap', mt: 0.25, minWidth: 0 }}>
                     <Typography variant="caption" color="textSecondary" noWrap sx={{ display: 'flex', gap: 1 }}>
-                      {mediaTypeLabel(t, item.entry.media_type)}
-                      <StatusLabel status={item.entry.status} />
+                      {mediaTypeLabel(t, shown.media_type)}
+                      {item.entry ? <StatusLabel status={item.entry.status} /> : <span>{t('lists.missing')}</span>}
                     </Typography>
-                    {item.entry.rating != null && (
+                    {item.entry?.rating != null && (
                       <StarRating value={item.entry.rating} readOnly size="small" />
                     )}
                   </Box>
@@ -572,10 +612,15 @@ export function ListDetail({
                 >
                   {index + 1}
                 </Box>
-                <MediaCard
-                  item={item.entry}
-                  onClick={() => dispatch(openEditMediaModal(item.entry))}
-                />
+                {item.entry ? (
+                  <MediaCard item={item.entry} onClick={() => openItem(item)} />
+                ) : (
+                  <MissingCard
+                    missing={item.missing}
+                    loading={loadingId === item.missing.external_id}
+                    onAdd={readOnly ? undefined : () => openItem(item)}
+                  />
+                )}
               </Box>
             </Grid>
           ))}

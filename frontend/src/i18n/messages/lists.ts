@@ -11,6 +11,12 @@ export const listsMessages = {
   'lists.empty': { en: 'Empty', de: 'Leer' },
   'lists.titleCount': { en: '{count} titles', de: '{count} Titel' },
   'lists.titleCount_one': { en: '{count} title', de: '{count} Titel' },
+  'lists.inLibraryCount': { en: '{count} in the library', de: '{count} in der Bibliothek' },
+  'lists.missing': { en: 'Not in the library', de: 'Nicht in der Bibliothek' },
+  'lists.addMissingAria': { en: 'Add {title} to the library', de: '{title} zur Bibliothek hinzufügen' },
+  'lists.source': { en: 'Search in', de: 'Suchen in' },
+  'lists.sourceLibrary': { en: 'Library', de: 'Bibliothek' },
+  'lists.sourceCatalog': { en: 'All titles', de: 'Alle Titel' },
   'lists.reorderFailed': { en: 'Failed to reorder the list', de: 'Liste konnte nicht umsortiert werden' },
   'lists.updateFailed': { en: 'Failed to update the list', de: 'Liste konnte nicht aktualisiert werden' },
   'lists.addFailed': { en: 'Failed to add to the list', de: 'Konnte nicht zur Liste hinzugefügt werden' },
@@ -42,8 +48,8 @@ export const listsMessages = {
   'lists.removeAria': { en: 'Remove {title}', de: '{title} entfernen' },
   'lists.noLists': { en: 'No lists yet', de: 'Noch keine Listen' },
   'lists.createHint': {
-    en: 'Collect titles from your library in your own order, like “Best of 2026”.',
-    de: 'Sammle Titel aus deiner Bibliothek in deiner eigenen Reihenfolge, zum Beispiel „Das Beste aus 2026“.',
+    en: 'Collect titles in your own order, like “Best of 2026”.',
+    de: 'Sammle Titel in deiner eigenen Reihenfolge, zum Beispiel „Das Beste aus 2026“.',
   },
   'lists.deleteTitle': { en: 'Delete list?', de: 'Liste löschen?' },
   'lists.deleteConfirm': {

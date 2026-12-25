@@ -191,6 +191,7 @@ export const settingsMessages = {
   'settings.restore.different': { en: '{count} different, kept unchanged', de: '{count} anders, bleiben unverändert' },
   'settings.restore.different_one': { en: '1 different, kept unchanged', de: '1 anders, bleibt unverändert' },
   'settings.restore.skipped': { en: '{count} without a free place', de: '{count} ohne freien Platz' },
+  'settings.restore.missing': { en: '{count} not in your library', de: '{count} nicht in deiner Bibliothek' },
   'settings.restore.nothing': { en: 'None in the file', de: 'Keine in der Datei' },
   'settings.restore.overwrite': { en: 'Replace what is different', de: 'Abweichendes ersetzen' },
   'settings.restore.overwriteNote': {

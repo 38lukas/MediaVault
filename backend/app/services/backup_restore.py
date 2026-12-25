@@ -19,6 +19,7 @@ from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app.schemas.backup import (
     BackupEntry,
     BackupList,
+    BackupListTitle,
     RestoreEntries,
     RestoreFavorites,
     RestoreLists,
@@ -225,6 +226,11 @@ class Restore:
             ):
                 contents[item.list_id].append(item)
 
+        entry = models.MediaEntry
+        library = {
+            row.external_id: row
+            for row in self.db.query(entry).filter(entry.username == self.username).order_by(entry.id.desc()).all()
+        }
         counts = RestoreLists(total=len(items))
         for raw in items:
             raw = raw if isinstance(raw, dict) else {}
@@ -234,7 +240,12 @@ class Restore:
                 self._problem("list", raw.get("name"), _why(error))
                 continue
             # Titles that could not be restored are missing here too; they are listed as problems already.
-            entry_ids = list(dict.fromkeys(by_file_id[i].id for i in wanted.entry_ids if i in by_file_id))
+            titles: list[int | BackupListTitle] = [by_file_id[i].id for i in wanted.entry_ids if i in by_file_id]
+            for title in sorted(wanted.missing, key=lambda title: title.position):
+                entry = library.get(title.external_id)
+                titles.insert(max(title.position, 0), title if entry is None else entry.id)
+                counts.found += entry is not None
+                counts.missing += entry is None
             # Two lists may have the same name: the first in the file belongs to the first one saved.
             row = saved[wanted.name].pop(0) if saved[wanted.name] else None
             is_new = row is None
@@ -243,7 +254,7 @@ class Restore:
                 self.db.add(row)
                 self.db.flush()
             current = contents[row.id] if not is_new else []
-            changed = self._fill_list(row, current, entry_ids, counts)
+            changed = self._fill_list(row, current, titles, library, counts)
             if self.overwrite and "description" in raw and row.description != wanted.description:
                 row.description = wanted.description
                 changed = True
@@ -256,21 +267,33 @@ class Restore:
         return counts
 
     def _fill_list(
-        self, row: models.MediaList, current: list[models.MediaListItem], entry_ids: list[int], counts: RestoreLists
+        self,
+        row: models.MediaList,
+        current: list[models.MediaListItem],
+        titles: list[int | BackupListTitle],
+        library: dict[str, models.MediaEntry],
+        counts: RestoreLists,
     ) -> bool:
         """Add the missing titles at the end; with overwrite, the backup's titles come first, in its order."""
-        items = {item.entry_id: item for item in current}
-        missing = [entry_id for entry_id in entry_ids if entry_id not in items]
+        # Entries by id, titles that are not in the library by external id.
+        items: dict[int | str, models.MediaListItem] = {}
+        for item in current:
+            entry = library.get(item.external_id) if item.entry_id is None else None
+            items[entry.id if entry else item.entry_id or item.external_id] = item
+        wanted = {title if isinstance(title, int) else title.external_id: title for title in titles}
+        missing = [key for key in wanted if key not in items]
         order = [*items, *missing]
         if self.overwrite:
-            order = [*entry_ids, *(entry_id for entry_id in items if entry_id not in set(entry_ids))]
+            order = [*wanted, *(key for key in items if key not in wanted)]
         if order == list(items):
             return False
-        for position, entry_id in enumerate(order):
-            if entry_id in items:
-                items[entry_id].position = position
-            else:
-                self.db.add(models.MediaListItem(list_id=row.id, entry_id=entry_id, position=position))
+        for position, key in enumerate(order):
+            if key in items:
+                items[key].position = position
+                continue
+            title = wanted[key]
+            what = {"entry_id": title} if isinstance(title, int) else title.model_dump(mode="json", exclude={"position"})
+            self.db.add(models.MediaListItem(list_id=row.id, position=position, **what))
         counts.added_items += len(missing)
         return True
 

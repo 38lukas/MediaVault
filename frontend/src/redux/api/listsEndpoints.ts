@@ -1,4 +1,4 @@
-import type { MediaList, MediaListWrite } from '@/types/lists';
+import type { ListTitle, MediaList, MediaListWrite } from '@/types/lists';
 import { mediaApi } from './baseApi';
 
 type ListsApi = typeof listsEndpoints;
@@ -15,7 +15,7 @@ function replaceList(
   else draft.push(next);
 }
 
-// Named lists of library entries, kept in a user-defined order.
+// Named lists of titles, in the library or not, kept in a user-defined order.
 export const listsEndpoints = mediaApi.injectEndpoints({
   endpoints: (builder) => ({
     getMediaLists: builder.query<MediaList[], void>({
@@ -76,11 +76,11 @@ export const listsEndpoints = mediaApi.injectEndpoints({
       },
     }),
 
-    addMediaListItem: builder.mutation<MediaList, { listId: number; entryId: number }>({
-      query: ({ listId, entryId }) => ({
+    addMediaListItem: builder.mutation<MediaList, { listId: number; entryId?: number; missing?: ListTitle }>({
+      query: ({ listId, entryId, missing }) => ({
         url: `/lists/${listId}/items`,
         method: 'POST',
-        body: { entry_id: entryId },
+        body: { entry_id: entryId, missing },
       }),
       invalidatesTags: ['MediaLists'],
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {

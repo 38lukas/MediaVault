@@ -29,6 +29,8 @@ benannt wird.
 - Lesezeit: Bücher haben eine Seitenzahl, und mit dem Lesetempo aus Einstellungen › Bibliothek › Medien (eigener Wert
   für Manga) zählen gelesene Bücher bei den Stunden in Profil, Statistik und Jahresrückblick mit.
 - Neuer Bereich Einstellungen › Daten: Bibliothek und Listen getrennt als Datei exportieren und importieren.
+- Listen: Titel müssen nicht mehr in der Bibliothek sein. Fehlende sind grau und lassen sich mit einem Klick
+  hinzufügen, die Suche beim Bearbeiten findet auch Titel außerhalb der Bibliothek.
 - Favoriten: Entfernen lässt sich rückgängig machen.
 - Aktivitäten: Die Seite öffnet auch bei großen Bibliotheken sofort und lässt sich mit der Tastatur
   bedienen.

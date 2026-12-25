@@ -64,6 +64,39 @@ def test_items_are_appended_in_order(client, db):
     assert [item["position"] for item in body["items"]] == [0, 1, 2]
 
 
+def film(number, **fields):
+    return {"external_id": f"tmdb_movie_{number}", "title": f"Film {number}", "media_type": "Movie", **fields}
+
+
+def test_title_outside_the_library_becomes_the_entry_once_there_is_one(client, db):
+    setup(db)
+    row = make_list(db)
+    add = lambda **body: client.post(f"/api/lists/{row.id}/items", json=body, headers=ALICE)  # noqa: E731
+    add_entry(db, "bob", external_id="tmdb_movie_1")  # Somebody else's does not count.
+    item = add(missing=film(1, poster_path="p.jpg")).json()["items"][0]
+    assert item["entry"] is None and item["missing"] == film(1, poster_path="p.jpg")
+    assert add(missing=film(1)).status_code == 409
+    mine = add_entry(db, "alice", title="Mine", external_id="tmdb_movie_1")
+    item = client.get("/api/lists", headers=ALICE).json()[0]["items"][0]
+    assert item["entry"]["id"] == mine.id and item["missing"] is None
+    assert add(missing=film(1)).status_code == add(entry_id=mine.id).status_code == 409
+    known = add_entry(db, "alice", title="Known", external_id="tmdb_movie_2")
+    assert add(missing=film(2)).json()["items"][1]["entry"]["id"] == known.id
+    assert db.rows(models.MediaListItem)[1].entry_id == known.id
+    for bad in ({}, {"entry_id": 1, "missing": film(3)}, {"missing": {"title": "x"}}, {"missing": film(3, media_type="Song")}):
+        assert add(**bad).status_code == 422
+
+
+def test_whole_show_is_found_by_its_first_season_in_the_library(client, db):
+    setup(db)
+    row = make_list(db)
+    show = {"external_id": "tmdb_tv_5", "title": "Show", "media_type": "Series"}
+    client.post(f"/api/lists/{row.id}/items", json={"missing": show}, headers=ALICE)
+    for season in (3, 2):
+        add_entry(db, "alice", title=f"Season {season}", media_type="Series", external_id=f"tmdb_tv_5_s{season}")
+    assert titles(client.get("/api/lists", headers=ALICE).json()[0]) == ["Season 2"]
+
+
 def test_cannot_add_entry_from_another_library_or_twice(client, db):
     setup(db)
     row = make_list(db)

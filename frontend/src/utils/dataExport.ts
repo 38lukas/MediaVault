@@ -23,18 +23,23 @@ export async function exportData(dispatch: AppDispatch, scope: DataScope): Promi
       settingsRequest.unwrap(),
     ]);
     const now = new Date();
-    const inLists = new Set(lists.flatMap((list) => list.items.map((item) => item.entry.id)));
+    const inLists = new Set(lists.flatMap((list) => list.items.map((item) => item.entry?.id)));
     const content = {
       app: 'MediaVault',
       format_version: 1,
       exported_at: now.toISOString(),
       entries: scope === 'lists' ? entries.filter((entry) => inLists.has(entry.id)) : entries,
-      lists: lists.map(({ id, name, description, items }) => ({
-        id,
-        name,
-        description,
-        entry_ids: [...items].sort((a, b) => a.position - b.position).map((item) => item.entry.id),
-      })),
+      lists: lists.map(({ id, name, description, items }) => {
+        const sorted = [...items].sort((a, b) => a.position - b.position);
+        return {
+          id,
+          name,
+          description,
+          entry_ids: sorted.flatMap((item) => item.entry?.id ?? []),
+          // Titles that are not in the library, with their place among all titles.
+          missing: sorted.flatMap((item, position) => (item.missing ? { ...item.missing, position } : [])),
+        };
+      }),
       ...(scope === 'library' && { favorites: stats.favorites, settings }),
     };
     const name = scope === 'lists' ? 'mediavault-lists' : 'mediavault';

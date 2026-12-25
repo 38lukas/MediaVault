@@ -60,7 +60,10 @@ def reconnect(db: Session, row: models.DeletedEntry, entry: models.MediaEntry) -
     media_list, item, source = models.MediaList, models.MediaListItem, models.PlaytimeSource
     lists = db.query(media_list).filter(media_list.id.in_(row.list_ids), media_list.username == row.username).all()
     for target in lists:
-        positions = [other.position for other in db.query(item).filter(item.list_id == target.id).all()]
+        others = db.query(item).filter(item.list_id == target.id).all()
+        if any(other.external_id and other.external_id == entry.external_id for other in others):
+            continue  # Its place there was filled in the meantime.
+        positions = [other.position for other in others]
         db.add(item(list_id=target.id, entry_id=entry.id, position=max(positions, default=-1) + 1))
     was_ignored = dict(row.sync_links)
     # Links the user has changed since then stay as they are.

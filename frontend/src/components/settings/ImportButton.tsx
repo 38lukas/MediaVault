@@ -36,7 +36,7 @@ function fieldNames(t: TFunction, fields: string[]): string {
   return [...new Set(names)].join(', ');
 }
 
-type CountKey = 'added' | 'extended' | 'overwritten' | 'unchanged' | 'different' | 'skipped';
+type CountKey = 'missing' | 'added' | 'extended' | 'overwritten' | 'unchanged' | 'different' | 'skipped';
 
 // What the import does, or did, in a few lines.
 function Numbers({ result, scope }: { result: RestoreResult; scope: DataScope }) {
@@ -52,7 +52,9 @@ function Numbers({ result, scope }: { result: RestoreResult; scope: DataScope })
       added: entries.added,
       overwritten: entries.overwritten,
       different: entries.different - entries.overwritten,
-      unchanged: entries.unchanged,
+      // A list also names titles that are not in the library; some of them may be in this one.
+      unchanged: entries.unchanged + (scope === 'lists' ? lists.found : 0),
+      missing: scope === 'lists' ? lists.missing : 0,
     }),
     lists: line({ added: lists.added, extended: lists.extended, unchanged: lists.unchanged }),
     favorites: line({

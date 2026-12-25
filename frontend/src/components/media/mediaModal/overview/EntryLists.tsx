@@ -29,7 +29,7 @@ export function EntryLists({ entryId }: { entryId: number }) {
   const busy = addState.isLoading || removeState.isLoading;
   const error = addState.error ?? removeState.error;
 
-  const itemOf = (list: MediaList) => list.items.find((item) => item.entry.id === entryId);
+  const itemOf = (list: MediaList) => list.items.find((item) => item.entry?.id === entryId);
   const names = lists?.filter(itemOf).map((list) => list.name) ?? [];
 
   const toggle = (list: MediaList) => {

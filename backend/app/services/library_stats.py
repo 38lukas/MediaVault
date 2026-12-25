@@ -73,7 +73,7 @@ class Title:
 
 class ListSize(NamedTuple):
     name: str
-    entry_ids: list[int]
+    entry_ids: list[int | None]  # None: a title that is not in the library.
 
 
 @dataclass

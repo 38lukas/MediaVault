@@ -14,6 +14,7 @@ from app.models.profile_favorite import FAVORITE_CATEGORIES, FAVORITE_SLOT_COUNT
 from app import models, schemas
 from app.schemas.user import AvatarFrame, ProfileBackground, ProfileSection, known_or_none
 from app.services import achievements, game_prices, library_stats, privacy, profile_stats, year_recap
+from app.services.list_titles import entries_by_external_id
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -204,8 +205,10 @@ def build_library_stats(
         for row in db.query(models.MediaList).filter(models.MediaList.username == username).all()
     }
     if lists:
-        for item in db.query(models.MediaListItem).filter(models.MediaListItem.list_id.in_(lists)).all():
-            lists[item.list_id].entry_ids.append(item.entry_id)
+        items = db.query(models.MediaListItem).filter(models.MediaListItem.list_id.in_(lists)).all()
+        found = {key: entry.id for key, entry in entries_by_external_id(db, username, items).items()}
+        for item in items:
+            lists[item.list_id].entry_ids.append(item.entry_id or found.get(item.external_id))
     games = media_type in ("All", "Game/DLC")
     extras = library_stats.Extras(
         lists=list(lists.values()),
