@@ -17,6 +17,8 @@ benannt wird.
 - Hängende Anfragen brechen mit einer Meldung ab, statt endlos zu laden.
 - Fenster, Auswahl-Listen und graue Nebentexte sehen überall gleich aus.
 - Speichern geht schneller, die Bibliothek lädt mit weniger Aufwand.
+- Schnittstelle: Bei einem Eintrag lassen sich einzelne Werte ändern (Status, Bewertung, Tagebuchtage, Folgen), ohne
+  den ganzen Eintrag zu schicken.
 - Sicherheit: Zu viele falsche Passwörter oder neue Konten werden kurz gebremst, die Suche braucht eine
   Anmeldung.
 - Verständlichere Meldung ohne Verbindung, mit „Erneut versuchen“.

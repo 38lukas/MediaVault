@@ -4,6 +4,8 @@ from datetime import date
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from pydantic_core import to_json
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -136,6 +138,22 @@ def create_entry(
     return _save_entry(db, db_entry)
 
 
+def _locked_entry(db: Session, entry_id: int, username: str) -> models.MediaEntry:
+    """One of the user's entries, locked until the commit."""
+    entry = (
+        db.query(models.MediaEntry)
+        .filter(
+            models.MediaEntry.id == entry_id,
+            models.MediaEntry.username == username,
+        )
+        .with_for_update()  # Parallel saves wait here, so the expected_updated_at checks are reliable.
+        .first()
+    )
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    return entry
+
+
 @router.put("/{entry_id}", response_model=schemas.MediaEntryResponse)
 def update_entry(
     entry_id: int,
@@ -144,23 +162,41 @@ def update_entry(
     username: str = Depends(get_current_username),
 ):
     """Update one of the logged-in user's media entries by primary key."""
-    entry = (
-        db.query(models.MediaEntry)
-        .filter(
-            models.MediaEntry.id == entry_id,
-            models.MediaEntry.username == username,
-        )
-        .with_for_update()  # Parallel saves wait here, so the expected_updated_at check below is reliable.
-        .first()
-    )
-    if entry is None:
-        raise HTTPException(status_code=404, detail="Entry not found")
+    entry = _locked_entry(db, entry_id, username)
     if (
         entry_in.expected_updated_at is not None
         and entry.updated_at is not None
         and entry.updated_at != entry_in.expected_updated_at
     ):
         raise HTTPException(status_code=status.HTTP_412_PRECONDITION_FAILED, detail=ENTRY_CHANGED_DETAIL)
+    return _apply_update(db, entry, entry_in)
+
+
+@router.patch("/{entry_id}", response_model=schemas.MediaEntryResponse)
+def patch_entry(
+    entry_id: int,
+    changes: schemas.MediaEntryPatch,
+    db: Session = Depends(get_db),
+    username: str = Depends(get_current_username),
+):
+    """Change only the fields that are sent; the result follows the same rules as a full update."""
+    entry = _locked_entry(db, entry_id, username)
+    sent = changes.model_dump(exclude_unset=True)
+    # Stricter than PUT: null means "never changed when I loaded it", so a change since then counts too.
+    if "expected_updated_at" in sent and sent.pop("expected_updated_at") != entry.updated_at:
+        raise HTTPException(status_code=status.HTTP_412_PRECONDITION_FAILED, detail=ENTRY_CHANGED_DETAIL)
+    saved = schemas.MediaEntryResponse.model_validate(entry).model_dump(include=set(schemas.MediaEntryBase.model_fields))
+    try:
+        entry_in = schemas.MediaEntryUpdate.model_validate(saved | sent)
+    except ValidationError as error:
+        raise RequestValidationError(error.errors()) from error
+    return _apply_update(db, entry, entry_in)
+
+
+def _apply_update(
+    db: Session, entry: models.MediaEntry, entry_in: schemas.MediaEntryUpdate
+) -> schemas.MediaEntryResponse:
+    """Write all fields of an update into the entry and save it."""
     # Values from before the limits may stay, or the entry could not be edited any more.
     too_long = [name for name in fields_over_limit(entry_in) if getattr(entry_in, name) != getattr(entry, name, None)]
     if too_long:

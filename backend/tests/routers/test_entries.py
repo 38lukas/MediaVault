@@ -307,3 +307,63 @@ def test_pages_are_saved_and_survive_a_client_that_does_not_know_them(client, db
     assert client.put(url, json={**body, "number_of_pages": 268}, headers=headers("alice")).json()["number_of_pages"] == 268
     assert client.put(url, json=body, headers=headers("alice")).json()["number_of_pages"] == 268
     assert client.put(url, json={**body, "number_of_pages": None}, headers=headers("alice")).json()["number_of_pages"] is None
+
+
+def test_patch_changes_only_what_is_sent(client, db):
+    setup_users(db)
+    saved_at = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+    show = add_entry(
+        db, "alice", title="Show", media_type="Anime", status="Watching", external_id="tmdb_tv_1", notes="Private",
+        genres=["Drama"], rating=8, played_dates=[date(2026, 11, 28)], watched_episodes={"2026-11-28": 2}, updated_at=saved_at,
+    )
+    body = {
+        "played_dates": ["2026-11-28", "2026-11-29"],
+        "watched_episodes": {"2026-11-28": 2, "2026-11-29": 1},
+        "expected_updated_at": "2026-11-29T12:00:00Z",
+    }
+    response = client.patch(f"/api/entries/{show.id}", json=body, headers=headers("alice"))
+    assert response.status_code == 200
+    assert response.json()["watched_episodes"] == {"2026-11-28": 2, "2026-11-29": 1}
+    assert show.played_dates == [date(2026, 11, 28), date(2026, 11, 29)]
+    assert (show.title, show.notes, show.genres, show.rating, show.status) == ("Show", "Private", ["Drama"], 8, "Watching")
+    client.patch(f"/api/entries/{show.id}", json={"rating": None}, headers=headers("alice"))
+    assert show.rating is None and show.watched_episodes == {"2026-11-28": 2, "2026-11-29": 1}
+
+
+def test_patch_refuses_stale_edits(client, db):
+    setup_users(db)
+    entry = add_entry(db, "alice", rating=5)
+    url = f"/api/entries/{entry.id}"
+    never_changed = {"rating": 6, "expected_updated_at": None}
+    assert client.patch(url, json=never_changed, headers=headers("alice")).status_code == 200
+    entry.updated_at = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+    for expected in (None, "2026-11-29T11:00:00Z"):
+        body = {"rating": 9, "expected_updated_at": expected}
+        assert client.patch(url, json=body, headers=headers("alice")).status_code == 412
+    assert entry.rating == 6
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"status": "Watched"},
+        {"status": None},
+        {"rating": 11},
+        {"watched_episodes": {"2026-01-01": 1}},
+        {"played_dates": ["2026-01-01"], "played_minutes": {"2026-01-01": 1441}},
+        {"titel": "typo"},
+        {"title": "Not a value of the user"},
+    ],
+)
+def test_patch_follows_the_rules_of_an_update(client, db, body):
+    setup_users(db)
+    entry = add_entry(db, "alice")
+    assert client.patch(f"/api/entries/{entry.id}", json=body, headers=headers("alice")).status_code == 422
+    assert (entry.title, entry.status, entry.rating) == ("Some Game", "Playing", None)
+
+
+def test_cannot_patch_someone_elses_entry(client, db):
+    setup_users(db)
+    entry = add_entry(db, "bob")
+    assert client.patch(f"/api/entries/{entry.id}", json={"rating": 1}, headers=headers("alice")).status_code == 404
+    assert entry.rating is None

@@ -180,6 +180,29 @@ class MediaEntryUpdate(MediaEntryBase):
     expected_updated_at: Optional[datetime] = None
 
 
+class MediaEntryPatch(BaseModel):
+    """Schema for PATCH: the user's own values of an entry, all optional; only the ones sent are changed.
+    Lists and per-day values replace the saved ones as a whole. The rules between fields are checked
+    on the merged entry (MediaEntryUpdate)."""
+
+    status: Optional[MediaStatus] = None
+    playtime: Optional[int] = None
+    platform_played_on: Optional[str] = None
+    started_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
+    rating: Optional[int] = None
+    played_dates: Optional[list[date]] = None
+    rewatch_dates: Optional[list[date]] = None
+    played_minutes: Optional[dict[date, int]] = None
+    watched_episodes: Optional[dict[date, int]] = None
+    episodes_adjustment: Optional[int] = None
+    number_of_rewatches: Optional[int] = None
+    is_favorite: Optional[bool] = None
+    expected_updated_at: Optional[datetime] = None  # As for PUT, but null is compared too.
+
+    model_config = ConfigDict(extra="forbid")  # A misspelled field must not look saved.
+
+
 def tidy_saved_entry(entry: dict[str, Any]) -> dict[str, Any]:
     """Bring a saved entry into the shape clients expect, in place. Unlike the rules for new input
     this never fails, so one odd row cannot make a whole library unreadable."""
