@@ -54,6 +54,8 @@ export const userEndpoints = mediaApi.injectEndpoints({
           : []),
         // The reading pace changes the hours.
         ...(body.book_page_seconds || body.manga_page_seconds ? (['ProfileStats', 'YearRecap'] as const) : []),
+        // The server leaves the own ratings out of the statistics and the recap.
+        ...(body.show_own_ratings !== undefined ? (['ProfileStats', 'YearRecap'] as const) : []),
         ...(body.visible_to ? (['Friends'] as const) : []),
       ],
     }),

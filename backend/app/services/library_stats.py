@@ -764,7 +764,11 @@ HIDDEN_WITH: dict[str, set[str]] = {
 
 def for_friend(sections: list[StatSection], hidden: Iterable[str]) -> list[StatSection]:
     """The sections a friend may see: without anything about private notes or in a hidden profile section."""
-    banned = {"notes", "notes_length"}.union(*(HIDDEN_WITH.get(name, set()) for name in hidden))
+    return without(sections, {"notes", "notes_length"}.union(*(HIDDEN_WITH.get(name, set()) for name in hidden)))
+
+
+def without(sections: list[StatSection], banned: set[str]) -> list[StatSection]:
+    """The sections without these keys of sections, figures, tables, columns and rows of the gaps table."""
     visible = []
     for part in sections:
         if part.id in banned:

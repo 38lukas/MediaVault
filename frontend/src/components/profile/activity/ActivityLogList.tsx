@@ -8,6 +8,7 @@ import { LazyMount } from '@/components/common/LazyMount';
 import { StarRating } from '@/components/common/StarRating';
 import { useLocale, useT, type TFunction } from '@/i18n';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { useOwnRatingsHidden } from '@/lib/useRatingFormat';
 import { palette } from '@/lib/palette';
 import { visuallyHidden } from '@/lib/theme';
 import { formatDuration, formatDurationShort } from '@/utils/duration';
@@ -122,6 +123,7 @@ const ActivityLogRow = memo(function ActivityLogRow({
   onClick: (item: MediaItem) => void;
 }) {
   const t = useT();
+  const ratingsHidden = useOwnRatingsHidden();
   const title = mediaDisplayTitle(item);
   const game = isGameType(item.media_type);
   return (
@@ -204,7 +206,7 @@ const ActivityLogRow = memo(function ActivityLogRow({
             <FavoriteIcon titleAccess={t('activity.favorite')} sx={{ fontSize: '1rem', color: palette.primary }} />
           )}
         </Box>
-        {item.rating != null && (
+        {item.rating != null && !ratingsHidden && (
           <Box sx={{ mt: 0.25, height: 20, display: 'flex', alignItems: 'center' }}>
             <StarRating value={item.rating} readOnly size="small" />
           </Box>

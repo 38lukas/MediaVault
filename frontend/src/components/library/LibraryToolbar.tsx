@@ -44,7 +44,7 @@ import { useIsMobile } from '@/lib/useIsMobile';
 import { useOwnSettings } from '@/lib/useOwnSettings';
 import { RARITIES, RARITY } from '@/lib/rarity';
 import { RarityName } from '@/components/common/StarRating';
-import { useRatingFormat } from '@/lib/useRatingFormat';
+import { useOwnRatingsHidden, useRatingFormat } from '@/lib/useRatingFormat';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
 import {
@@ -123,6 +123,7 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
   } = useAppSelector((state) => state.libraryUi);
 
   const ratingFormat = useRatingFormat();
+  const ratingsHidden = useOwnRatingsHidden();
   const byRarity = ratingFormat.display === 'rarity';
   const ratingTitle = t(byRarity ? 'library.rarity' : 'library.rating');
   const ratingOptions = byRarity ? RARITY_OPTIONS : RATING_OPTIONS;
@@ -284,7 +285,7 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
           '& .MuiSelect-icon': { right: 10, fontSize: 18 },
         }}
       >
-        {SORT_FIELDS.map((field) => {
+        {SORT_FIELDS.filter((field) => field !== 'rating' || !ratingsHidden).map((field) => {
           const Icon = SORT_FIELD_ICONS[field];
           return (
             <MenuItem key={field} value={field}>
@@ -480,7 +481,7 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
             <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2.5, overflowY: 'auto' }}>
               {drawerSection(t('library.sortBy'), sortControl)}
               {drawerSection(t('library.status'), statusPills)}
-              {drawerSection(ratingTitle, ratingPills)}
+              {!ratingsHidden && drawerSection(ratingTitle, ratingPills)}
               {showStreaming && drawerSection(t('library.streaming'), streamingPills)}
               {favoritesPill}
               {genrePicker}
@@ -514,9 +515,11 @@ export function LibraryToolbar({ items, genreItems, streamingOptions, matchCount
             <FilterPopover label={t('library.status')} count={statusFilter.length} width={380}>
               {statusPills}
             </FilterPopover>
-            <FilterPopover label={ratingTitle} count={chosenRatings.length} width={360}>
-              {ratingPills}
-            </FilterPopover>
+            {!ratingsHidden && (
+              <FilterPopover label={ratingTitle} count={chosenRatings.length} width={360}>
+                {ratingPills}
+              </FilterPopover>
+            )}
             <FilterPopover label={t('library.genre')} count={genreFilter.length} width={430}>
               {genrePicker}
             </FilterPopover>

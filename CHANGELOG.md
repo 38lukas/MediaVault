@@ -43,7 +43,11 @@ benannt wird.
 - Fragebogen für die Seltenheit: Wer einen Titel als abgeschlossen speichert, beantwortet ein paar Fragen und deckt
   danach die Karte auf. Überspringen geht immer, weitere Fragen auch. An, aus und Anzahl stehen unter
   Einstellungen › Bewertung.
+- Eigene Bewertungen ausblenden: Schalter unter Einstellungen › Bewertung. Aus heißt, du siehst deine Bewertungen
+  nirgends mehr. Andere sehen sie weiter, du siehst ihre, und gespeichert bleibt alles.
 - Karten neigen sich zur Maus, epische und legendäre schimmern dabei. Ausschalten unter Einstellungen › Karten.
+- Aufblitzen beim Drüberfahren: Der Lichtstreifen der seltenen Karten geht jetzt bei allen Karten, egal wie sie bewertet
+  sind. Einschalten unter Einstellungen › Karten, ab Werk ist er aus.
 - Abgebrochene Titel sind grau und stehen in der Bibliothek am Ende ihres Abschnitts. Das und die Statuspunkte auf den
   Karten lassen sich unter Einstellungen › Karten ausschalten.
 - Bei Freunden stehen Bewertungen jetzt so da, wie die Freunde sie eingestellt haben.

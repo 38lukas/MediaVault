@@ -4,13 +4,13 @@ import { DEFAULT_LANGUAGE, type Language } from '@/i18n/language';
 import type { ProfileBackgroundId } from '@/types/profile';
 import { clearUsername } from './authSlice';
 
-// How library cards look, each switchable in the settings: what they show on hover, the status dot, the tilt and
-// dropped titles in gray at the end of their section.
-export const CARD_DETAILS = ['title', 'rating', 'status', 'fact', 'badges', 'dot', 'dropped', 'tilt'] as const;
+// How library cards look, each switchable in the settings: what they show on hover, the status dot, the tilt, the
+// flash of light and dropped titles in gray at the end of their section.
+export const CARD_DETAILS = ['title', 'rating', 'status', 'fact', 'badges', 'dot', 'dropped', 'tilt', 'flash'] as const;
 export type CardDetail = (typeof CARD_DETAILS)[number];
 export type CardDetails = Record<CardDetail, boolean>;
 
-// Anything missing or unknown in the stored value counts as on.
+// Anything missing or unknown in the stored value counts as on, except the flash: it has to be switched on.
 export function parseCardDetails(stored: string | null): CardDetails {
   let value: Partial<Record<CardDetail, unknown>> | null = null;
   try {
@@ -18,7 +18,7 @@ export function parseCardDetails(stored: string | null): CardDetails {
   } catch {
     // Damaged value: everything on.
   }
-  return Object.fromEntries(CARD_DETAILS.map((id) => [id, value?.[id] !== false])) as CardDetails;
+  return Object.fromEntries(CARD_DETAILS.map((id) => [id, id === 'flash' ? value?.[id] === true : value?.[id] !== false])) as CardDetails;
 }
 
 interface SettingsState {

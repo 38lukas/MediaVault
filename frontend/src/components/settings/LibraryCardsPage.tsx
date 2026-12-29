@@ -4,7 +4,7 @@ import { Box, Typography, useMediaQuery } from '@mui/material';
 import { MediaCard } from '@/components/media/MediaCard';
 import { useGetMediaEntriesQuery } from '@/redux/api';
 import { useT } from '@/i18n';
-import { useRatingDisplay } from '@/lib/useRatingFormat';
+import { useOwnRatingsHidden, useRatingDisplay } from '@/lib/useRatingFormat';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setCardDetails, type CardDetail } from '@/redux/slices/settingsSlice';
 import { unifiedStatusLabel, type MediaItem } from '@/types/media';
@@ -34,7 +34,7 @@ function droppedItem(entries: MediaItem[], fallback: MediaItem): MediaItem {
   return entries.find((entry) => entry.status === 'Dropped' && entry.poster_path) ?? { ...fallback, status: 'Dropped' };
 }
 
-const HOVER_DETAILS = ['tilt', 'title', 'rating', 'status', 'fact', 'badges'] as const satisfies readonly CardDetail[];
+const HOVER_DETAILS = ['tilt', 'flash', 'title', 'rating', 'status', 'fact', 'badges'] as const satisfies readonly CardDetail[];
 
 // How library cards look; applies at once and stays on this device.
 export function LibraryCardsPage() {
@@ -44,7 +44,8 @@ export function LibraryCardsPage() {
   // Touch screens cannot hover: only the symbols ever show there.
   const touch = useMediaQuery('(hover: none)', { noSsr: true });
   // With stars and points the glow around the card tells the status, there is no dot to switch.
-  const byRarity = useRatingDisplay() === 'rarity';
+  const ratingsHidden = useOwnRatingsHidden();
+  const byRarity = useRatingDisplay() === 'rarity' && !ratingsHidden;
   const { data: entries = [] } = useGetMediaEntriesQuery();
   const sample = previewItem(entries, t('settings.cards.previewTitle'));
 
@@ -52,7 +53,7 @@ export function LibraryCardsPage() {
     <SwitchRow
       key={id}
       title={t(`settings.cards.${id}`)}
-      hint={hint ? t(`settings.cards.${id as 'fact' | 'badges' | 'dot' | 'dropped' | 'tilt'}Hint`) : undefined}
+      hint={hint ? t(`settings.cards.${id as 'fact' | 'badges' | 'dot' | 'dropped' | 'tilt' | 'flash'}Hint`) : undefined}
       checked={details[id]}
       onChange={(checked) => dispatch(setCardDetails({ [id]: checked }))}
     />
@@ -85,7 +86,9 @@ export function LibraryCardsPage() {
           {row('dropped', true)}
         </SettingGroup>
         <SettingGroup title={touch ? undefined : t('settings.cards.groupHover')}>
-          {HOVER_DETAILS.filter((id) => !touch || id === 'badges').map((id) => row(id, id === 'fact' || id === 'badges' || id === 'tilt'))}
+          {HOVER_DETAILS.filter((id) => (!touch || id === 'badges') && (id !== 'rating' || !ratingsHidden)).map((id) =>
+            row(id, id === 'fact' || id === 'badges' || id === 'tilt' || id === 'flash'),
+          )}
         </SettingGroup>
         {touch && (
           <Typography variant="body2" color="textSecondary">

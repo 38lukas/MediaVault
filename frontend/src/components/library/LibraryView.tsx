@@ -35,9 +35,9 @@ import { useTypeFilter } from './useTypeFilter';
 import { useStore } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { resetFilters, setFolded, setScrollTop, setTypeFilter } from '@/redux/slices/libraryUiSlice';
+import { resetFilters, setFolded, setRatingFilter, setScrollTop, setSortField, setTypeFilter } from '@/redux/slices/libraryUiSlice';
 import { openCreateMediaModal, openEditMediaModal } from '@/redux/slices/mediaModalSlice';
-import { useRatingDisplay } from '@/lib/useRatingFormat';
+import { useOwnRatingsHidden, useRatingDisplay } from '@/lib/useRatingFormat';
 import { useGetLibraryStreamingQuery, useGetMediaEntriesQuery, useGetUserSettingsQuery } from '@/redux/api';
 import {
   UNIFIED_STATUS_FILTERS,
@@ -47,9 +47,11 @@ import {
   RATING_FILTER_UNRATED,
   unifiedStatusLabel,
   type MediaItem,
+  type RatingFilter,
 } from '@/types/media';
 
 const NO_ITEMS: MediaItem[] = [];
+const NO_RATINGS: RatingFilter[] = [];
 // Search score of entries found by franchise, studio or person instead of the title.
 const CREDIT_MATCH = 1;
 
@@ -88,12 +90,20 @@ export function LibraryView() {
     if (typeFilter !== chosenType) dispatch(setTypeFilter(typeFilter));
   }, [dispatch, typeFilter, chosenType]);
   const statusFilter = useAppSelector((state) => state.libraryUi.statusFilter);
-  const ratingFilter = useAppSelector((state) => state.libraryUi.ratingFilter);
+  // With the own ratings off nothing may be filtered or sorted by them, or the order would give them away.
+  const ratingsHidden = useOwnRatingsHidden();
+  const chosenRatings = useAppSelector((state) => state.libraryUi.ratingFilter);
+  const ratingFilter = ratingsHidden ? NO_RATINGS : chosenRatings;
   const genreFilter = useAppSelector((state) => state.libraryUi.genreFilter);
   const genreMode = useAppSelector((state) => state.libraryUi.genreMode);
   const streamingFilter = useAppSelector((state) => state.libraryUi.streamingFilter);
   const favoritesOnly = useAppSelector((state) => state.libraryUi.favoritesOnly);
-  const sortField = useAppSelector((state) => state.libraryUi.sortField);
+  const chosenSort = useAppSelector((state) => state.libraryUi.sortField);
+  const sortField = ratingsHidden && chosenSort === 'rating' ? 'status' : chosenSort;
+  useEffect(() => {
+    if (ratingFilter !== chosenRatings && chosenRatings.length > 0) dispatch(setRatingFilter([]));
+    if (sortField !== chosenSort) dispatch(setSortField(sortField));
+  }, [dispatch, ratingFilter, chosenRatings, sortField, chosenSort]);
   const sortDirection = useAppSelector((state) => state.libraryUi.sortDirection);
   const searchQuery = useAppSelector((state) => state.libraryUi.searchQuery);
 

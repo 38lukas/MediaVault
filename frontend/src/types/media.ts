@@ -173,6 +173,8 @@ export type RatingDisplay = (typeof RATING_DISPLAYS)[number];
 
 // Only sent for the logged-in user, never for a friend.
 export interface OwnSettings extends UserSettings {
+  // False: the user does not see their own ratings; others still do.
+  show_own_ratings: boolean;
   visible_to: Visibility;
   // Library type filters the user does not use; null = uses all.
   hidden_media_types: Exclude<TypeFilter, 'All'>[] | null;

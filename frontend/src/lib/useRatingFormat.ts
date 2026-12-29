@@ -17,6 +17,13 @@ export function useRatingDisplay(): RatingDisplay {
   });
 }
 
+// True while the user has their own ratings switched off. A friend's pages keep showing the friend's.
+export function useOwnRatingsHidden(): boolean {
+  return useAppSelector(
+    (state) => !state.auth.viewingAs && selectOwnSettings(state).data?.show_own_ratings === false,
+  );
+}
+
 export interface RatingFormat {
   display: RatingDisplay;
   // Bare number for a stored rating (1-10, also an average): "4,5" stars, "9" points or "Episch".

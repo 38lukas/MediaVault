@@ -31,7 +31,7 @@ import { CloseIcon } from '@/lib/icons';
 import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useIsLow, useIsMobile } from '@/lib/useIsMobile';
 import { useOwnSettings } from '@/lib/useOwnSettings';
-import { useRatingDisplay } from '@/lib/useRatingFormat';
+import { useOwnRatingsHidden, useRatingDisplay } from '@/lib/useRatingFormat';
 import { countsAsFinished, formatMediaTitle, isGameType, supportsRewatches, unifiedStatusLabel } from '@/types/media';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useT } from '@/i18n';
@@ -88,6 +88,7 @@ export function MediaModal() {
   const [confirming, setConfirming] = useState<'delete' | 'discard' | null>(null);
   const [asking, setAsking] = useState(false);
   const ratingDisplay = useRatingDisplay();
+  const ratingsHidden = useOwnRatingsHidden();
   const [createMediaEntry, createState] = useCreateMediaEntryMutation();
   const [updateMediaEntry, updateState] = useUpdateMediaEntryMutation();
   const [deleteMediaEntry, deleteState] = useDeleteMediaEntryMutation();
@@ -213,6 +214,7 @@ export function MediaModal() {
       !readOnly &&
       open &&
       ratingDisplay === 'rarity' &&
+      !ratingsHidden &&
       form.rating == null &&
       finished(form.status) &&
       !(isEdit && finished(openedForm.status)) &&

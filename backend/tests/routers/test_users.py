@@ -181,11 +181,13 @@ def test_new_settings_start_like_before_and_are_validated(client, db):
     defaults = {
         "hidden_from_others": None, "hidden_media_types": None, "fill_end_date": True, "streaming_services": None,
         "new_entry_status": "active", "title_language": "en", "rating_display": "stars",
+        "show_own_ratings": True,
     }
     assert {name: body[name] for name in defaults} == defaults
     changed = {
         "visible_to": "nobody", "hidden_from_others": ["journal"], "hidden_media_types": ["Book"], "fill_end_date": False,
         "streaming_services": ["Netflix"], "new_entry_status": "planned", "title_language": "de", "rating_display": "points",
+        "show_own_ratings": False,
     }
     assert patch(changed).status_code == 200
     body = client.get("/api/users/me/settings", headers=ALICE).json()  # Same as /users/me.

@@ -27,6 +27,8 @@ export function LibraryViewPage() {
 
   const unusedTypes: readonly string[] = settings.hidden_media_types ?? [];
   const types = TYPE_FILTERS.filter((type) => !unusedTypes.includes(type));
+  // Nothing is sorted by ratings the user does not want to see.
+  const sortFields = SORT_FIELDS.filter((field) => field !== 'rating' || settings.show_own_ratings !== false);
   // Never configured = all expanded.
   const statuses: readonly string[] = settings.library_loaded_statuses ?? UNIFIED_STATUS_FILTERS;
 
@@ -46,8 +48,8 @@ export function LibraryViewPage() {
       <SelectRow
         title={t('settings.library.sort')}
         disabled={remember}
-        value={settings.default_sort_field}
-        options={SORT_FIELDS.map((field) => ({
+        value={sortFields.includes(settings.default_sort_field) ? settings.default_sort_field : 'status'}
+        options={sortFields.map((field) => ({
           value: field,
           label: (
             <>

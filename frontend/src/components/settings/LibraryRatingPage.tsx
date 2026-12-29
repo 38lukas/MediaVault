@@ -52,12 +52,28 @@ export function LibraryRatingPage() {
   const { data: entries = [] } = useGetMediaEntriesQuery();
   if (!settings) return null;
 
+  // A server without this setting yet counts as on.
+  const shown = settings.show_own_ratings !== false;
+  const toggle = (
+    <SettingGroup>
+      <SwitchRow
+        title={t('settings.rating.show')}
+        hint={t('settings.rating.showHint')}
+        checked={shown}
+        onChange={(value) => save({ show_own_ratings: value })}
+      />
+    </SettingGroup>
+  );
+  // Everything below shows the user's own ratings or is about giving them.
+  if (!shown) return toggle;
+
   const display = settings.rating_display;
   const byRarity = display === 'rarity';
   const stars = (rating: number) => (rating / 2).toLocaleString(locale);
 
   return (
     <>
+      {toggle}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.25 } }}>
         {RATING_DISPLAYS.map((id) => (
           <PreviewOption

@@ -19,6 +19,7 @@ import { StatusStats } from '@/components/profile/stats/StatusStats';
 import { YearRecapSection } from '@/components/profile/YearRecapSection';
 import { ArrowRightAltIcon } from '@/lib/icons';
 import { palette } from '@/lib/palette';
+import { useOwnRatingsHidden } from '@/lib/useRatingFormat';
 import { useAppSelector } from '@/redux/hooks';
 import { useGetProfileStatsQuery } from '@/redux/api';
 import { getApiErrorMessage } from '@/utils/apiError';
@@ -37,7 +38,8 @@ export default function ProfilePage() {
   // The profile owner's choice of hidden elements comes with the stats, so anyone who opens this profile
   // (a friend too) sees it as the owner configured it.
   const hiddenSections = data?.hidden_sections ?? [];
-  const show = (id: ProfileSectionId) => !hiddenSections.includes(id);
+  const ratingsHidden = useOwnRatingsHidden();
+  const show = (id: ProfileSectionId) => !hiddenSections.includes(id) && !(id === 'rating' && ratingsHidden);
   const showFinished = show('finished_all_time') || show('finished_year');
   const errorMessage = getApiErrorMessage(error, t('profile.loadFailed'), t);
 

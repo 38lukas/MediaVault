@@ -133,6 +133,7 @@ class UserSettingsResponse(FriendSettingsResponse):
     streaming_services: Optional[list[str]] = None  # Names; None = none chosen.
     new_entry_status: NewEntryStatus = "active"
     title_language: TitleLanguage = "en"
+    show_own_ratings: bool = True  # Only for the user's own view; friends are never told.
     book_page_seconds: BookPageSeconds = 90
     manga_page_seconds: MangaPageSeconds = 15
 
@@ -163,6 +164,7 @@ class UserSettingsUpdate(BaseModel):
     new_entry_status: Optional[NewEntryStatus] = None
     title_language: Optional[TitleLanguage] = None
     rating_display: Optional[RatingDisplay] = None
+    show_own_ratings: Optional[bool] = None
     book_page_seconds: Optional[BookPageSeconds] = None
     manga_page_seconds: Optional[MangaPageSeconds] = None
 

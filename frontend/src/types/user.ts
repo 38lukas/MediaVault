@@ -10,6 +10,7 @@ type PrivacyAndDisplay = Pick<
   | 'new_entry_status'
   | 'title_language'
   | 'rating_display'
+  | 'show_own_ratings'
   | 'book_page_seconds'
   | 'manga_page_seconds'
 >;

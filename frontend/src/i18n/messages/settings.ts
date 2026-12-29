@@ -359,6 +359,11 @@ export const settingsMessages = {
     en: 'No services known for your library yet',
     de: 'Für deine Bibliothek sind noch keine Dienste bekannt',
   },
+  'settings.rating.show': { en: 'Show my ratings', de: 'Meine Bewertungen anzeigen' },
+  'settings.rating.showHint': {
+    en: 'Off: you no longer see your own ratings anywhere. Nothing changes for others, and you still see theirs. Your ratings stay stored and come back when you switch this on again.',
+    de: 'Aus: Du siehst deine eigenen Bewertungen nirgends mehr. Für andere ändert sich nichts, und du siehst ihre weiterhin. Deine Bewertungen bleiben gespeichert und sind nach dem Einschalten wieder da.',
+  },
   'settings.rating.stars': { en: '5 stars', de: '5 Sterne' },
   'settings.rating.points': { en: '10 points', de: '10 Punkte' },
   'settings.rating.rarity': { en: 'Rarity', de: 'Seltenheit' },
@@ -492,6 +497,11 @@ export const settingsMessages = {
   'settings.cards.tiltHint': {
     en: 'Cards lean towards the mouse. With rarities, epic and legendary ones shimmer as they do.',
     de: 'Die Karten neigen sich zur Maus. Mit Seltenheit schimmern epische und legendäre dabei.',
+  },
+  'settings.cards.flash': { en: 'Flash of light', de: 'Aufblitzen' },
+  'settings.cards.flashHint': {
+    en: 'A streak of light crosses the card once, whatever its rating.',
+    de: 'Ein Lichtstreifen zieht einmal über die Karte, egal wie sie bewertet ist.',
   },
   'settings.cards.touchHint': {
     en: 'With a mouse, cards also show title, rating and status when you point at them.',

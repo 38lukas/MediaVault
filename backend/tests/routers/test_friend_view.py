@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -33,6 +33,33 @@ def test_visitors_see_ratings_the_way_the_owner_does(client, db):
     db.query(models.User).filter(models.User.username == "bob").first().rating_display = "rarity"
     assert client.get("/api/friends/bob/settings", headers=ALICE).json()["rating_display"] == "rarity"
     assert client.get("/api/users/me", headers=ALICE).json()["rating_display"] == "stars"
+
+
+def test_own_ratings_switched_off_are_only_hidden_from_their_owner(client, db):
+    setup(db)
+    db.query(models.User).filter(models.User.username == "bob").first().show_own_ratings = False
+    finished = datetime(2024, 5, 1, tzinfo=timezone.utc)
+    entry = add_entry(db, "bob", external_id="rated", status="Finished", rating=9, finished_at=finished)
+    bob = headers("bob")
+
+    def rating_keys(path, user):
+        sections = client.get(path, headers=user).json()["sections"]
+        columns = {c["key"] for s in sections for t in s["tables"] for c in t["columns"]}
+        gaps = {r["name"] for s in sections if s["id"] == "gaps" for t in s["tables"] for r in t["rows"]}
+        return "ratings" in {s["id"] for s in sections}, "rating" in columns | gaps
+
+    assert rating_keys("/api/profile/all-stats", bob) == (False, False)
+    assert rating_keys("/api/friends/bob/profile/all-stats", ALICE) == (True, True)
+    own = client.get("/api/profile/recap?year=2024", headers=bob).json()
+    assert (own["average_rating"], own["rated_count"], own["top_rated"]) == (None, 0, [])
+    seen = client.get("/api/friends/bob/profile/recap?year=2024", headers=ALICE).json()
+    assert (seen["average_rating"], len(seen["top_rated"])) == (9, 1)
+    # The library still sends them to their owner, or the next save would delete them.
+    for path, user in (("/api/entries", bob), ("/api/friends/bob/entries", ALICE)):
+        assert 9 in [e["rating"] for e in client.get(path, headers=user).json()]
+    assert client.get("/api/friends/entries?external_id=rated", headers=ALICE).json()[0]["rating"] == 9
+    assert "show_own_ratings" not in client.get("/api/friends/bob/settings", headers=ALICE).json()
+    assert entry.rating == 9
 
 
 @pytest.mark.parametrize("path", READ_PATHS)

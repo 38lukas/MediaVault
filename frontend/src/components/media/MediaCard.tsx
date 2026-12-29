@@ -8,13 +8,13 @@ import { useLocale, useT } from '@/i18n';
 import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
 import { palette } from '@/lib/palette';
 import { RARITY, rarityOf } from '@/lib/rarity';
-import { useRatingFormat } from '@/lib/useRatingFormat';
+import { useOwnRatingsHidden, useRatingFormat } from '@/lib/useRatingFormat';
 import { useAppSelector } from '@/redux/hooks';
 import { getStatusColor } from '@/utils/mediaStatus';
 import { StarRating } from '@/components/common/StarRating';
 import { cardFact } from './cardFact';
 import { MediaCover } from './MediaCover';
-import { RarityFrame, RarityShine } from './RarityFrame';
+import { CardFlash, RarityFrame, RarityShine } from './RarityFrame';
 
 export type { MediaItem };
 
@@ -71,9 +71,10 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
   const status = show.status && statusLabel(t, item.status);
   const fact = show.fact && cardFact(item, t, locale);
   const ratingFormat = useRatingFormat(display);
-  const byRarity = ratingFormat.display === 'rarity';
+  const ratingsHidden = useOwnRatingsHidden();
+  const byRarity = ratingFormat.display === 'rarity' && !ratingsHidden;
   const rarity = byRarity && item.rating != null ? rarityOf(item.rating) : null;
-  const rating = show.rating ? (item.rating ?? null) : null;
+  const rating = show.rating && !ratingsHidden ? (item.rating ?? null) : null;
   const dimmed = show.dropped && item.status === 'Dropped';
   const showFavoriteBadge = show.badges && item.is_favorite;
   const showRewatchBadge = show.badges && hasRewatch(item);
@@ -193,6 +194,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
           <MediaCover src={item.poster_path} title={title} mediaType={item.media_type} lazy />
         </Box>
         {rarity && <RarityShine rarity={rarity} follow={show.tilt} />}
+        {show.flash && <CardFlash />}
         {/* The frame no longer tells the status; finished and planned titles are clear without a mark. */}
         {show.dot && byRarity && MARKED_STATUSES.includes(unifiedStatusLabel(item.status)) && (
           <Box

@@ -92,7 +92,10 @@ def build_year_recap(
     owner = db.query(models.User).filter(models.User.username == username).one()
     pace = profile_stats.reading_pace(owner)
     if viewer is None:
-        return year_recap.build_recap(entries, year, today, friend_entries, earned, pace)
+        recap = year_recap.build_recap(entries, year, today, friend_entries, earned, pace)
+        if not owner.show_own_ratings:
+            privacy.blank_recap(recap, {"rating"})
+        return recap
     hidden = privacy.hidden_parts(owner)
     if "achievements" in hidden:
         earned = []
@@ -226,6 +229,8 @@ def build_library_stats(
     sections = library_stats.build(library_stats.of_type(entries, media_type), extras, today)
     if friend_view:
         sections = library_stats.for_friend(sections, hidden)
+    elif not owner.show_own_ratings:
+        sections = library_stats.without(sections, library_stats.HIDDEN_WITH["rating"])
     return schemas.LibraryStatsResponse(
         sections=sections, show_library_value=games and bool(sections) and "library_value" not in hidden
     )
