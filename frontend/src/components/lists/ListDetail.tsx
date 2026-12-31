@@ -30,6 +30,7 @@ import { useCloseOnBack } from '@/lib/useCloseOnBack';
 import { useRemoveMediaListItemMutation, useReorderMediaListMutation } from '@/redux/api';
 import { useAppDispatch } from '@/redux/hooks';
 import { openEditMediaModal } from '@/redux/slices/mediaModalSlice';
+import { unifiedStatusLabel } from '@/types/media';
 import { listItemTitle, type MediaList, type MediaListItem } from '@/types/lists';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { AddTitlesDialog } from './AddTitlesDialog';
@@ -254,7 +255,11 @@ export function ListDetail({
                   {index + 1}
                 </Box>
                 {item.entry ? (
-                  <MediaCard item={item.entry} onClick={() => dispatch(openEditMediaModal(item.entry))} />
+                  <MediaCard
+                    item={item.entry}
+                    onClick={() => dispatch(openEditMediaModal(item.entry))}
+                    grayed={['Queue', 'Wishlist'].includes(unifiedStatusLabel(item.entry.status))}
+                  />
                 ) : (
                   <MissingCard
                     missing={item.missing}

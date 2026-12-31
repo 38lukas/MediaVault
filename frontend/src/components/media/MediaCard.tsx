@@ -25,6 +25,8 @@ interface MediaCardProps {
   onSelect?: (item: MediaItem) => void;
   // Keeps the hover look on, for the settings preview.
   revealed?: boolean;
+  // Gray like a dropped title until it is pointed at; lists mark planned titles with it.
+  grayed?: boolean;
   // Shows ratings this way instead of the user's own, for the settings preview.
   display?: RatingDisplay;
 }
@@ -62,7 +64,7 @@ function untilt(event: PointerEvent<HTMLElement>) {
 
 // Poster card with a glow in the color of its status, or with the frame of its rarity; hover or keyboard focus brightens it and fades in the details
 // that are switched on in the settings.
-export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, revealed = false, display }: MediaCardProps) {
+export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, revealed = false, display, grayed = false }: MediaCardProps) {
   const t = useT();
   const locale = useLocale();
   const show = useAppSelector((state) => state.settings.cardDetails);
@@ -75,7 +77,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
   const byRarity = ratingFormat.display === 'rarity' && !ratingsHidden;
   const rarity = byRarity && item.rating != null ? rarityOf(item.rating) : null;
   const rating = show.rating && !ratingsHidden ? (item.rating ?? null) : null;
-  const dimmed = show.dropped && item.status === 'Dropped';
+  const dimmed = grayed || (show.dropped && item.status === 'Dropped');
   const showFavoriteBadge = show.badges && item.is_favorite;
   const showRewatchBadge = show.badges && hasRewatch(item);
   // Everything below the title; narrow cards leave it out.
