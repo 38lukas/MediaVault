@@ -33,7 +33,7 @@ benannt wird.
 - Neuer Bereich Einstellungen › Daten: Bibliothek und Listen getrennt als Datei exportieren und importieren.
 - Listen: Titel müssen nicht mehr in der Bibliothek sein. Fehlende sind grau und lassen sich mit einem Klick
   hinzufügen, die Suche beim Bearbeiten findet auch Titel außerhalb der Bibliothek.
-- Listen neu aufgebaut: Prozentzahl für den Anteil in der Bibliothek (grün bei 100 %), eigenes Fenster zum
+- Listen neu aufgebaut: Prozentzahl für den Anteil abgeschlossener oder gespielter Titel (grün bei 100 %), eigenes Fenster zum
   Hinzufügen mit Covern und einzelnen Staffeln, Sortieren per Ziehen (auch am Handy) oder mit der Platznummer.
 - Titelsuche beim Hinzufügen: kleine Cover, Treffer passen sich beim Tippen sofort an, Enter nimmt den ersten
   Treffer statt den halben Titel zu speichern. Sehr kurze Titel wie „Up“ oder „Es“ werden besser gefunden.

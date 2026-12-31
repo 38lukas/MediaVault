@@ -11,7 +11,7 @@ export const listsMessages = {
   'lists.empty': { en: 'Empty', de: 'Leer' },
   'lists.titleCount': { en: '{count} titles', de: '{count} Titel' },
   'lists.titleCount_one': { en: '{count} title', de: '{count} Titel' },
-  'lists.inLibraryCount': { en: '{owned} of {count} in the library', de: '{owned} von {count} in der Bibliothek' },
+  'lists.finishedCount': { en: '{done} of {count} finished or played', de: '{done} von {count} durch oder gespielt' },
   'lists.missing': { en: 'Not in the library', de: 'Nicht in der Bibliothek' },
   'lists.addMissingAria': { en: 'Add {title} to the library', de: '{title} zur Bibliothek hinzufügen' },
   'lists.source': { en: 'Search in', de: 'Suchen in' },
