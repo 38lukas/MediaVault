@@ -2,7 +2,7 @@
 
 import { memo, type KeyboardEvent, type PointerEvent } from 'react';
 import { Box, Typography } from '@mui/material';
-import { FavoriteIcon, ReplayIcon } from '@/lib/icons';
+import { FavoriteIcon, ReplayIcon, StickyNoteIcon } from '@/lib/icons';
 import { hasRewatch, mediaDisplayTitle, unifiedStatusLabel, type MediaItem, type RatingDisplay } from '@/types/media';
 import { useLocale, useT } from '@/i18n';
 import { mediaTypeLabel, statusLabel } from '@/i18n/labels';
@@ -80,6 +80,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
   const dimmed = grayed || (show.dropped && item.status === 'Dropped');
   const showFavoriteBadge = show.badges && item.is_favorite;
   const showRewatchBadge = show.badges && hasRewatch(item);
+  const showNotesBadge = show.badges && Boolean(item.notes);
   // Everything below the title; narrow cards leave it out.
   const hasMeta = rating != null || Boolean(status) || Boolean(fact);
   const hasOverlay = show.title || hasMeta;
@@ -94,6 +95,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
     rating != null && ratingFormat.label(rating),
     showFavoriteBadge && t('library.favorite'),
     showRewatchBadge && t('library.rewatched'),
+    showNotesBadge && t('library.hasNotes'),
   ]
     .filter(Boolean)
     .join(', ');
@@ -164,7 +166,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
           }),
         },
         '&:focus-visible': { outline: `2px solid ${palette.primary}`, outlineOffset: 3 },
-        // Touch: no sticky hover lift; the favorite / rewatch badges stay visible.
+        // Touch: no sticky hover lift; the note / rewatch / favorite badges stay visible.
         '@media (hover: none)': {
           '&:hover': { transform: 'none', '&::before': { opacity: 0 }, '& .media-card-cover': { transform: 'none' } },
           '& .media-card-badges': { opacity: 1 },
@@ -214,7 +216,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
           />
         )}
 
-        {(showFavoriteBadge || showRewatchBadge) && (
+        {(showFavoriteBadge || showRewatchBadge || showNotesBadge) && (
           <Box
             className="media-card-badges"
             sx={{
@@ -229,6 +231,7 @@ export const MediaCard = memo(function MediaCard({ item, onClick, onSelect, reve
               '& svg': { fontSize: 20, [SMALL_CARD]: { fontSize: 16 } },
             }}
           >
+            {showNotesBadge && <StickyNoteIcon />}
             {showRewatchBadge && <ReplayIcon />}
             {showFavoriteBadge && <FavoriteIcon />}
           </Box>

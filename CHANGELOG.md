@@ -7,6 +7,7 @@ benannt wird.
 ## [Unreleased]
 
 ### Oberfläche
+- Titel mit einer Notiz tragen auf der Karte oben rechts ein kleines Notizzeichen, neben Wiederholung und Herz.
 - Zurück schließt jetzt überall zuerst das offene Fenster, auch wenn mehrere übereinander liegen.
 - Dunkle Akzentfarben werden automatisch lesbar aufgehellt und gelten nur für dein Konto.
 - Fehlermeldungen vom Server erscheinen auf Deutsch.

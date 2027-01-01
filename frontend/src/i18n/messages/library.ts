@@ -47,6 +47,7 @@ export const libraryMessages = {
   'library.resetFilters': { en: 'Reset filters', de: 'Filter zurücksetzen' },
   'library.favorite': { en: 'Favorite', de: 'Favorit' },
   'library.rewatched': { en: 'Rewatched', de: 'Wiederholt' },
+  'library.hasNotes': { en: 'Has a note', de: 'Mit Notiz' },
   'library.pickForMe': { en: 'Random pick', de: 'Zufallsauswahl' },
   // Random picker dialog.
   'library.checkSales': { en: 'Check discounts', de: 'Rabatte prüfen' },

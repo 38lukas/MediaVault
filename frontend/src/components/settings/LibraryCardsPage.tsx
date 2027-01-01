@@ -26,6 +26,7 @@ function previewItem(entries: MediaItem[], fallbackTitle: string): MediaItem {
     finished_at: entry?.finished_at ?? '2026-05-01',
     is_favorite: true,
     number_of_rewatches: 1,
+    notes: '…', // Only its presence shows, as a symbol.
   };
 }
 

@@ -480,7 +480,7 @@ export const settingsMessages = {
     de: 'Abschlussmonat, Erscheinungsjahr, Spielzeit oder Folgen.',
   },
   'settings.cards.badges': { en: 'Symbols', de: 'Symbole' },
-  'settings.cards.badgesHint': { en: 'Heart and rewatch sign.', de: 'Herz und Wiederholungszeichen.' },
+  'settings.cards.badgesHint': { en: 'Heart, rewatch and note sign.', de: 'Herz, Wiederholungs- und Notizzeichen.' },
   'settings.cards.groupLook': { en: 'Status', de: 'Status' },
   'settings.cards.groupHover': { en: 'On hover', de: 'Beim Drüberfahren' },
   'settings.cards.dot': { en: 'Status dots', de: 'Statuspunkte' },
